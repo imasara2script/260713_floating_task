@@ -601,6 +601,10 @@ class MainActivity : AppCompatActivity(),
             taskActionHandler.setTimerAlarm(taskId, taskText, durationMs, melody, melodyMode, audioAttribute)
 
         @JavascriptInterface
+        fun setTimerAlarm(taskId: Long, taskText: String, durationMs: Long, melody: String, melodyMode: String, audioAttribute: String, melodyCount: Int, melodyDurationSec: Int) =
+            taskActionHandler.setTimerAlarm(taskId, taskText, durationMs, melody, melodyMode, audioAttribute, melodyCount, melodyDurationSec)
+
+        @JavascriptInterface
         fun pickRingtone() = mediaHandler.pickRingtone()
 
         @JavascriptInterface
@@ -713,6 +717,9 @@ class MainActivity : AppCompatActivity(),
 
         @JavascriptInterface
         fun playMelody(melody: String, looping: Boolean = false, audioAttribute: String = "alarm") = mediaHandler.playMelody(melody, looping, audioAttribute)
+
+        @JavascriptInterface
+        fun playMelody(melody: String, looping: Boolean = false, audioAttribute: String = "alarm", melodyMode: String = "count", melodyCount: Int = 1, melodyDurationSec: Int = 300) = mediaHandler.playMelody(melody, looping, audioAttribute, melodyMode, melodyCount, melodyDurationSec)
 
         @JavascriptInterface
         fun stopMelody() = mediaHandler.stopMelody()

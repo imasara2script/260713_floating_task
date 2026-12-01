@@ -28,6 +28,13 @@ function addTask() {
     const defaultAttr = localStorage.getItem('melodyAudioAttribute') || 'alarm';
     const audioAttr = (applyMode === 'per_task' && audioAttrSelect) ? audioAttrSelect.value : defaultAttr;
 
+    const melodyCountInput = document.getElementById('melodyCount');
+    const mCount = melodyCountInput ? Math.max(1, parseInt(melodyCountInput.value) || 1) : 1;
+    const mDurParts = (typeof currentMelodyDuration !== 'undefined' && currentMelodyDuration) ? { ...currentMelodyDuration } : { h: "0", m: "5", s: "0" };
+    const mSecCalc = (parseInt(mDurParts.h)||0)*3600 + (parseInt(mDurParts.m)||0)*60 + (parseInt(mDurParts.s)||0);
+    const mSec = mSecCalc > 0 ? mSecCalc : 300;
+    const selectedMelodyMode = melodyModeSelect ? melodyModeSelect.value : "count";
+
     let targetTask;
     if (editingTaskId) {
         targetTask = tasks.find(t => t.id === editingTaskId);
@@ -38,7 +45,10 @@ function addTask() {
             targetTask.referenceDate = referenceDate;
             targetTask.showCommentOnCheck = document.getElementById('showCommentOnCheck').checked;
             targetTask.selectedDays = Array.from(document.querySelectorAll('.reset-day-check:checked')).map(el => parseInt(el.value));
-            targetTask.melodyMode = melodyModeSelect ? melodyModeSelect.value : "once";
+            targetTask.melodyMode = selectedMelodyMode;
+            targetTask.melodyCount = mCount;
+            targetTask.melodyDurationParts = mDurParts;
+            targetTask.melodyDurationSec = mSec;
             targetTask.audioAttribute = audioAttr;
         }
     } else {
@@ -52,7 +62,10 @@ function addTask() {
             completed: false,
             showCommentOnCheck: document.getElementById('showCommentOnCheck').checked,
             selectedDays: Array.from(document.querySelectorAll('.reset-day-check:checked')).map(el => parseInt(el.value)),
-            melodyMode: melodyModeSelect ? melodyModeSelect.value : "once",
+            melodyMode: selectedMelodyMode,
+            melodyCount: mCount,
+            melodyDurationParts: mDurParts,
+            melodyDurationSec: mSec,
             audioAttribute: audioAttr
         };
     }
@@ -148,7 +161,11 @@ function addTask() {
             const currentAudioAttr = (typeof getEffectiveAudioAttribute === 'function') ? getEffectiveAudioAttribute(targetTask) : (targetTask.audioAttribute || localStorage.getItem('melodyAudioAttribute') || 'alarm');
             const alarmDuration = Math.max(0, (startTime + durationMs) - Date.now());
             if (alarmDuration > 0) {
-                Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'once', currentAudioAttr);
+                if (Android.setTimerAlarm.length >= 8) {
+                    Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'count', currentAudioAttr, targetTask.melodyCount || 1, targetTask.melodyDurationSec || 300);
+                } else {
+                    Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'count', currentAudioAttr);
+                }
             }
         }
     } else {
@@ -164,13 +181,23 @@ function addTask() {
 
     // リマインド通知の設定
     if (typeof Android !== 'undefined' && Android.setReminderAlarms) {
-        const reminders = (currentTaskReminders || []).map(r => ({
-            time: r.time,
-            message: r.message,
-            melody: r.melody || 'default',
-            melodyName: r.melodyName || '',
-            melodyMode: r.melodyMode || 'once'
-        }));
+        const reminders = (currentTaskReminders || []).map(r => {
+            const rMode = (r.melodyMode === 'once' ? 'count' : (r.melodyMode === 'loop' ? 'time' : (r.melodyMode || 'count')));
+            const rCount = Math.max(1, parseInt(r.melodyCount) || 1);
+            const rParts = r.melodyDurationParts || { h: "0", m: "5", s: "0" };
+            const rSecCalc = (parseInt(rParts.h)||0)*3600 + (parseInt(rParts.m)||0)*60 + (parseInt(rParts.s)||0);
+            const rSec = rSecCalc > 0 ? rSecCalc : 300;
+            return {
+                time: r.time,
+                message: r.message,
+                melody: r.melody || 'default',
+                melodyName: r.melodyName || '',
+                melodyMode: rMode,
+                melodyCount: rCount,
+                melodyDurationParts: rParts,
+                melodyDurationSec: rSec
+            };
+        });
         targetTask.reminders = reminders;
         Android.setReminderAlarms(targetTask.id, targetTask.text, JSON.stringify(reminders));
     }

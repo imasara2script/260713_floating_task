@@ -6,24 +6,60 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
-import android.util.Log
-
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 
 object MelodyPlayer {
     private var mediaPlayer: MediaPlayer? = null
+    private val timeoutHandler = Handler(Looper.getMainLooper())
+
     var currentTaskId: Long = -1L
     var currentTaskText: String = ""
     var currentMelody: String = "default"
-    var currentMelodyMode: String = "once"
+    var currentMelodyMode: String = "count"
     var currentAudioAttribute: String = "alarm"
     var maxMelodyDurationSec: Int = 5
+    var currentPlayCount: Int = 1
+    var targetPlayCount: Int = 1
+    var currentMelodyDurationSec: Int = 300
 
     fun setMaxMelodyDuration(seconds: Int) {
         maxMelodyDurationSec = if (seconds < 0) 0 else seconds
     }
 
-    fun play(context: Context, melody: String, looping: Boolean = false, taskId: Long = -1L, taskText: String = "", audioAttribute: String = "alarm") {
+    fun play(
+        context: Context,
+        melody: String,
+        looping: Boolean = false,
+        taskId: Long = -1L,
+        taskText: String = "",
+        audioAttribute: String = "alarm"
+    ) {
+        val mode = if (looping) "time" else "count"
+        play(
+            context = context,
+            melody = melody,
+            melodyMode = mode,
+            melodyCount = 1,
+            melodyDurationSec = 300,
+            taskId = taskId,
+            taskText = taskText,
+            audioAttribute = audioAttribute
+        )
+    }
+
+    fun play(
+        context: Context,
+        melody: String,
+        melodyMode: String = "count",
+        melodyCount: Int = 1,
+        melodyDurationSec: Int = 300,
+        taskId: Long = -1L,
+        taskText: String = "",
+        audioAttribute: String = "alarm"
+    ) {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val alarmVol = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
         val alarmMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
@@ -43,15 +79,33 @@ object MelodyPlayer {
         val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         val isPowerSaveMode = powerManager.isPowerSaveMode
 
-        Log.d("MelodyPlayer", "play: $melody, looping: $looping, taskId: $taskId, audioAttr: $audioAttribute | Volume[Alarm: $alarmVol/$alarmMax, Ring: $ringVol/$ringMax, Notification: $notifVol/$notifMax, Music: $musicVol/$musicMax] | RingerMode: $ringerMode | PowerSaveMode: $isPowerSaveMode")
-        AppLogger.log(context, "MelodyPlayer.play: melody=$melody, looping=$looping, audioAttribute=$audioAttribute, taskId=$taskId | Volume[Alarm: $alarmVol/$alarmMax, Ring: $ringVol/$ringMax, Notification: $notifVol/$notifMax, Music: $musicVol/$musicMax] | RingerMode: $ringerMode | PowerSaveMode: $isPowerSaveMode")
+        val normMode = when (melodyMode) {
+            "once" -> "count"
+            "loop" -> "time"
+            else -> melodyMode
+        }
+        val safeCount = if (melodyMode == "once") 1 else (if (melodyCount < 1) 1 else melodyCount)
+        val safeDurationSec = if (melodyMode == "loop") 300 else (if (melodyDurationSec <= 0) 300 else melodyDurationSec)
+
+        Log.d(
+            "MelodyPlayer",
+            "play: $melody, mode: $normMode, count: $safeCount, durSec: $safeDurationSec, taskId: $taskId, audioAttr: $audioAttribute | Volume[Alarm: $alarmVol/$alarmMax, Ring: $ringVol/$ringMax, Notification: $notifVol/$notifMax, Music: $musicVol/$musicMax] | RingerMode: $ringerMode | PowerSaveMode: $isPowerSaveMode"
+        )
+        AppLogger.log(
+            context,
+            "MelodyPlayer.play: melody=$melody, mode=$normMode, count=$safeCount, durSec=$safeDurationSec, audioAttribute=$audioAttribute, taskId=$taskId"
+        )
+
         stop() // 既に再生中の場合は停止
 
         currentTaskId = taskId
         currentTaskText = taskText
         currentMelody = melody
-        currentMelodyMode = if (looping) "loop" else "once"
+        currentMelodyMode = normMode
         currentAudioAttribute = audioAttribute
+        currentPlayCount = 1
+        targetPlayCount = safeCount
+        currentMelodyDurationSec = safeDurationSec
 
         try {
             val soundUri: Uri = when {
@@ -61,42 +115,63 @@ object MelodyPlayer {
                 else -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             }
 
+            val isTimeMode = (normMode == "time")
+
             mediaPlayer = MediaPlayer().apply {
                 setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
                 setDataSource(context, soundUri)
-                
+
                 val usage = when (audioAttribute) {
                     "notification" -> AudioAttributes.USAGE_NOTIFICATION
                     "media" -> AudioAttributes.USAGE_MEDIA
                     else -> AudioAttributes.USAGE_ALARM
                 }
-                
+
                 setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(usage)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                 )
-                isLooping = looping
-                
-                // 再生開始前にリスナーを登録
+
+                isLooping = isTimeMode
+
                 setOnCompletionListener {
-                    stop()
+                    if (isTimeMode) {
+                        stop()
+                    } else {
+                        currentPlayCount++
+                        if (currentPlayCount <= targetPlayCount && mediaPlayer != null) {
+                            try {
+                                start()
+                            } catch (e: Exception) {
+                                Log.e("MelodyPlayer", "Error restarting melody loop: ${e.message}")
+                                stop()
+                            }
+                        } else {
+                            stop()
+                        }
+                    }
                 }
-                
+
                 prepare()
                 start()
 
-                if (!looping) {
-                    val dur = try { duration } catch (e: Exception) { 0 }
-                    val timeoutMs = when {
-                        maxMelodyDurationSec > 0 -> maxMelodyDurationSec * 1000L
-                        dur > 0 -> dur.toLong()
-                        else -> 0L
-                    }
-
+                if (isTimeMode) {
+                    val timeoutMs = safeDurationSec * 1000L
                     if (timeoutMs > 0) {
-                        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                        timeoutHandler.postDelayed({
+                            if (mediaPlayer == this) {
+                                stop()
+                            }
+                        }, timeoutMs)
+                    }
+                } else if (safeCount == 1 && maxMelodyDurationSec > 0) {
+                    // 単発かつ最大再生時間設定がある場合
+                    val dur = try { duration } catch (e: Exception) { 0 }
+                    val timeoutMs = maxMelodyDurationSec * 1000L
+                    if (timeoutMs > 0 && (dur <= 0 || dur > timeoutMs)) {
+                        timeoutHandler.postDelayed({
                             if (mediaPlayer == this) {
                                 stop()
                             }
@@ -110,6 +185,7 @@ object MelodyPlayer {
     }
 
     fun stop() {
+        timeoutHandler.removeCallbacksAndMessages(null)
         try {
             mediaPlayer?.let {
                 if (it.isPlaying) {
@@ -123,6 +199,8 @@ object MelodyPlayer {
             mediaPlayer = null
             currentTaskId = -1L
             currentTaskText = ""
+            currentPlayCount = 1
+            targetPlayCount = 1
         }
     }
 

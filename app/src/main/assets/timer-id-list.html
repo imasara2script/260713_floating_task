@@ -461,6 +461,23 @@
             return 'アラーム (Alarm)';
         }
 
+        function formatMelodyModeDisplay(mode, count, durParts, durSec) {
+            if (mode === 'loop' || mode === 'time') {
+                const parts = durParts || {};
+                const h = parseInt(parts.h) || 0;
+                const m = parseInt(parts.m) || (durSec ? Math.floor(durSec / 60) : 5);
+                const s = parseInt(parts.s) || (durSec ? durSec % 60 : 0);
+                let timeStr = "";
+                if (h > 0) timeStr += `${h}時間`;
+                if (m > 0 || h > 0) timeStr += `${m}分`;
+                timeStr += `${s}秒`;
+                return `時間 (${timeStr})`;
+            } else {
+                const cnt = parseInt(count) || 1;
+                return `回数 (${cnt}回)`;
+            }
+        }
+
         function handleReschedule(type, taskIdVal, reminderTimeStr) {
             let taskName = '';
             const taskIdNum = parseInt(taskIdVal);
@@ -554,7 +571,7 @@
                         scheduledTime: scheduledTime,
                         remainingMs: remainingMs,
                         melody: getMelodyDisplayName(task.melody, task.melodyName),
-                        melodyMode: task.melodyMode === 'loop' ? 'ループ (エンドレス)' : '1回のみ',
+                        melodyMode: formatMelodyModeDisplay(task.melodyMode, task.melodyCount, task.melodyDurationParts, task.melodyDurationSec),
                         audioAttr: getAudioAttrDisplayName(attr),
                         completed: !!task.completed
                     });
@@ -585,7 +602,7 @@
                                 scheduledTime: scheduledTime,
                                 remainingMs: remainingMs,
                                 melody: getMelodyDisplayName(rem.melody, rem.melodyName),
-                                melodyMode: rem.melodyMode === 'loop' ? 'ループ (エンドレス)' : '1回のみ',
+                                melodyMode: formatMelodyModeDisplay(rem.melodyMode, rem.melodyCount, rem.melodyDurationParts, rem.melodyDurationSec),
                                 audioAttr: getAudioAttrDisplayName(task.audioAttribute || localStorage.getItem('melodyAudioAttribute') || 'alarm'),
                                 completed: !!task.completed
                             });

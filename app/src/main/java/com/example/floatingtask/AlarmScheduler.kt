@@ -112,7 +112,17 @@ object AlarmScheduler {
         alarmManager.cancel(pendingIntent)
     }
 
-    fun scheduleTimerAlarm(context: Context, taskId: Long, taskText: String, durationMs: Long, melody: String, melodyMode: String = "once", audioAttribute: String = "alarm") {
+    fun scheduleTimerAlarm(
+        context: Context,
+        taskId: Long,
+        taskText: String,
+        durationMs: Long,
+        melody: String,
+        melodyMode: String = "count",
+        audioAttribute: String = "alarm",
+        melodyCount: Int = 1,
+        melodyDurationSec: Int = 300
+    ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             action = "ACTION_TIMER_EXPIRED"
@@ -120,6 +130,8 @@ object AlarmScheduler {
             putExtra("EXTRA_TASK_TEXT", taskText)
             putExtra("EXTRA_MELODY", melody)
             putExtra("EXTRA_MELODY_MODE", melodyMode)
+            putExtra("EXTRA_MELODY_COUNT", melodyCount)
+            putExtra("EXTRA_MELODY_DURATION", melodyDurationSec)
             putExtra("EXTRA_AUDIO_ATTRIBUTE", audioAttribute)
         }
         val pendingIntent = PendingIntent.getBroadcast(
@@ -150,7 +162,17 @@ object AlarmScheduler {
         }
     }
 
-    fun scheduleReminderAlarm(context: Context, taskId: Long, taskText: String, timeStr: String, message: String, melody: String = "default", melodyMode: String = "once") {
+    fun scheduleReminderAlarm(
+        context: Context,
+        taskId: Long,
+        taskText: String,
+        timeStr: String,
+        message: String,
+        melody: String = "default",
+        melodyMode: String = "count",
+        melodyCount: Int = 1,
+        melodyDurationSec: Int = 300
+    ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, AlarmReceiver::class.java).apply {
             action = "ACTION_REMINDER"
@@ -160,6 +182,8 @@ object AlarmScheduler {
             putExtra("EXTRA_TIME_STR", timeStr)
             putExtra("EXTRA_MELODY", melody)
             putExtra("EXTRA_MELODY_MODE", melodyMode)
+            putExtra("EXTRA_MELODY_COUNT", melodyCount)
+            putExtra("EXTRA_MELODY_DURATION", melodyDurationSec)
         }
         
         // requestCodeは taskId と時刻文字列のハッシュを組み合わせて一意にする

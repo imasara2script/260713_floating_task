@@ -66,8 +66,10 @@ class WebTaskActionHandler(
                 val time = obj.getString("time")
                 val message = obj.optString("message", "")
                 val melody = obj.optString("melody", "default")
-                val melodyMode = obj.optString("melodyMode", "once")
-                AlarmScheduler.scheduleReminderAlarm(context, taskId, taskText, time, message, melody, melodyMode)
+                val melodyMode = obj.optString("melodyMode", "count")
+                val melodyCount = obj.optInt("melodyCount", 1)
+                val melodyDurationSec = obj.optInt("melodyDurationSec", 300)
+                AlarmScheduler.scheduleReminderAlarm(context, taskId, taskText, time, message, melody, melodyMode, melodyCount, melodyDurationSec)
                 newTimes.put(time)
             }
             prefs.edit { putString(taskId.toString(), newTimes.toString()) }
@@ -227,7 +229,11 @@ class WebTaskActionHandler(
         }
     }
 
-    fun setTimerAlarm(taskId: Long, taskText: String, durationMs: Long, melody: String, melodyMode: String = "once", audioAttribute: String = "alarm") {
+    fun setTimerAlarm(taskId: Long, taskText: String, durationMs: Long, melody: String, melodyMode: String = "count", audioAttribute: String = "alarm") {
         AlarmScheduler.scheduleTimerAlarm(context, taskId, taskText, durationMs, melody, melodyMode, audioAttribute)
+    }
+
+    fun setTimerAlarm(taskId: Long, taskText: String, durationMs: Long, melody: String, melodyMode: String = "count", audioAttribute: String = "alarm", melodyCount: Int = 1, melodyDurationSec: Int = 300) {
+        AlarmScheduler.scheduleTimerAlarm(context, taskId, taskText, durationMs, melody, melodyMode, audioAttribute, melodyCount, melodyDurationSec)
     }
 }

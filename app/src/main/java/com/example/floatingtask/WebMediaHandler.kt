@@ -126,6 +126,10 @@ class WebMediaHandler(
         MelodyPlayer.play(context, melody, looping, audioAttribute = audioAttribute)
     }
 
+    fun playMelody(melody: String, looping: Boolean = false, audioAttribute: String = "alarm", melodyMode: String = "count", melodyCount: Int = 1, melodyDurationSec: Int = 300) {
+        MelodyPlayer.play(context, melody, melodyMode, melodyCount, melodyDurationSec, audioAttribute = audioAttribute)
+    }
+
     fun stopMelody() {
         MelodyPlayer.stop()
     }

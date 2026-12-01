@@ -865,6 +865,12 @@ class FloatingWindowService : Service() {
         }
 
         @JavascriptInterface
+        fun setTimerAlarm(taskId: Long, taskText: String, durationMs: Long, melody: String, melodyMode: String, audioAttribute: String, melodyCount: Int, melodyDurationSec: Int) {
+            AppLogger.log(this@FloatingWindowService, "FloatingWebAppInterface: setTimerAlarm for task $taskId ($taskText) duration=$durationMs, melody=$melody, mode=$melodyMode, count=$melodyCount, durSec=$melodyDurationSec, audioAttr=$audioAttribute")
+            AlarmScheduler.scheduleTimerAlarm(this@FloatingWindowService, taskId, taskText, durationMs, melody, melodyMode, audioAttribute, melodyCount, melodyDurationSec)
+        }
+
+        @JavascriptInterface
         fun updateTaskCompletionState(taskId: Long, isCompleted: Boolean) {
             val prefs = getSharedPreferences("task_completion_prefs", MODE_PRIVATE)
             prefs.edit().putBoolean(taskId.toString(), isCompleted).apply()
@@ -1059,6 +1065,11 @@ class FloatingWindowService : Service() {
         @JavascriptInterface
         fun playMelody(melody: String, looping: Boolean = false, audioAttribute: String = "alarm") {
             MelodyPlayer.play(this@FloatingWindowService, melody, looping, audioAttribute = audioAttribute)
+        }
+
+        @JavascriptInterface
+        fun playMelody(melody: String, looping: Boolean = false, audioAttribute: String = "alarm", melodyMode: String = "count", melodyCount: Int = 1, melodyDurationSec: Int = 300) {
+            MelodyPlayer.play(this@FloatingWindowService, melody, melodyMode, melodyCount, melodyDurationSec, audioAttribute = audioAttribute)
         }
 
         @JavascriptInterface

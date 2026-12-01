@@ -72,7 +72,9 @@ class AlarmReceiver : BroadcastReceiver() {
 
             val taskText = intent.getStringExtra("EXTRA_TASK_TEXT") ?: context.getString(R.string.timer_expired)
             val melody = intent.getStringExtra("EXTRA_MELODY") ?: "default"
-            val melodyMode = intent.getStringExtra("EXTRA_MELODY_MODE") ?: "once"
+            val melodyMode = intent.getStringExtra("EXTRA_MELODY_MODE") ?: "count"
+            val melodyCount = intent.getIntExtra("EXTRA_MELODY_COUNT", 1)
+            val melodyDurationSec = intent.getIntExtra("EXTRA_MELODY_DURATION", 300)
             val audioAttribute = intent.getStringExtra("EXTRA_AUDIO_ATTRIBUTE") ?: context.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("melodyAudioAttribute", "alarm") ?: "alarm"
 
             val isJa = Locale.getDefault().language == "ja"
@@ -92,9 +94,9 @@ class AlarmReceiver : BroadcastReceiver() {
             val timestamp = sdf.format(Date())
             val messageWithTime = taskText + context.getString(R.string.timer_completion_time_format, timestamp)
 
-            showNotification(context, context.getString(R.string.timer_expired), messageWithTime, melody, melodyMode, taskId, taskText, audioAttribute)
+            showNotification(context, context.getString(R.string.timer_expired), messageWithTime, melody, melodyMode, taskId, taskText, audioAttribute, melodyCount, melodyDurationSec)
 
-            if (melodyMode == "loop" && !WebPermissionHandler(context).checkNotificationPermissionGranted()) {
+            if ((melodyMode == "loop" || melodyMode == "time") && !WebPermissionHandler(context).checkNotificationPermissionGranted()) {
                 val actIntent = Intent(context, MainActivity::class.java).apply {
                     this.action = "ACTION_SHOW_STOP_MELODY"
                     putExtra("EXTRA_TASK_ID", taskId)
@@ -206,7 +208,9 @@ class AlarmReceiver : BroadcastReceiver() {
             val message = intent.getStringExtra("EXTRA_REMINDER_MSG") ?: ""
             val timeStr = intent.getStringExtra("EXTRA_TIME_STR") ?: ""
             val melody = intent.getStringExtra("EXTRA_MELODY") ?: "default"
-            val melodyMode = intent.getStringExtra("EXTRA_MELODY_MODE") ?: "once"
+            val melodyMode = intent.getStringExtra("EXTRA_MELODY_MODE") ?: "count"
+            val melodyCount = intent.getIntExtra("EXTRA_MELODY_COUNT", 1)
+            val melodyDurationSec = intent.getIntExtra("EXTRA_MELODY_DURATION", 300)
 
             if (taskId != -1L && timeStr.isNotEmpty()) {
                 val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -219,9 +223,9 @@ class AlarmReceiver : BroadcastReceiver() {
             val isCompleted = prefs.getBoolean(taskId.toString(), false)
 
             if (!isCompleted) {
-                showReminderNotification(context, taskText, message, melody, melodyMode, taskId)
+                showReminderNotification(context, taskText, message, melody, melodyMode, taskId, melodyCount, melodyDurationSec)
                 addPendingHistory(context, taskId, taskText + if (message.isNotEmpty()) " ($message)" else "", "リピート", "reminder")
-                if (melodyMode == "loop" && !WebPermissionHandler(context).checkNotificationPermissionGranted()) {
+                if ((melodyMode == "loop" || melodyMode == "time") && !WebPermissionHandler(context).checkNotificationPermissionGranted()) {
                     val actIntent = Intent(context, MainActivity::class.java).apply {
                         this.action = "ACTION_SHOW_STOP_MELODY"
                         putExtra("EXTRA_TASK_ID", taskId)
@@ -234,7 +238,7 @@ class AlarmReceiver : BroadcastReceiver() {
 
             // 翌日のアラームを再スケジュール
             if (timeStr.isNotEmpty()) {
-                AlarmScheduler.scheduleReminderAlarm(context, taskId, taskText, timeStr, message, melody, melodyMode)
+                AlarmScheduler.scheduleReminderAlarm(context, taskId, taskText, timeStr, message, melody, melodyMode, melodyCount, melodyDurationSec)
             }
         } else if (action == "ACTION_STOP_ALARM") {
             MelodyPlayer.stop()
@@ -254,7 +258,9 @@ class AlarmReceiver : BroadcastReceiver() {
             val taskId = intent.getLongExtra("EXTRA_TASK_ID", -1L)
             val taskText = intent.getStringExtra("EXTRA_TASK_TEXT") ?: ""
             val melody = intent.getStringExtra("EXTRA_MELODY") ?: "default"
-            val melodyMode = intent.getStringExtra("EXTRA_MELODY_MODE") ?: "once"
+            val melodyMode = intent.getStringExtra("EXTRA_MELODY_MODE") ?: "count"
+            val melodyCount = intent.getIntExtra("EXTRA_MELODY_COUNT", 1)
+            val melodyDurationSec = intent.getIntExtra("EXTRA_MELODY_DURATION", 300)
 
             val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
             val snoozeMinutes = prefs.getInt("snoozeDuration", 5)
@@ -267,7 +273,7 @@ class AlarmReceiver : BroadcastReceiver() {
             if (taskId != -1L) {
                 val triggerAt = System.currentTimeMillis() + snoozeMinutes * 60 * 1000L
                 // 設定された分後にスヌーズ
-                AlarmScheduler.scheduleTimerAlarm(context, taskId, taskText, snoozeMinutes * 60 * 1000L, melody, melodyMode)
+                AlarmScheduler.scheduleTimerAlarm(context, taskId, taskText, snoozeMinutes * 60 * 1000L, melody, melodyMode, "alarm", melodyCount, melodyDurationSec)
                 showSnoozeStatusNotification(context, taskId, taskText, triggerAt)
                 addPendingHistory(context, taskId, taskText, "スヌーズ(${snoozeMinutes}分)", "snooze")
             }
@@ -327,7 +333,16 @@ class AlarmReceiver : BroadcastReceiver() {
         PendingHistoryManager.addPendingHistory(context, taskId, text, eventName, type)
     }
 
-    private fun showReminderNotification(context: Context, taskText: String, message: String, melody: String, melodyMode: String, taskId: Long) {
+    private fun showReminderNotification(
+        context: Context,
+        taskText: String,
+        message: String,
+        melody: String,
+        melodyMode: String,
+        taskId: Long,
+        melodyCount: Int = 1,
+        melodyDurationSec: Int = 300
+    ) {
         val title = context.getString(R.string.reminder_title)
         val body = if (message.isNotEmpty()) {
             context.getString(R.string.reminder_body_with_msg, taskText, message)
@@ -335,10 +350,21 @@ class AlarmReceiver : BroadcastReceiver() {
             context.getString(R.string.reminder_body_no_msg, taskText)
         }
 
-        showNotification(context, title, body, melody, melodyMode, taskId, taskText)
+        showNotification(context, title, body, melody, melodyMode, taskId, taskText, "alarm", melodyCount, melodyDurationSec)
     }
 
-    private fun showNotification(context: Context, title: String, message: String, melody: String, melodyMode: String = "once", taskId: Long = -1L, rawTaskText: String = "", audioAttribute: String = "alarm") {
+    private fun showNotification(
+        context: Context,
+        title: String,
+        message: String,
+        melody: String,
+        melodyMode: String = "count",
+        taskId: Long = -1L,
+        rawTaskText: String = "",
+        audioAttribute: String = "alarm",
+        melodyCount: Int = 1,
+        melodyDurationSec: Int = 300
+    ) {
         if (melody == "none") {
             showSilentNotification(context, title, message)
             return
@@ -347,7 +373,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val taskName = if (rawTaskText.isNotEmpty()) rawTaskText else message
 
         val notificationId = System.currentTimeMillis().toInt()
-        val channelId = "timer_notifications_${melody.hashCode()}_$melodyMode"
+        val channelId = "timer_notifications_${melody.hashCode()}_${melodyMode}_${melodyCount}_$melodyDurationSec"
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -359,7 +385,7 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_HIGH).apply {
                 setSound(null, null)
-                if (melodyMode == "loop") {
+                if (melodyMode == "loop" || melodyMode == "time") {
                     enableVibration(true)
                 }
             }
@@ -389,11 +415,26 @@ class AlarmReceiver : BroadcastReceiver() {
         builder.setFullScreenIntent(fullScreenPendingIntent, true)
 
         // MelodyPlayerで再生開始
-        MelodyPlayer.play(context, melody, melodyMode == "loop", taskId, taskName, audioAttribute)
+        MelodyPlayer.play(
+            context = context,
+            melody = melody,
+            melodyMode = melodyMode,
+            melodyCount = melodyCount,
+            melodyDurationSec = melodyDurationSec,
+            taskId = taskId,
+            taskText = taskName,
+            audioAttribute = audioAttribute
+        )
 
-        if (melodyMode == "loop") {
+        val isJa = Locale.getDefault().language == "ja"
+        if (melodyMode == "loop" || melodyMode == "time") {
             builder.setOngoing(true)
-            builder.setSubText(if (Locale.getDefault().language == "ja") "停止するまで鳴り続けます" else "Playing until stopped")
+            val minStr = melodyDurationSec / 60
+            val secStr = melodyDurationSec % 60
+            val timeDesc = if (minStr > 0 && secStr > 0) "${minStr}分${secStr}秒" else if (minStr > 0) "${minStr}分" else "${secStr}秒"
+            builder.setSubText(if (isJa) "指定時間(${timeDesc})または停止まで再生" else "Playing until stopped")
+        } else {
+            builder.setSubText(if (isJa) "指定回数(${melodyCount}回)再生中" else "Playing specified count")
         }
 
         // 停止ボタン（すべてのモードで表示）
@@ -409,8 +450,8 @@ class AlarmReceiver : BroadcastReceiver() {
         )
         builder.addAction(0, context.getString(R.string.btn_stop), stopPendingIntent)
 
-        // スヌーズボタン（melodyMode が "once" 以外、かつ taskId が有効な場合のみ表示）
-        if (taskId != -1L && melodyMode != "once") {
+        // スヌーズボタン（taskId が有効な場合のみ表示）
+        if (taskId != -1L) {
             val snoozeIntent = Intent(context, AlarmReceiver::class.java).apply {
                 action = "ACTION_SNOOZE_ALARM"
                 putExtra("EXTRA_NOTIFICATION_ID", notificationId)
@@ -418,6 +459,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 putExtra("EXTRA_TASK_TEXT", taskName)
                 putExtra("EXTRA_MELODY", melody)
                 putExtra("EXTRA_MELODY_MODE", melodyMode)
+                putExtra("EXTRA_MELODY_COUNT", melodyCount)
+                putExtra("EXTRA_MELODY_DURATION", melodyDurationSec)
             }
             val snoozePendingIntent = android.app.PendingIntent.getBroadcast(
                 context, notificationId + 2, snoozeIntent,
