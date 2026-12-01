@@ -225,55 +225,61 @@
                     <label for="taskInput" style="display:none;" data-i18n="label_task_name">タスク名:</label>
                     <input type="text" id="taskInput" placeholder="タスク名を入力..." onkeydown="if(event.key==='Enter') addTask()" aria-label="新しいタスク名" data-i18n-placeholder="placeholder_task_name">
                 </div>
-                <div class="timer-group" id="timerGroup" style="margin-bottom: 12px;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_timer">タイプ</label>
-                    <select id="timerUnit" onchange="toggleTimerInput(true)" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
-                        <option value="none" data-i18n="timer_none">デイリー</option>
-                        <option value="duration" data-i18n="timer_duration">時間</option>
-                        <option value="period" data-i18n="timer_period">日、週、月、年</option>
-                        <option value="at" data-i18n="timer_at">時刻</option>
-                    </select>
-                    <input type="number" id="timerValue" class="timer-input" placeholder="数" min="1" style="display: none; padding: 6px; width: 60px; font-size: 14px;" aria-label="時間">
-                    <button id="durationBtn" class="btn btn-secondary" style="display: none; padding: 6px 12px; font-size: 14px;" onclick="requestDurationPicker()" data-i18n="btn_set_duration">時間を設定</button>
-                    <button id="periodBtn" class="btn btn-secondary" style="display: none; padding: 6px 12px; font-size: 14px;" onclick="requestPeriodPicker()" data-i18n="btn_set_period">期間を設定</button>
-                    <input type="time" id="timeValue" style="display: none; padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;" aria-label="時刻">
-                    <div id="biweeklyGroup" style="display: none; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <label for="referenceDate" id="referenceDateLabel" style="color: #666; font-size: 14px;" data-i18n="label_reference_date">基準日：</label>
-                        <input type="date" id="referenceDate" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;" aria-label="基準日">
-                        <button type="button" id="currentDateTimeBtn" class="btn btn-secondary" style="display: none; padding: 4px 8px; font-size: 12px;" onclick="setReferenceDateCurrentTime()" data-i18n="btn_current_time">現在時刻</button>
+                <div class="timer-group" id="timerGroup" style="margin-bottom: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 8px;">
+                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 4px;" data-i18n="label_timer">タイプ</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <select id="timerUnit" onchange="toggleTimerInput(true)" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; flex-grow: 1;">
+                            <option value="none" data-i18n="timer_none">デイリー</option>
+                            <option value="duration" data-i18n="timer_duration">時間</option>
+                            <option value="period" data-i18n="timer_period">日、週、月、年</option>
+                            <option value="at" data-i18n="timer_at">時刻</option>
+                        </select>
+                        <input type="number" id="timerValue" class="timer-input" placeholder="数" min="1" style="display: none; padding: 6px; width: 60px; font-size: 14px;" aria-label="時間">
+                        <button id="durationBtn" class="btn btn-secondary" style="display: none; padding: 6px 12px; font-size: 14px; white-space: nowrap;" onclick="requestDurationPicker()" data-i18n="btn_set_duration">時間を設定</button>
+                        <button id="periodBtn" class="btn btn-secondary" style="display: none; padding: 6px 12px; font-size: 14px; white-space: nowrap;" onclick="requestPeriodPicker()" data-i18n="btn_set_period">期間を設定</button>
+                        <input type="time" id="timeValue" style="display: none; padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;" aria-label="時刻">
                     </div>
-                    <div id="melodyGroup" style="margin-top: 12px; display: none;">
-                        <label for="melodySelect" style="color: #666; font-size: 14px;" data-i18n="label_melody">メロディ：</label>
-                        <div style="display: flex; gap: 8px; align-items: center;">
-                            <select id="melodySelect" onchange="handleMelodyChange()" style="flex-grow: 1; padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
+                    <div id="melodyGroup" style="display: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; background: #ffffff;">
+                        <div id="biweeklyGroup" style="display: none; display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px;">
+                            <label for="referenceDate" id="referenceDateLabel" style="color: #666; font-size: 13px;" data-i18n="label_reference_date">基準日：</label>
+                            <input type="date" id="referenceDate" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;" aria-label="基準日">
+                            <button type="button" id="currentDateTimeBtn" class="btn btn-secondary" style="display: none; padding: 6px 10px; font-size: 12px; white-space: nowrap;" onclick="setReferenceDateCurrentTime()" data-i18n="btn_current_time">現在時刻</button>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px;">
+                            <label for="melodySelect" style="color: #666; font-size: 13px;" data-i18n="label_melody">メロディ：</label>
+                            <select id="melodySelect" onchange="handleMelodyChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
                                 <option value="none" data-i18n="melody_none">なし</option>
                                 <option value="default" data-i18n="melody_default">デフォルト</option>
                                 <option value="alarm" data-i18n="melody_alarm">アラーム音</option>
                                 <option value="chime" data-i18n="melody_chime">チャイム</option>
                                 <option value="custom" data-i18n="melody_custom">端末内から選択...</option>
                             </select>
-                            <button id="btn-test-melody" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; white-space: nowrap;" onclick="toggleMelodyTest()" data-i18n="btn_test_melody">テスト</button>
+                            <button id="btn-test-melody" class="btn btn-secondary" style="padding: 6px 10px; font-size: 12px; white-space: nowrap;" onclick="toggleMelodyTest()" data-i18n="btn_test_melody">テスト</button>
                         </div>
-                        <div id="customMelodyName" style="font-size: 11px; color: #666; margin-top: 4px; display: none;"></div>
-                        <div style="margin-top: 8px;">
+                        <div id="customMelodyName" style="font-size: 11px; color: #666; margin-top: -4px; margin-bottom: 8px; margin-left: 88px; display: none;"></div>
+                        <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
                             <label for="melodyMode" style="color: #666; font-size: 13px;" data-i18n="label_melody_mode">再生方法：</label>
-                            <select id="melodyMode" onchange="handleMelodyModeChange()" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
+                            <select id="melodyMode" onchange="handleMelodyModeChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
                                 <option value="count" data-i18n="melody_mode_count">回数</option>
                                 <option value="time" data-i18n="melody_mode_time">時間</option>
                             </select>
                         </div>
-                        <div id="melodyCountGroup" style="margin-top: 6px; display: flex; align-items: center; gap: 6px;">
+                        <div id="melodyCountGroup" style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
                             <label for="melodyCount" style="font-size: 13px; color: #666;" data-i18n="label_melody_count">再生回数：</label>
-                            <input type="number" id="melodyCount" value="1" min="1" step="1" style="width: 70px; padding: 4px; border-radius: 4px; border: 1px solid #ddd; font-size: 14px;" aria-label="再生回数">
-                            <span style="font-size: 13px; color: #666;" data-i18n="unit_times">回</span>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <input type="number" id="melodyCount" value="1" min="1" step="1" style="width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px;" aria-label="再生回数">
+                                <span style="font-size: 13px; color: #666;" data-i18n="unit_times">回</span>
+                            </div>
                         </div>
-                        <div id="melodyTimeGroup" style="margin-top: 6px; display: none; align-items: center; gap: 6px;">
+                        <div id="melodyTimeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
                             <label style="font-size: 13px; color: #666;" data-i18n="label_melody_time">再生時間：</label>
-                            <button type="button" id="melodyDurationBtn" class="btn btn-secondary" style="padding: 4px 10px; font-size: 13px;" onclick="requestMelodyDurationPicker('melody')" data-i18n="btn_set_melody_duration">5分0秒</button>
+                            <div>
+                                <button type="button" id="melodyDurationBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="requestMelodyDurationPicker('melody')" data-i18n="btn_set_melody_duration">5分0秒</button>
+                            </div>
                         </div>
-                        <div id="taskAudioAttributeGroup" style="margin-top: 8px; display: none;">
+                        <div id="taskAudioAttributeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
                             <label for="taskAudioAttribute" style="color: #666; font-size: 13px;" data-i18n="label_audio_attribute">オーディオ属性：</label>
-                            <select id="taskAudioAttribute" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
+                            <select id="taskAudioAttribute" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
                                 <option value="default" data-i18n="audio_attr_default">デフォルト (設定に従う)</option>
                                 <option value="alarm" data-i18n="audio_attr_alarm">アラーム</option>
                                 <option value="notification" data-i18n="audio_attr_notification">通知</option>

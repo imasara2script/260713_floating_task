@@ -649,12 +649,12 @@ function toggleTimerInput(isManualChange) {
 
     if (biweeklyGroup) {
         if (unit === 'duration') {
-            biweeklyGroup.style.display = 'flex';
+            biweeklyGroup.style.display = 'grid';
             if (referenceDateInput) referenceDateInput.type = 'datetime-local';
             if (currentDateTimeBtn) currentDateTimeBtn.style.display = 'inline-block';
             if (referenceDateLabel) referenceDateLabel.textContent = getTranslation('label_reference_datetime');
         } else if (unit === 'period' || unit === 'biweekly') {
-            biweeklyGroup.style.display = 'flex';
+            biweeklyGroup.style.display = 'grid';
             if (referenceDateInput) referenceDateInput.type = 'date';
             if (currentDateTimeBtn) currentDateTimeBtn.style.display = 'none';
             if (referenceDateLabel) referenceDateLabel.textContent = getTranslation('label_reference_date');
@@ -691,8 +691,8 @@ function handleMelodyModeChange(targetId) {
         var mode = modeSelect ? modeSelect.value : 'count';
         var countGroup = document.getElementById('melodyCountGroup');
         var timeGroup = document.getElementById('melodyTimeGroup');
-        if (countGroup) countGroup.style.display = (mode === 'count') ? 'flex' : 'none';
-        if (timeGroup) timeGroup.style.display = (mode === 'time') ? 'flex' : 'none';
+        if (countGroup) countGroup.style.display = (mode === 'count') ? 'grid' : 'none';
+        if (timeGroup) timeGroup.style.display = (mode === 'time') ? 'grid' : 'none';
     } else {
         var modeSelect = document.getElementById('melodyMode-' + targetId);
         var mode = modeSelect ? modeSelect.value : 'count';
