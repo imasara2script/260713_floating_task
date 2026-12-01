@@ -47,6 +47,16 @@ class FloatingWindowService : Service() {
         }
     }
 
+    private val dateChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_DATE_CHANGED) {
+                AppLogger.log(this@FloatingWindowService, "ACTION_DATE_CHANGED received")
+                val webView: WebView? = floatingView?.findViewById(R.id.floatingWebView)
+                webView?.evaluateJavascript("if (typeof checkDailyReset === 'function') checkDailyReset(); refreshData();", null)
+            }
+        }
+    }
+
     private val userPresentReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_USER_PRESENT) {
@@ -77,6 +87,13 @@ class FloatingWindowService : Service() {
             dataChangeReceiver,
             filter,
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        val dateFilter = IntentFilter(Intent.ACTION_DATE_CHANGED)
+        androidx.core.content.ContextCompat.registerReceiver(
+            this,
+            dateChangeReceiver,
+            dateFilter,
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
         )
         val userPresentFilter = IntentFilter(Intent.ACTION_USER_PRESENT)
         androidx.core.content.ContextCompat.registerReceiver(
@@ -587,6 +604,9 @@ class FloatingWindowService : Service() {
         super.onDestroy()
         try {
             unregisterReceiver(dataChangeReceiver)
+        } catch (e: Exception) {}
+        try {
+            unregisterReceiver(dateChangeReceiver)
         } catch (e: Exception) {}
         try {
             unregisterReceiver(userPresentReceiver)

@@ -77,6 +77,17 @@ class MainActivity : AppCompatActivity(),
         }
     }
 
+    private val dateChangeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_DATE_CHANGED) {
+                val webView: WebView = findViewById(R.id.webView)
+                if (isPageLoaded) {
+                    webView.evaluateJavascript("if (typeof checkDailyReset === 'function') checkDailyReset(); refreshData();", null)
+                }
+            }
+        }
+    }
+
     private val overlayPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) {
@@ -294,6 +305,13 @@ class MainActivity : AppCompatActivity(),
             filter,
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
+        val dateFilter = IntentFilter(Intent.ACTION_DATE_CHANGED)
+        ContextCompat.registerReceiver(
+            this,
+            dateChangeReceiver,
+            dateFilter,
+            ContextCompat.RECEIVER_EXPORTED,
+        )
 
         handleIntent(intent)
     }
@@ -307,7 +325,12 @@ class MainActivity : AppCompatActivity(),
 
     override fun onDestroy() {
         super.onDestroy()
-        unregisterReceiver(dataChangeReceiver)
+        try {
+            unregisterReceiver(dataChangeReceiver)
+        } catch (e: Exception) {}
+        try {
+            unregisterReceiver(dateChangeReceiver)
+        } catch (e: Exception) {}
     }
 
     override fun onPendingTaskCountChanged(count: Int) {

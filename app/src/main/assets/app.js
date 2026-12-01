@@ -406,6 +406,7 @@ function saveTasks() {
 window.saveTasks = saveTasks;
 
 function refreshData() {
+    if (typeof checkDailyReset === 'function') checkDailyReset();
     tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
     history = JSON.parse(localStorage.getItem('taskHistory') || '[]');
     displayTaskCount = parseInt(localStorage.getItem('displayTaskCount') || '3');
@@ -690,135 +691,141 @@ function toggleShowAllInFloating() {
 }
 window.toggleShowAllInFloating = toggleShowAllInFloating;
 
+let isCheckingDailyReset = false;
 function checkDailyReset() {
-    initHistorySettingsDefaults();
-    const lastReset = localStorage.getItem('lastResetDate');
-    const today = new Date().toDateString();
+    if (isCheckingDailyReset) return;
+    isCheckingDailyReset = true;
+    try {
+        initHistorySettingsDefaults();
+        const lastReset = localStorage.getItem('lastResetDate');
+        const today = new Date().toDateString();
 
-    if (lastReset !== today) {
-        const keepDuration = (localStorage.getItem('keepDurationTaskOnReset') !== 'false');
-        const todayObj = new Date();
-        const todayDay = todayObj.getDay(); // 0 (Sun) to 6 (Sat)
-        tasks = tasks.map(t => {
-            let shouldReset = false;
-            // 経過時間タイプ（タイマー設定あり、かつ時刻指定ではないもの）の判定を強化
-            const isDurationType = (t.type === 'duration' || t.type === 'period' || t.periodParts || (t.durationMs > 0 && !t.targetTime));
+        if (lastReset !== today) {
+            const keepDuration = (localStorage.getItem('keepDurationTaskOnReset') !== 'false');
+            const todayObj = new Date();
+            const todayDay = todayObj.getDay(); // 0 (Sun) to 6 (Sat)
+            tasks = tasks.map(t => {
+                let shouldReset = false;
+                // 経過時間タイプ（タイマー設定あり、かつ時刻指定ではないもの）の判定を強化
+                const isDurationType = (t.type === 'duration' || t.type === 'period' || t.periodParts || (t.durationMs > 0 && !t.targetTime));
 
-            if (t.type === 'biweekly' && t.referenceDate) {
-                // 隔週リセットロジック
-                const ref = new Date(t.referenceDate);
-                ref.setHours(0, 0, 0, 0);
-                const cur = new Date(todayObj);
-                cur.setHours(0, 0, 0, 0);
+                if (t.type === 'biweekly' && t.referenceDate) {
+                    // 隔週リセットロジック
+                    const ref = new Date(t.referenceDate);
+                    ref.setHours(0, 0, 0, 0);
+                    const cur = new Date(todayObj);
+                    cur.setHours(0, 0, 0, 0);
 
-                const diffTime = cur.getTime() - ref.getTime();
-                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                    const diffTime = cur.getTime() - ref.getTime();
+                    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-                // 差分が正かつ14の倍数（2週間ごと）の場合にリセット
-                if (diffDays >= 0 && diffDays % 14 === 0) {
-                    shouldReset = true;
+                    // 差分が正かつ14の倍数（2週間ごと）の場合にリセット
+                    if (diffDays >= 0 && diffDays % 14 === 0) {
+                        shouldReset = true;
+                    }
+                } else {
+                    // 既存の曜日指定ロジック
+                    shouldReset = !t.selectedDays || t.selectedDays.length === 0 || t.selectedDays.includes(todayDay);
                 }
-            } else {
-                // 既存の曜日指定ロジック
-                shouldReset = !t.selectedDays || t.selectedDays.length === 0 || t.selectedDays.includes(todayDay);
-            }
 
-            // 経過時間タイプのリセット除外設定が有効な場合、リセットをスキップ
-            if (shouldReset && isDurationType && keepDuration) {
-                shouldReset = false;
-            }
-
-            if (!shouldReset) return t;
-
-            const updatedTask = { ...t, completed: false };
-            // 時刻指定タスクの場合は、新しい日の指定時刻に向けて再計算
-            if (t.targetTime) {
-                const [hours, minutes] = t.targetTime.split(':').map(Number);
-                const now = new Date();
-                const target = new Date();
-                target.setHours(hours, minutes, 0, 0);
-
-                if (target <= now) {
-                    target.setDate(target.getDate() + 1);
+                // 経過時間タイプのリセット除外設定が有効な場合、リセットをスキップ
+                if (shouldReset && isDurationType && keepDuration) {
+                    shouldReset = false;
                 }
-                updatedTask.startTime = now.getTime();
-                updatedTask.durationMs = target.getTime() - now.getTime();
-            }
 
-            if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
-                Android.updateTaskCompletionState(t.id, false);
-            }
+                if (!shouldReset) return t;
 
-            return updatedTask;
+                const updatedTask = { ...t, completed: false };
+                // 時刻指定タスクの場合は、新しい日の指定時刻に向けて再計算
+                if (t.targetTime) {
+                    const [hours, minutes] = t.targetTime.split(':').map(Number);
+                    const now = new Date();
+                    const target = new Date();
+                    target.setHours(hours, minutes, 0, 0);
+
+                    if (target <= now) {
+                        target.setDate(target.getDate() + 1);
+                    }
+                    updatedTask.startTime = now.getTime();
+                    updatedTask.durationMs = target.getTime() - now.getTime();
+                }
+
+                if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
+                    Android.updateTaskCompletionState(t.id, false);
+                }
+
+                return updatedTask;
+            });
+            window.tasks = tasks;
+            localStorage.setItem('lastResetDate', today);
+            saveTasks();
+        }
+
+        tasks.forEach(t => {
+            if (t.durationMs && !t.completed) {
+                const remaining = (t.startTime + t.durationMs) - Date.now();
+                if (remaining > 0) {
+                    if (typeof Android !== 'undefined' && Android.setTimerAlarm) {
+                        const audioAttr = getEffectiveAudioAttribute(t);
+                        Android.setTimerAlarm(t.id, t.text, remaining, t.melody || 'default', t.melodyMode || 'once', audioAttr);
+                    }
+                }
+            }
         });
-        window.tasks = tasks;
-        localStorage.setItem('lastResetDate', today);
-        saveTasks();
-    }
 
-    tasks.forEach(t => {
-        if (t.durationMs && !t.completed) {
-            const remaining = (t.startTime + t.durationMs) - Date.now();
-            if (remaining > 0) {
-                if (typeof Android !== 'undefined' && Android.setTimerAlarm) {
-                    const audioAttr = getEffectiveAudioAttribute(t);
-                    Android.setTimerAlarm(t.id, t.text, remaining, t.melody || 'default', t.melodyMode || 'once', audioAttr);
+        if (typeof Android !== 'undefined' && Android.checkMissedAlarms) {
+            try {
+                const missedJson = Android.checkMissedAlarms(JSON.stringify(tasks));
+                const missedArray = JSON.parse(missedJson);
+                if (missedArray && missedArray.length > 0) {
+                    missedArray.forEach(m => {
+                        const msg = getTranslation('history_system_alarm_missed', m.text);
+                        history.unshift({
+                            id: Date.now() + Math.random(),
+                            type: 'system_alarm_missed',
+                            text: msg,
+                            memo: "",
+                            completedAt: new Date().toISOString()
+                        });
+                        if (history.length > 500) history.pop();
+                    });
+                    window.history = history;
+                    saveTasks();
+                    const alertMsg = getTranslation('msg_system_alarm_missed', missedArray.map(m => m.text).join(', '));
+                    setTimeout(() => {
+                        if (typeof showModal === 'function') {
+                            showModal(alertMsg, { hideCancel: true, icon: 'warning' });
+                        }
+                    }, 500);
                 }
+            } catch (e) {
+                console.error("Failed to check missed alarms:", e);
             }
         }
-    });
 
-    if (typeof Android !== 'undefined' && Android.checkMissedAlarms) {
-        try {
-            const missedJson = Android.checkMissedAlarms(JSON.stringify(tasks));
-            const missedArray = JSON.parse(missedJson);
-            if (missedArray && missedArray.length > 0) {
-                missedArray.forEach(m => {
-                    const msg = getTranslation('history_system_alarm_missed', m.text);
-                    history.unshift({
-                        id: Date.now() + Math.random(),
-                        type: 'system_alarm_missed',
-                        text: msg,
-                        memo: "",
-                        completedAt: new Date().toISOString()
-                    });
-                    if (history.length > 500) history.pop();
+        if (typeof Android !== 'undefined' && Android.checkDailyCoinBonus) {
+            if (Android.checkDailyCoinBonus() && shouldRecordHistory('coin')) {
+                history.unshift({
+                    id: Date.now(),
+                    type: 'coin_daily',
+                    eventName: 'コイン獲得',
+                    text: getTranslation('history_coin_daily'),
+                    memo: "",
+                    completedAt: new Date().toISOString()
                 });
+                if (history.length > 500) history.pop();
                 window.history = history;
                 saveTasks();
-                const alertMsg = getTranslation('msg_system_alarm_missed', missedArray.map(m => m.text).join(', '));
-                setTimeout(() => {
-                    if (typeof showModal === 'function') {
-                        showModal(alertMsg, { hideCancel: true, icon: 'warning' });
-                    }
-                }, 500);
-            }
-        } catch (e) {
-            console.error("Failed to check missed alarms:", e);
-        }
-    }
+                if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
 
-    if (typeof Android !== 'undefined' && Android.checkDailyCoinBonus) {
-        if (Android.checkDailyCoinBonus() && shouldRecordHistory('coin')) {
-            history.unshift({
-                id: Date.now(),
-                type: 'coin_daily',
-                eventName: 'コイン獲得',
-                text: getTranslation('history_coin_daily'),
-                memo: "",
-                completedAt: new Date().toISOString()
-            });
-            if (history.length > 500) history.pop();
-            window.history = history;
-            saveTasks();
-            if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
-
-            if (typeof showModal === 'function') {
-                showModal(getTranslation('msg_daily_bonus_earned'), { hideCancel: true, icon: 'coin' });
+                if (typeof showModal === 'function') {
+                    showModal(getTranslation('msg_daily_bonus_earned'), { hideCancel: true, icon: 'coin' });
+                }
             }
         }
+    } finally {
+        isCheckingDailyReset = false;
     }
-    refreshData();
 }
 window.checkDailyReset = checkDailyReset;
 
@@ -1123,3 +1130,14 @@ window.onNativeThreeChoiceResult = function(callbackId, result) {
         delete window._nativeThreeChoiceCallbacks[callbackId];
     }
 };
+
+// Periodic date change monitor
+setInterval(() => {
+    const lastReset = localStorage.getItem('lastResetDate');
+    const today = new Date().toDateString();
+    if (lastReset !== today) {
+        if (typeof checkDailyReset === 'function') {
+            checkDailyReset();
+        }
+    }
+}, 30000);
