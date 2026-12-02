@@ -9,11 +9,17 @@ function addTask() {
     const noteInput = document.getElementById('taskNote');
     const note = noteInput ? noteInput.value.trim() : "";
     const referenceDateInput = document.getElementById('referenceDate');
-    const referenceDate = referenceDateInput ? referenceDateInput.value : "";
-    const timeInput = document.getElementById('timeValue');
+    let referenceDate = referenceDateInput ? referenceDateInput.value : "";
     const unitSelect = document.getElementById('timerUnit');
     const melodySelect = document.getElementById('melodySelect');
     const melodyModeSelect = document.getElementById('melodyMode');
+
+    if (unitSelect && unitSelect.value === 'duration' && !referenceDate) {
+        referenceDate = typeof formatLocalDateTime === 'function' ? formatLocalDateTime(Date.now()) : '';
+        if (referenceDateInput) {
+            referenceDateInput.value = referenceDate;
+        }
+    }
 
     if (!text) {
         showModal(getTranslation('msg_input_task_name'), {

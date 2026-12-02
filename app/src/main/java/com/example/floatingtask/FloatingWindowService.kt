@@ -846,13 +846,13 @@ class FloatingWindowService : Service() {
         }
 
         @JavascriptInterface
-        fun isMelodyPlaying(): Boolean = MelodyPlayer.isPlaying()
+        fun isMelodyPlaying(): Boolean = try { MelodyPlayer.isPlaying() } catch (e: Exception) { false }
 
         @JavascriptInterface
-        fun isMelodyLooping(): Boolean = MelodyPlayer.isLooping()
+        fun isMelodyLooping(): Boolean = try { MelodyPlayer.isLooping() } catch (e: Exception) { false }
 
         @JavascriptInterface
-        fun canSnoozeMelody(): Boolean = MelodyPlayer.canSnooze()
+        fun canSnoozeMelody(): Boolean = try { MelodyPlayer.canSnooze() } catch (e: Exception) { false }
 
         @JavascriptInterface
         fun snoozeMelody() {

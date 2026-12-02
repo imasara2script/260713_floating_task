@@ -202,6 +202,11 @@ window.scheduleTaskRenderDelay = scheduleTaskRenderDelay;
 function checkMelodyStatus() {
     if (typeof Android !== 'undefined' && typeof Android.isMelodyPlaying === 'function') {
         const playing = Android.isMelodyPlaying();
+        if (typeof isMelodyTesting !== 'undefined' && isMelodyTesting && !playing) {
+            if (typeof stopMelodyTest === 'function') {
+                stopMelodyTest();
+            }
+        }
         const isLooping = (typeof Android.isMelodyLooping === 'function') ? Android.isMelodyLooping() : false;
         const canSnooze = (typeof Android.canSnoozeMelody === 'function') ? Android.canSnoozeMelody() : (isLooping || playing);
         const snoozeDuration = localStorage.getItem('snoozeDuration') || '5';

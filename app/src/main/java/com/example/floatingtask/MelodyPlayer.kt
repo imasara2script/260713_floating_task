@@ -117,81 +117,94 @@ object MelodyPlayer {
 
             val isTimeMode = (normMode == "time")
 
-            mediaPlayer = MediaPlayer().apply {
-                setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
-                setDataSource(context, soundUri)
+            val usage = when (audioAttribute) {
+                "notification" -> AudioAttributes.USAGE_NOTIFICATION
+                "media" -> AudioAttributes.USAGE_MEDIA
+                else -> AudioAttributes.USAGE_ALARM
+            }
 
-                val usage = when (audioAttribute) {
-                    "notification" -> AudioAttributes.USAGE_NOTIFICATION
-                    "media" -> AudioAttributes.USAGE_MEDIA
-                    else -> AudioAttributes.USAGE_ALARM
+            val audioAttributes = AudioAttributes.Builder()
+                .setUsage(usage)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
+            var setupPlayerCallbacks: ((MediaPlayer) -> Unit)? = null
+            var handlePlayFinished: (() -> Unit)? = null
+
+            handlePlayFinished = {
+                timeoutHandler.removeCallbacksAndMessages(null)
+                currentPlayCount++
+                if (currentPlayCount <= targetPlayCount) {
+                    try {
+                        mediaPlayer?.let { mp ->
+                            mp.reset()
+                            mp.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
+                            mp.setDataSource(context, soundUri)
+                            mp.setAudioAttributes(audioAttributes)
+                            setupPlayerCallbacks?.invoke(mp)
+                            mp.prepare()
+                            mp.start()
+                        } ?: run {
+                            stop()
+                        }
+                    } catch (e: Exception) {
+                        Log.e("MelodyPlayer", "Error restarting melody: ${e.message}")
+                        stop()
+                    }
+                } else {
+                    stop()
                 }
+            }
 
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(usage)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
+            setupPlayerCallbacks = { mp ->
+                timeoutHandler.removeCallbacksAndMessages(null)
+                mp.isLooping = isTimeMode
 
-                isLooping = isTimeMode
-
-                setOnCompletionListener {
+                mp.setOnCompletionListener {
                     if (isTimeMode) {
                         stop()
                     } else {
-                        currentPlayCount++
-                        if (currentPlayCount <= targetPlayCount && mediaPlayer != null) {
-                            try {
-                                start()
-                            } catch (e: Exception) {
-                                Log.e("MelodyPlayer", "Error restarting melody loop: ${e.message}")
-                                stop()
-                            }
-                        } else {
-                            stop()
-                        }
+                        handlePlayFinished?.invoke()
                     }
                 }
-
-                prepare()
-                start()
 
                 if (isTimeMode) {
                     val timeoutMs = safeDurationSec * 1000L
                     if (timeoutMs > 0) {
                         timeoutHandler.postDelayed({
-                            if (mediaPlayer == this) {
+                            if (mediaPlayer == mp) {
                                 stop()
                             }
                         }, timeoutMs)
                     }
                 } else {
-                    // 回数モード (count モード)
-                    val dur = try { duration } catch (e: Exception) { 0 }
-                    val totalDurationMs = if (dur > 0) dur.toLong() * safeCount else 0L
-                    if (totalDurationMs > 0) {
-                        Log.d("MelodyPlayer", "Setting timeout for count mode: $totalDurationMs ms (dur: $dur ms x count: $safeCount)")
-                        timeoutHandler.postDelayed({
-                            if (mediaPlayer == this) {
-                                stop()
-                            }
-                        }, totalDurationMs)
-                    } else if (maxMelodyDurationSec > 0) {
-                        // メロディの長さが取得できない場合のフォールバック
+                    if (maxMelodyDurationSec > 0) {
                         val timeoutMs = maxMelodyDurationSec * 1000L
-                        if (timeoutMs > 0) {
-                            timeoutHandler.postDelayed({
-                                if (mediaPlayer == this) {
-                                    stop()
-                                }
-                            }, timeoutMs)
-                        }
+                        timeoutHandler.postDelayed({
+                            if (mediaPlayer == mp) {
+                                try {
+                                    if (mp.isPlaying) {
+                                        mp.stop()
+                                    }
+                                } catch (_: Exception) {}
+                                handlePlayFinished?.invoke()
+                            }
+                        }, timeoutMs)
                     }
                 }
             }
+
+            mediaPlayer = MediaPlayer().apply {
+                setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
+                setDataSource(context, soundUri)
+                setAudioAttributes(audioAttributes)
+                setupPlayerCallbacks?.invoke(this)
+                prepare()
+                start()
+            }
         } catch (e: Exception) {
             Log.e("MelodyPlayer", "Error playing melody: ${e.message}")
+            stop()
         }
     }
 
@@ -215,11 +228,23 @@ object MelodyPlayer {
         }
     }
 
-    fun isPlaying(): Boolean = mediaPlayer?.isPlaying == true
+    fun isPlaying(): Boolean = try {
+        mediaPlayer?.isPlaying == true
+    } catch (e: Exception) {
+        false
+    }
 
-    fun isLooping(): Boolean = mediaPlayer?.isLooping == true
+    fun isLooping(): Boolean = try {
+        mediaPlayer?.isLooping == true
+    } catch (e: Exception) {
+        false
+    }
 
-    fun canSnooze(): Boolean = isPlaying() && (currentTaskId != -1L || isLooping())
+    fun canSnooze(): Boolean = try {
+        isPlaying() && (currentTaskId != -1L || isLooping())
+    } catch (e: Exception) {
+        false
+    }
 
     fun getCurrentPosition(): Int = try { mediaPlayer?.currentPosition ?: 0 } catch (e: Exception) { 0 }
 
