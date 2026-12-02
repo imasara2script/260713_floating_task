@@ -852,19 +852,29 @@ class FloatingWindowService : Service() {
         fun isMelodyLooping(): Boolean = MelodyPlayer.isLooping()
 
         @JavascriptInterface
+        fun canSnoozeMelody(): Boolean = MelodyPlayer.canSnooze()
+
+        @JavascriptInterface
         fun snoozeMelody() {
             val taskId = MelodyPlayer.currentTaskId
             val taskText = MelodyPlayer.currentTaskText
             val melody = MelodyPlayer.currentMelody
             val melodyMode = MelodyPlayer.currentMelodyMode
+            val melodyCount = MelodyPlayer.targetPlayCount
+            val melodyDurationSec = MelodyPlayer.currentMelodyDurationSec
 
             MelodyPlayer.stop()
+
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            manager?.cancelAll()
 
             if (taskId != -1L) {
                 val prefs = getSharedPreferences("prefs", Context.MODE_PRIVATE)
                 val snoozeMinutes = prefs.getInt("snoozeDuration", 5)
 
-                AlarmScheduler.scheduleTimerAlarm(this@FloatingWindowService, taskId, taskText, snoozeMinutes * 60 * 1000L, melody, melodyMode)
+                AlarmScheduler.scheduleTimerAlarm(this@FloatingWindowService, taskId, taskText, snoozeMinutes * 60 * 1000L, melody, melodyMode, "alarm", melodyCount, melodyDurationSec)
+                val triggerAt = System.currentTimeMillis() + snoozeMinutes * 60 * 1000L
+                AlarmReceiver.showSnoozeStatusNotification(this@FloatingWindowService, taskId, taskText, triggerAt)
                 PendingHistoryManager.addPendingHistory(this@FloatingWindowService, taskId, taskText, "スヌーズ(${snoozeMinutes}分)", "snooze")
             }
         }
@@ -1094,7 +1104,16 @@ class FloatingWindowService : Service() {
 
         @JavascriptInterface
         fun stopMelody() {
+            val taskId = MelodyPlayer.currentTaskId
+            val taskText = MelodyPlayer.currentTaskText
             MelodyPlayer.stop()
+
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            manager?.cancelAll()
+
+            if (taskId != -1L) {
+                PendingHistoryManager.addPendingHistory(this@FloatingWindowService, taskId, taskText, "ストップ", "stop")
+            }
         }
 
         @JavascriptInterface
@@ -1261,6 +1280,51 @@ class FloatingWindowService : Service() {
             } catch (e: Exception) {
                 AppLogger.log(this@FloatingWindowService, "Error setting audio volume: ${e.message}")
                 false
+            }
+        }
+
+        @JavascriptInterface
+        fun showErrorDialog(errorDetails: String) {
+            val handler = Handler(Looper.getMainLooper())
+            handler.post {
+                val themedContext = android.view.ContextThemeWrapper(this@FloatingWindowService, androidx.appcompat.R.style.Theme_AppCompat_DayNight_Dialog)
+                val input = EditText(themedContext).apply {
+                    setText(errorDetails)
+                    isFocusable = false
+                    isClickable = true
+                    isCursorVisible = false
+                    textSize = 12f
+                    setPadding(20, 20, 20, 20)
+                    setBackgroundColor(android.graphics.Color.parseColor("#f8f9fa"))
+                    setTextColor(android.graphics.Color.parseColor("#333333"))
+                }
+                val scrollView = android.widget.ScrollView(themedContext).apply {
+                    addView(input, android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                    ))
+                    setPadding(10, 10, 10, 10)
+                }
+
+                val isJa = Locale.getDefault().language == "ja"
+                val copyText = if (isJa) "エラーをコピー" else "Copy Error"
+                val copiedText = if (isJa) "エラー内容をコピーしました" else "Error copied to clipboard"
+                val closeText = if (isJa) "閉じる" else "Close"
+
+                val dialog = androidx.appcompat.app.AlertDialog.Builder(themedContext)
+                    .setTitle("⚠️ Floating Window Error (Debug Mode)")
+                    .setView(scrollView)
+                    .setPositiveButton(copyText) { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        val clip = android.content.ClipData.newPlainText("Error", errorDetails)
+                        clipboard.setPrimaryClip(clip)
+                        android.widget.Toast.makeText(this@FloatingWindowService, copiedText, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton(closeText, null)
+                    .create()
+
+                dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+                dialog.show()
             }
         }
     }

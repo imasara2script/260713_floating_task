@@ -208,6 +208,8 @@ object MelodyPlayer {
 
     fun isLooping(): Boolean = mediaPlayer?.isLooping == true
 
+    fun canSnooze(): Boolean = isPlaying() && (currentTaskId != -1L || isLooping())
+
     fun getCurrentPosition(): Int = try { mediaPlayer?.currentPosition ?: 0 } catch (e: Exception) { 0 }
 
     fun getDuration(): Int = try { mediaPlayer?.duration ?: 0 } catch (e: Exception) { 0 }

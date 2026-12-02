@@ -1,0 +1,4 @@
+- `[x]` MelodyPlayer, MainActivity, FloatingWindowService の Kotlin 側の修正
+- `[x]` app.js のスヌーズ表示ロジックおよび展開連動の修正
+- `[x]` floating.html のバナーDOM配置および描画同期の修正
+- `[x]` ビルド確認と動作確認

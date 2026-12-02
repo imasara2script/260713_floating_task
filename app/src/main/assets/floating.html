@@ -700,6 +700,16 @@
                     `;
                 }
 
+                const melodyBannerHtml = `
+                    <div id="floatingMelodyBanner" style="display: none; background: #f8d7da; color: #721c24; padding: 4px 8px; font-size: 11px; align-items: center; justify-content: space-between; border-bottom: 1px solid #f5c6cb; flex-shrink: 0;">
+                        <span>🎵 <span data-i18n="msg_melody_playing">メロディ再生中</span></span>
+                        <div style="display: flex; gap: 4px; align-items: center; flex-shrink: 0;">
+                            <button id="floatingSnoozeMelodyBtn" style="display: none; font-size: 10px; padding: 2px 6px; background: #ffc107; color: #212529; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;" onclick="event.stopPropagation(); snoozeMelodyFromBanner()" data-i18n="btn_snooze">スヌーズ</button>
+                            <button style="font-size: 10px; padding: 2px 6px; background: #dc3545; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;" onclick="event.stopPropagation(); stopMelodyFromBanner()" data-i18n="btn_stop">停止</button>
+                        </div>
+                    </div>
+                `;
+
                 if (floatingViewMode === 'history') {
                     // 履歴モードの描画
                     const filteredFloatingHistory = history.filter(h => !window.shouldShowHistoryItem || window.shouldShowHistoryItem(h));
@@ -724,6 +734,7 @@
                                 </div>
                                 ${navHtml}
                             </div>
+                            ${melodyBannerHtml}
                             ${historyHtml}
                         </div>
                     `;
@@ -737,6 +748,7 @@
                                 </div>
                                 ${navHtml}
                             </div>
+                            ${melodyBannerHtml}
                             <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 2px 4px;">
                                 <span style="color:#888; font-size:12px;">${getTranslation('none')}</span>
                             </div>
@@ -815,13 +827,7 @@
                                 </div>
                                 ${navHtml}
                             </div>
-                            <div id="floatingMelodyBanner" style="display: none; background: #f8d7da; color: #721c24; padding: 4px 8px; font-size: 11px; align-items: center; justify-content: space-between; border-bottom: 1px solid #f5c6cb; flex-shrink: 0;">
-                                <span>🎵 <span data-i18n="msg_melody_playing">メロディ再生中</span></span>
-                                <div style="display: flex; gap: 4px; align-items: center; flex-shrink: 0;">
-                                    <button id="floatingSnoozeMelodyBtn" style="display: none; font-size: 10px; padding: 2px 6px; background: #ffc107; color: #212529; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;" onclick="event.stopPropagation(); snoozeMelodyFromBanner()" data-i18n="btn_snooze">スヌーズ</button>
-                                    <button style="font-size: 10px; padding: 2px 6px; background: #dc3545; color: white; border: none; border-radius: 4px; font-weight: bold; cursor: pointer;" onclick="event.stopPropagation(); stopMelodyFromBanner()" data-i18n="btn_stop">停止</button>
-                                </div>
-                            </div>
+                            ${melodyBannerHtml}
                             <div id="floating-task-container" style="flex-grow: 1; display: flex; flex-direction: column; overflow-y: ${isScrollMode ? 'auto' : 'hidden'}; padding: 4px;">
                                 ${tasksHtml}
                             </div>
@@ -837,6 +843,10 @@
                 if (isNavMenuOpen) {
                     const menuList = document.getElementById('navMenuList');
                     if (menuList) menuList.style.display = 'block';
+                }
+
+                if (typeof checkMelodyStatus === 'function') {
+                    checkMelodyStatus();
                 }
             }
         }

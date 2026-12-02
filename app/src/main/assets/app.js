@@ -19,10 +19,6 @@ function checkNativeError() {
 function showDebugErrorOverlay(errorMsg, source, lineno, colno, isNative = false, stackTrace = '') {
     if (localStorage.getItem('debugMode') !== 'true') return;
 
-    // 既存のオーバーレイがあれば削除
-    const existing = document.getElementById('debugErrorOverlay');
-    if (existing) existing.remove();
-
     let details = "";
     if (isNative) {
         details = errorMsg;
@@ -32,6 +28,18 @@ function showDebugErrorOverlay(errorMsg, source, lineno, colno, isNative = false
             details += `\n\nStack Trace:\n${stackTrace}`;
         }
     }
+
+    if (mode === 'floating' || urlParams.get('mode') === 'floating') {
+        if (typeof Android !== 'undefined' && typeof Android.showErrorDialog === 'function') {
+            Android.showErrorDialog(details);
+            return;
+        }
+    }
+
+    // 既存のオーバーレイがあれば削除
+    const existing = document.getElementById('debugErrorOverlay');
+    if (existing) existing.remove();
+
     const titleText = isNative ? '⚠️ Android Native Error (Debug Mode)' : '⚠️ WebView Error (Debug Mode)';
 
     const overlay = document.createElement('div');
@@ -91,16 +99,49 @@ function showDebugErrorOverlay(errorMsg, source, lineno, colno, isNative = false
 }
 
 window.onerror = function(msg, source, lineno, colno, error) {
-    const stack = (error && error.stack) ? error.stack : '';
-    showDebugErrorOverlay(msg, source, lineno, colno, false, stack);
+    let stack = (error && error.stack) ? error.stack : '';
+    if (!stack) {
+        try {
+            throw new Error(msg);
+        } catch (e) {
+            stack = e.stack || '';
+        }
+    }
+    let line = lineno;
+    let col = colno;
+    if ((!line || line === 0 || line === '?') && stack) {
+        const match = stack.match(/:(\d+):(\d+)/);
+        if (match) {
+            line = match[1];
+            col = match[2];
+        }
+    }
+    showDebugErrorOverlay(msg, source, line || '?', col || '?', false, stack);
     return false;
 };
 
 window.addEventListener('unhandledrejection', function(event) {
     const reason = event.reason;
     const msg = reason ? (reason.message || reason.toString()) : 'Unhandled Promise Rejection';
-    const stack = (reason && reason.stack) ? reason.stack : '';
-    showDebugErrorOverlay(msg, 'Promise', 0, 0, false, stack);
+    let stack = (reason && reason.stack) ? reason.stack : '';
+    if (!stack && reason instanceof Error) {
+        stack = reason.stack || '';
+    }
+    if (!stack) {
+        try {
+            throw new Error(msg);
+        } catch (e) {
+            stack = e.stack || '';
+        }
+    }
+    let line = 0;
+    let col = 0;
+    const match = stack.match(/:(\d+):(\d+)/);
+    if (match) {
+        line = match[1];
+        col = match[2];
+    }
+    showDebugErrorOverlay(msg, 'Promise', line || '?', col || '?', false, stack);
 });
 
 function getTranslation(key, ...args) {
@@ -162,7 +203,12 @@ function checkMelodyStatus() {
     if (typeof Android !== 'undefined' && typeof Android.isMelodyPlaying === 'function') {
         const playing = Android.isMelodyPlaying();
         const isLooping = (typeof Android.isMelodyLooping === 'function') ? Android.isMelodyLooping() : false;
+        const canSnooze = (typeof Android.canSnoozeMelody === 'function') ? Android.canSnoozeMelody() : (isLooping || playing);
         const snoozeDuration = localStorage.getItem('snoozeDuration') || '5';
+
+        if (playing && typeof isFloatingExpanded !== 'undefined' && !isFloatingExpanded && typeof toggleFloatingExpand === 'function') {
+            toggleFloatingExpand(true);
+        }
 
         let posStr = "";
         if (playing && typeof Android.getCurrentPosition === 'function' && typeof Android.getDuration === 'function') {
@@ -190,7 +236,7 @@ function checkMelodyStatus() {
                 if (stopBtn) stopBtn.textContent = getTranslation('btn_stop');
                 const snoozeBtn = document.getElementById('snoozeMelodyBtn');
                 if (snoozeBtn) {
-                    snoozeBtn.style.display = isLooping ? 'inline-block' : 'none';
+                    snoozeBtn.style.display = canSnooze ? 'inline-block' : 'none';
                     snoozeBtn.textContent = getTranslation('btn_snooze', snoozeDuration);
                 }
             }
@@ -204,7 +250,7 @@ function checkMelodyStatus() {
                 if (fStopBtn) fStopBtn.textContent = getTranslation('btn_stop');
                 const fSnoozeBtn = document.getElementById('floatingSnoozeMelodyBtn');
                 if (fSnoozeBtn) {
-                    fSnoozeBtn.style.display = isLooping ? 'inline-block' : 'none';
+                    fSnoozeBtn.style.display = canSnooze ? 'inline-block' : 'none';
                     fSnoozeBtn.textContent = getTranslation('btn_snooze', snoozeDuration);
                 }
             }

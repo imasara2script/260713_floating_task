@@ -17,6 +17,48 @@ import java.util.Locale
 class AlarmReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_CANCEL_SNOOZE = "ACTION_CANCEL_SNOOZE"
+
+        fun showSnoozeStatusNotification(context: Context, taskId: Long, taskText: String, triggerAt: Long) {
+            val channelId = "snooze_status_channel"
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    channelId,
+                    context.getString(R.string.channel_timer_notifications),
+                    NotificationManager.IMPORTANCE_LOW
+                )
+                manager.createNotificationChannel(channel)
+            }
+
+            val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+            val timeStr = sdf.format(Date(triggerAt))
+
+            val title = context.getString(R.string.snoozing_prefix, taskText)
+            val message = context.getString(R.string.renotify_at_format, timeStr)
+
+            val cancelIntent = Intent(context, AlarmReceiver::class.java).apply {
+                action = ACTION_CANCEL_SNOOZE
+                putExtra("EXTRA_TASK_ID", taskId)
+            }
+            val cancelPendingIntent = android.app.PendingIntent.getBroadcast(
+                context,
+                (taskId % Int.MAX_VALUE).toInt() + 1000000,
+                cancelIntent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val builder = NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .addAction(0, context.getString(R.string.btn_cancel_snooze), cancelPendingIntent)
+
+            manager.notify("SNOOZE", (taskId % Int.MAX_VALUE).toInt(), builder.build())
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -285,48 +327,6 @@ class AlarmReceiver : BroadcastReceiver() {
                 manager.cancel("SNOOZE", (taskId % Int.MAX_VALUE).toInt())
             }
         }
-    }
-
-    private fun showSnoozeStatusNotification(context: Context, taskId: Long, taskText: String, triggerAt: Long) {
-        val channelId = "snooze_status_channel"
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                context.getString(R.string.channel_timer_notifications),
-                NotificationManager.IMPORTANCE_LOW
-            )
-            manager.createNotificationChannel(channel)
-        }
-
-        val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
-        val timeStr = sdf.format(Date(triggerAt))
-
-        val title = context.getString(R.string.snoozing_prefix, taskText)
-        val message = context.getString(R.string.renotify_at_format, timeStr)
-
-        val cancelIntent = Intent(context, AlarmReceiver::class.java).apply {
-            action = ACTION_CANCEL_SNOOZE
-            putExtra("EXTRA_TASK_ID", taskId)
-        }
-        val cancelPendingIntent = android.app.PendingIntent.getBroadcast(
-            context,
-            (taskId % Int.MAX_VALUE).toInt() + 1000000,
-            cancelIntent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .addAction(0, context.getString(R.string.btn_cancel_snooze), cancelPendingIntent)
-
-        manager.notify("SNOOZE", (taskId % Int.MAX_VALUE).toInt(), builder.build())
     }
 
     private fun addPendingHistory(context: Context, taskId: Long, text: String, eventName: String, type: String) {

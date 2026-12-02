@@ -745,7 +745,18 @@ class MainActivity : AppCompatActivity(),
         fun playMelody(melody: String, looping: Boolean = false, audioAttribute: String = "alarm", melodyMode: String = "count", melodyCount: Int = 1, melodyDurationSec: Int = 300) = mediaHandler.playMelody(melody, looping, audioAttribute, melodyMode, melodyCount, melodyDurationSec)
 
         @JavascriptInterface
-        fun stopMelody() = mediaHandler.stopMelody()
+        fun stopMelody() {
+            val taskId = MelodyPlayer.currentTaskId
+            val taskText = MelodyPlayer.currentTaskText
+            MelodyPlayer.stop()
+
+            val manager = mContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            manager?.cancelAll()
+
+            if (taskId != -1L) {
+                PendingHistoryManager.addPendingHistory(mContext, taskId, taskText, "ストップ", "stop")
+            }
+        }
 
         @JavascriptInterface
         fun setMelodyAudioAttribute(attr: String) {
@@ -823,19 +834,29 @@ class MainActivity : AppCompatActivity(),
         fun isMelodyLooping(): Boolean = MelodyPlayer.isLooping()
 
         @JavascriptInterface
+        fun canSnoozeMelody(): Boolean = MelodyPlayer.canSnooze()
+
+        @JavascriptInterface
         fun snoozeMelody() {
             val taskId = MelodyPlayer.currentTaskId
             val taskText = MelodyPlayer.currentTaskText
             val melody = MelodyPlayer.currentMelody
             val melodyMode = MelodyPlayer.currentMelodyMode
+            val melodyCount = MelodyPlayer.targetPlayCount
+            val melodyDurationSec = MelodyPlayer.currentMelodyDurationSec
 
             MelodyPlayer.stop()
+
+            val manager = mContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            manager?.cancelAll()
 
             if (taskId != -1L) {
                 val prefs = mContext.getSharedPreferences("prefs", Context.MODE_PRIVATE)
                 val snoozeMinutes = prefs.getInt("snoozeDuration", 5)
 
-                AlarmScheduler.scheduleTimerAlarm(mContext, taskId, taskText, snoozeMinutes * 60 * 1000L, melody, melodyMode)
+                AlarmScheduler.scheduleTimerAlarm(mContext, taskId, taskText, snoozeMinutes * 60 * 1000L, melody, melodyMode, "alarm", melodyCount, melodyDurationSec)
+                val triggerAt = System.currentTimeMillis() + snoozeMinutes * 60 * 1000L
+                AlarmReceiver.showSnoozeStatusNotification(mContext, taskId, taskText, triggerAt)
                 PendingHistoryManager.addPendingHistory(mContext, taskId, taskText, "スヌーズ(${snoozeMinutes}分)", "snooze")
             }
         }
