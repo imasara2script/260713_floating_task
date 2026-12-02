@@ -211,7 +211,8 @@ function checkMelodyStatus() {
         const canSnooze = (typeof Android.canSnoozeMelody === 'function') ? Android.canSnoozeMelody() : (isLooping || playing);
         const snoozeDuration = localStorage.getItem('snoozeDuration') || '5';
 
-        if (playing && typeof isFloatingExpanded !== 'undefined' && !isFloatingExpanded && typeof toggleFloatingExpand === 'function') {
+        const expandOnMelody = localStorage.getItem('expandOnMelody') === 'true';
+        if (playing && expandOnMelody && typeof isFloatingExpanded !== 'undefined' && !isFloatingExpanded && typeof toggleFloatingExpand === 'function') {
             toggleFloatingExpand(true);
         }
 

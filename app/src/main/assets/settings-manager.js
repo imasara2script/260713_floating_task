@@ -344,6 +344,7 @@ function loadFloatingSettings() {
     var eHeight = (isCustomized && rawHeight) ? rawHeight : defaults.defaultHeight;
     var eScale = localStorage.getItem('floatExpandedScale') || '1.0';
     var expandOnUnlock = localStorage.getItem('expandOnUnlock') === 'true';
+    var expandOnMelody = localStorage.getItem('expandOnMelody') === 'true';
     var moveE = localStorage.getItem('alwaysMoveExpanded') === 'true';
     var eX = localStorage.getItem('floatExpandedX') || '100';
     var eY = localStorage.getItem('floatExpandedY') || '100';
@@ -365,6 +366,7 @@ function loadFloatingSettings() {
     var elEScale = document.getElementById('floatExpandedScale');
     var elEScaleVal = document.getElementById('expandedScaleVal');
     var elExpandOnUnlock = document.getElementById('expandOnUnlock');
+    var elExpandOnMelody = document.getElementById('expandOnMelody');
     var elMoveE = document.getElementById('alwaysMoveExpanded');
     var elEX = document.getElementById('floatExpandedX');
     var elEY = document.getElementById('floatExpandedY');
@@ -386,6 +388,7 @@ function loadFloatingSettings() {
     if (elEScale) elEScale.value = eScale;
     if (elEScaleVal) elEScaleVal.innerText = eScale;
     if (elExpandOnUnlock) elExpandOnUnlock.checked = expandOnUnlock;
+    if (elExpandOnMelody) elExpandOnMelody.checked = expandOnMelody;
     if (elMoveE) elMoveE.checked = moveE;
     if (elEX) elEX.value = eX;
     if (elEY) elEY.value = eY;
@@ -571,6 +574,7 @@ function saveFloatingSettings(targetMode, skipStartWindow) {
     var elAllowDrag = document.getElementById('allowDrag');
     var elScrollBtnType = document.getElementById('scrollButtonType');
     var elExpandOnUnlock = document.getElementById('expandOnUnlock');
+    var elExpandOnMelody = document.getElementById('expandOnMelody');
 
     if (elWidth) {
         localStorage.setItem('floatWidth', elWidth.value);
@@ -582,6 +586,7 @@ function saveFloatingSettings(targetMode, skipStartWindow) {
     }
     if (elEScale) localStorage.setItem('floatExpandedScale', elEScale.value);
     if (elExpandOnUnlock) localStorage.setItem('expandOnUnlock', elExpandOnUnlock.checked);
+    if (elExpandOnMelody) localStorage.setItem('expandOnMelody', elExpandOnMelody.checked);
     if (elMoveE) localStorage.setItem('alwaysMoveExpanded', elMoveE.checked);
     if (elEX) localStorage.setItem('floatExpandedX', elEX.value);
     if (elEY) localStorage.setItem('floatExpandedY', elEY.value);
@@ -680,6 +685,7 @@ function saveFloatingSettings(targetMode, skipStartWindow) {
                 parseInt(localStorage.getItem('menuActionDelay') || "0"),
                 hDelay,
                 localStorage.getItem('expandOnUnlock') === 'true',
+                localStorage.getItem('expandOnMelody') === 'true',
                 localStorage.getItem('isFloatingSizeCustomized') === 'true',
                 localStorage.getItem('collapsedTimerFormat') || 'default'
             );

@@ -3,12 +3,14 @@
   <component name="PlanningModeManager">
     <option name="approvalStates">
       <map>
+        <entry key="10c380f8-cff5-48a3-995f-5173cc3f5e86" value="false" />
         <entry key="2312b0e8-b170-41c9-a9b4-f92456e53198" value="false" />
         <entry key="3bdde260-6ba7-478e-823d-2c47acbc7459" value="false" />
         <entry key="46efee77-79a1-4ece-abca-5f79c4b8858f" value="false" />
         <entry key="56e5836e-aa07-42b3-a00e-7da911bca9b6" value="false" />
         <entry key="599c5bb4-399e-4b34-8ac0-50bd6806c5a3" value="false" />
         <entry key="63e1695b-b881-4084-ad61-b685c4c743e3" value="false" />
+        <entry key="6e3ff030-c496-48c2-9290-9ba2c89620d5" value="false" />
         <entry key="834241d4-a3a8-4370-8ab8-da0ee280d953" value="false" />
         <entry key="89516181-e22d-40ef-929b-c54968afab7a" value="false" />
         <entry key="9da1c444-9106-4bd5-9876-3644086fc741" value="false" />
@@ -16,6 +18,8 @@
         <entry key="af89a7bb-27ff-4f21-b6d7-460e825cf7c5" value="false" />
         <entry key="b2530542-2f07-46fb-aa7d-c5d966ed1e31" value="false" />
         <entry key="cb508cc6-0904-4394-8ecb-5750187077db" value="false" />
+        <entry key="d209ee51-b229-4ca5-9e08-de74bbfbf2de" value="false" />
+        <entry key="d923e15a-786a-40c9-9671-fee33bb667a4" value="false" />
       </map>
     </option>
   </component>

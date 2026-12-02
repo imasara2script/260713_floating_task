@@ -27,10 +27,11 @@ class WebSettingsHandler(
         showHistoryButton: Boolean, navType: String, keepService: Boolean,
         menuActionDelay: Int, checkedHideDelay: Int,
         expandOnUnlock: Boolean,
+        expandOnMelody: Boolean = false,
         isCustomized: Boolean = true,
         collapsedTimerFormat: String = "default"
     ) {
-        android.util.Log.d("WebSettingsHandler", "updateFloatingSettingsExtended: menuActionDelay=$menuActionDelay, checkedHideDelay=$checkedHideDelay, expandOnUnlock=$expandOnUnlock, isCustomized=$isCustomized, collapsedTimerFormat=$collapsedTimerFormat")
+        android.util.Log.d("WebSettingsHandler", "updateFloatingSettingsExtended: menuActionDelay=$menuActionDelay, checkedHideDelay=$checkedHideDelay, expandOnUnlock=$expandOnUnlock, expandOnMelody=$expandOnMelody, isCustomized=$isCustomized, collapsedTimerFormat=$collapsedTimerFormat")
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         prefs.edit {
             putInt("floatCollapsedX", cX)
@@ -57,6 +58,7 @@ class WebSettingsHandler(
             putInt("menuActionDelay", menuActionDelay)
             putInt("checkedHideDelay", checkedHideDelay)
             putBoolean("expandOnUnlock", expandOnUnlock)
+            putBoolean("expandOnMelody", expandOnMelody)
             putInt("floatHeight", height)
             putBoolean("showCloseButtonExpanded", showClose)
             putBoolean("keepServiceOnClose", keepService)

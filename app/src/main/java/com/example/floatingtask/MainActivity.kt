@@ -641,6 +641,7 @@ class MainActivity : AppCompatActivity(),
             showHistoryButton: Boolean, navType: String, keepService: Boolean,
             menuActionDelay: Int, checkedHideDelay: Int,
             expandOnUnlock: Boolean,
+            expandOnMelody: Boolean = false,
             isCustomized: Boolean = true,
             collapsedTimerFormat: String = "default"
         ) = settingsHandler.updateFloatingSettingsExtended(
@@ -653,6 +654,7 @@ class MainActivity : AppCompatActivity(),
             showHistoryButton, navType, keepService,
             menuActionDelay, checkedHideDelay,
             expandOnUnlock,
+            expandOnMelody,
             isCustomized,
             collapsedTimerFormat
         )
