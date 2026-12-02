@@ -166,16 +166,27 @@ object MelodyPlayer {
                             }
                         }, timeoutMs)
                     }
-                } else if (safeCount == 1 && maxMelodyDurationSec > 0) {
-                    // 単発かつ最大再生時間設定がある場合
+                } else {
+                    // 回数モード (count モード)
                     val dur = try { duration } catch (e: Exception) { 0 }
-                    val timeoutMs = maxMelodyDurationSec * 1000L
-                    if (timeoutMs > 0 && (dur <= 0 || dur > timeoutMs)) {
+                    val totalDurationMs = if (dur > 0) dur.toLong() * safeCount else 0L
+                    if (totalDurationMs > 0) {
+                        Log.d("MelodyPlayer", "Setting timeout for count mode: $totalDurationMs ms (dur: $dur ms x count: $safeCount)")
                         timeoutHandler.postDelayed({
                             if (mediaPlayer == this) {
                                 stop()
                             }
-                        }, timeoutMs)
+                        }, totalDurationMs)
+                    } else if (maxMelodyDurationSec > 0) {
+                        // メロディの長さが取得できない場合のフォールバック
+                        val timeoutMs = maxMelodyDurationSec * 1000L
+                        if (timeoutMs > 0) {
+                            timeoutHandler.postDelayed({
+                                if (mediaPlayer == this) {
+                                    stop()
+                                }
+                            }, timeoutMs)
+                        }
                     }
                 }
             }
