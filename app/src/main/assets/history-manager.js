@@ -27,6 +27,8 @@ function renderCalendar(targetTaskId, date = new Date()) {
         if (input) input.value = calendarMark;
     }
     if (filterGroup) filterGroup.style.display = 'none';
+    const managerView = document.getElementById('manager-view');
+    if (managerView) managerView.style.paddingTop = '104px';
     if (historyTitle) {
         historyTitle.innerHTML = `${getTranslation('history_task_title', task.text)} ${!task.durationMs ? `<span class="streak-badge" onclick="editStreak(${task.id})" style="cursor:pointer; font-size:14px; background:#e9ecef; padding:2px 8px; border-radius:4px; margin-left:8px; color:#495057; font-weight:normal;" title="クリックして回数を編集">🔥 ${task.streak || 0}</span>` : ''}`;
     }
@@ -182,6 +184,8 @@ function renderHistory() {
     if (historyTitle) historyTitle.textContent = getTranslation('history_title');
     if (backBtn) backBtn.style.display = 'none';
     if (filterGroup) filterGroup.style.display = 'block';
+    const managerView = document.getElementById('manager-view');
+    if (managerView) managerView.style.paddingTop = '210px';
 
     let filtered = history.filter(h => !window.shouldShowHistoryItem || window.shouldShowHistoryItem(h));
 

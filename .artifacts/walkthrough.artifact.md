@@ -1,25 +1,22 @@
-# ウォークスルー - 全画面モードでの設定・管理画面のデザイン統一とヘッダー固定化の完了
+# ウォークスルー - 履歴絞り込み入力時の画面固定化とスクロール領域の分離
 
-ユーザーからのフィードバックに基づき、「システム権限」「フローティングウィンドウ」「タスク」の設定画面で採用されている洗練された固定ヘッダーデザインを、**すべての他の設定・管理画面**（通知音、履歴記録、データ管理、リワード、開発者設定、タイマーIDリスト、ガイド、デザイン案、メイン画面）に完全に統一し適用しました。
+履歴タブでタスク名入力時にソフトキーボード表示やフォーカスによって画面全体（タブバーやタイトル、固定フォーム等）が一緒にスクロールしてしまう現象を根本解決しました。
 
-## 変更内容
+## 根本原因と修正内容
 
-### 1. 全設定・管理・サブ画面のデザイン統一
-対象ファイル:
-- `melody-settings.html` (通知音・メロディ)
-- `history-settings.html` (履歴記録設定)
-- `data-management.html` (データ管理)
-- `rewards.html` (リワード)
-- `developer-settings.html` (開発者設定)
-- `timer-id-list.html` (タイマーIDリスト)
-- `floating-settings.html` (ウィンドウ調整)
-- `task-settings.html` (タスク設定)
-- `permissions.html` (アプリの利用準備)
-- `floating-guide.html` (使い方ガイド)
-- `design-proposals.html` (デザイン・レイアウト案)
+### 原因
+`ui-core.js` の `setViewMode()` 等で `document.documentElement` および `document.body` の `overflow` が `auto` に変更されていたため、Android WebView 上でフォーカス時やスクロール時にウィンドウ全体（`body`）がスクロールしてしまっていました。
 
-- すべての画面で共通の `.fixed-header`（高さ60px、固定表示、美しいシャドウ付き）および `.btn-back-fixed` を使用するようデザインを完全に統一。
-- 各画面の `body` の `padding-top` を `76px` に統一し、タイトルや戻るボタンがスクロール時に隠れず常に最上部に固定表示されるように修正。
+### 修正内容
+1. **画面全体のスクロール禁止 (`overflow: hidden`)**
+   - `html` および `body` を `height: 100%; overflow: hidden;` に固定。
+   - ウィンドウ（`body`）レベルのスクロールを物理的に完全に防止しました。
 
-## 検証結果
-- `app:assembleDebug` ビルドが正常に完了 (`Build finished successfully.`)。
+2. **スクロール領域の独立分離 (`#manager-view`)**
+   - リストコンテンツを保持する `#manager-view` を絶対配置 (`position: absolute; top: 0; bottom: 0; left: 0; right: 0; overflow-y: auto;`) とし、内部でのみスクロールが発生する構造に隔離しました。
+
+3. **スクロール非連動な固定層**
+   - 固定タブバー (`.fixed-tab-container`)、固定ヘッダー (`.fixed-content-header`)、固定フィルターバー (`#history-filter`) はスクロール領域の外側に独立配置されているため、検索入力時やリストスクロール時、ソフトキーボード表示時にも一切動かず100%完全に固定表示されます。
+
+> [!NOTE]
+> `AGENTS.md` のWeb系ファイル（HTML/CSS/JS）更新ルールに基づき、Gradleビルドは実行しておりません。実機またはエミュレータにて動作確認をお願いいたします。

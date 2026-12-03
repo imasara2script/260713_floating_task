@@ -15,16 +15,28 @@
     <script src="settings-manager.js"></script>
     <script src="manager-renderer.js"></script>
     <style>
-        body {
-            padding-top: 104px !important;
-            padding-left: 16px !important;
-            padding-right: 16px !important;
-            padding-bottom: 40px !important;
-            box-sizing: border-box !important;
+        html, body {
+            height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            overflow: hidden !important;
+            width: 100% !important;
             background-color: #f8f9fa;
             color: #333;
-            margin: 0;
-            overflow-x: hidden;
+        }
+        #manager-view {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-top: 168px;
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 40px;
+            box-sizing: border-box;
         }
         .fixed-tab-container {
             position: fixed;
@@ -55,6 +67,17 @@
             box-sizing: border-box;
             border-bottom: 1px solid #eee;
         }
+        .fixed-action-bar {
+            position: fixed;
+            top: 100px;
+            left: 0;
+            width: 100%;
+            z-index: 998;
+            background: #f8f9fa;
+            padding: 8px 16px;
+            box-sizing: border-box;
+            border-bottom: 1px solid #eee;
+        }
     </style>
 </head>
 <body>
@@ -72,10 +95,54 @@
         <button id="btn-toggle-edit" class="btn btn-secondary" onclick="openEditMenu()" style="padding: 4px 12px; font-size: 14px;" data-i18n="btn_edit_list">リストを編集</button>
     </div>
 
+    <!-- 固定タスク追加ボタンバー -->
+    <div id="addTaskTrigger" class="fixed-action-bar" style="display: block;">
+        <button class="btn" onclick="openTaskModal()" style="width: 100%; border: 2px dashed #007bff; background: #ffffff; color: #007bff; font-weight: bold; padding: 12px; border-radius: 8px;" data-i18n="btn_add_task">
+            ＋ 新しいタスクを追加
+        </button>
+    </div>
+
+    <!-- 固定エクスポート操作パネル -->
+    <div id="export-controls" class="fixed-action-bar" style="display: none; background: #e7f3ff; border-bottom: 1px solid #b3d7ff;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span id="export-panel-title" style="font-size: 14px; font-weight: bold; color: #0056b3;" data-i18n="panel_export_title">エクスポートするタスクを選択</span>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-secondary" onclick="toggleSelectAll()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_select_all">全選択/解除</button>
+                <button class="btn btn-secondary" onclick="cancelBulkMode()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_cancel">キャンセル</button>
+                <button id="btn-execute-action" class="btn btn-primary" onclick="executeExportTasks()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_export_exec">エクスポート実行</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 固定コンテンツヘッダー (履歴) -->
     <div id="history-header" class="fixed-content-header" style="display: none;">
         <h1 id="history-title" style="margin: 0; font-size: 18px;" data-i18n="history_title">完了履歴</h1>
         <button id="btn-back-history" class="btn btn-secondary" onclick="renderHistory()" style="display: none; padding: 4px 12px; font-size: 14px;" data-i18n="btn_back">戻る</button>
+    </div>
+
+    <!-- 固定履歴フィルターバー -->
+    <div id="history-filter" class="fixed-action-bar" style="display: none; background: #ffffff;">
+        <div style="font-weight: bold; margin-bottom: 6px; font-size: 13px;" data-i18n="filter_title">フィルター</div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+            <!-- 期間フィルター -->
+            <div>
+                <label style="display: block; font-size: 11px; color: #666; margin-bottom: 2px;" data-i18n="filter_period">表示期間</label>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="all" checked onchange="setHistoryPeriodFilter('all')"> <span data-i18n="filter_all">全期間</span></label>
+                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="day" onchange="setHistoryPeriodFilter('day')"> <span data-i18n="filter_day">日</span></label>
+                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="week" onchange="setHistoryPeriodFilter('week')"> <span data-i18n="filter_week">週</span></label>
+                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="month" onchange="setHistoryPeriodFilter('month')"> <span data-i18n="filter_month">月</span></label>
+
+                    <input type="date" id="filter-date" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
+                    <input type="week" id="filter-week" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
+                    <input type="month" id="filter-month" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
+                </div>
+            </div>
+            <!-- タスク名フィルター -->
+            <div>
+                <input type="text" id="filter-task-query" style="width: 100%; padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; box-sizing: border-box;" data-i18n-placeholder="placeholder_filter_task" placeholder="タスク名を入力..." oninput="updateHistoryQueryFilter(this.value)">
+            </div>
+        </div>
     </div>
 
     <!-- 固定コンテンツヘッダー (設定) -->
@@ -103,25 +170,7 @@
     <!-- 管理画面 (全画面) -->
     <div id="manager-view">
         <div id="tasks-content">
-            <!-- エクスポート操作パネル -->
-            <div id="export-controls" class="card" style="display: none; margin-bottom: 16px; background: #e7f3ff; border: 1px solid #b3d7ff;">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <span id="export-panel-title" style="font-size: 14px; font-weight: bold; color: #0056b3;" data-i18n="panel_export_title">エクスポートするタスクを選択</span>
-                    <div style="display: flex; gap: 8px;">
-                        <button class="btn btn-secondary" onclick="toggleSelectAll()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_select_all">全選択/解除</button>
-                        <button class="btn btn-secondary" onclick="cancelBulkMode()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_cancel">キャンセル</button>
-                        <button id="btn-execute-action" class="btn btn-primary" onclick="executeExportTasks()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_export_exec">エクスポート実行</button>
-                    </div>
-                </div>
-            </div>
             <div class="card">
-                <!-- 普段表示される追加ボタン -->
-                <div id="addTaskTrigger" style="margin-bottom: 8px;">
-                    <button class="btn" onclick="openTaskModal()" style="width: 100%; border: 2px dashed #007bff; background: transparent; color: #007bff; font-weight: bold; padding: 12px; border-radius: 8px;" data-i18n="btn_add_task">
-                        ＋ 新しいタスクを追加
-                    </button>
-                </div>
-
                 <ul id="managerTaskList" class="task-list"></ul>
             </div>
         </div>
@@ -133,32 +182,6 @@
             <div id="calendar-mark-settings" class="card" style="display: none; margin-bottom: 20px;">
                 <label for="calendarMarkInput" style="display: block; margin-bottom: 8px; font-size: 14px;" data-i18n="label_calendar_mark">カレンダーのマーク (記号や絵文字):</label>
                 <input type="text" id="calendarMarkInput" placeholder="例: ⭕, ✔, ⭐" oninput="updateCalendarMark()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd; box-sizing: border-box;">
-            </div>
-
-            <!-- フィルターグループ -->
-            <div id="history-filter" class="card" style="margin-bottom: 16px;">
-                <div style="font-weight: bold; margin-bottom: 8px; font-size: 14px;" data-i18n="filter_title">フィルター</div>
-                <div style="display: flex; flex-direction: column; gap: 12px;">
-                    <!-- 期間フィルター -->
-                    <div>
-                        <label style="display: block; font-size: 12px; color: #666; margin-bottom: 4px;" data-i18n="filter_period">表示期間</label>
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                            <label style="font-size: 14px;"><input type="radio" name="filter-period" value="all" checked onchange="setHistoryPeriodFilter('all')"> <span data-i18n="filter_all">全期間</span></label>
-                            <label style="font-size: 14px;"><input type="radio" name="filter-period" value="day" onchange="setHistoryPeriodFilter('day')"> <span data-i18n="filter_day">日</span></label>
-                            <label style="font-size: 14px;"><input type="radio" name="filter-period" value="week" onchange="setHistoryPeriodFilter('week')"> <span data-i18n="filter_week">週</span></label>
-                            <label style="font-size: 14px;"><input type="radio" name="filter-period" value="month" onchange="setHistoryPeriodFilter('month')"> <span data-i18n="filter_month">月</span></label>
-
-                            <input type="date" id="filter-date" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;" onchange="updateHistoryFilterValue(this.value)">
-                            <input type="week" id="filter-week" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;" onchange="updateHistoryFilterValue(this.value)">
-                            <input type="month" id="filter-month" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px;" onchange="updateHistoryFilterValue(this.value)">
-                        </div>
-                    </div>
-                    <!-- タスク名フィルター -->
-                    <div>
-                        <label style="display: block; font-size: 12px; color: #666; margin-bottom: 4px;" data-i18n="filter_task_name">タスク名検索</label>
-                        <input type="text" id="filter-task-query" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px;" data-i18n-placeholder="placeholder_filter_task" placeholder="タスク名を入力..." oninput="updateHistoryQueryFilter(this.value)">
-                    </div>
-                </div>
             </div>
 
             <div class="card">

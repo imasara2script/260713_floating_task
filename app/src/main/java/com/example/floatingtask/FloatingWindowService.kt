@@ -1074,7 +1074,8 @@ class FloatingWindowService : Service() {
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
             val coins = prefs.getInt("coins", 0)
             if (coins > 0) {
-                prefs.edit().putInt("coins", coins - 1).putBoolean("isLimitUnlockedByReward", true).apply()
+                prefs.edit().putInt("coins", coins - 1).remove("isLimitUnlockedByReward").apply()
+                TaskLimitManager.isLimitUnlockedByReward = true
                 return true
             }
             return false
@@ -1083,7 +1084,7 @@ class FloatingWindowService : Service() {
         @JavascriptInterface
         fun isAdFree(): Boolean {
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
-            return prefs.getBoolean("isAdFree", false) || prefs.getBoolean("isLimitUnlockedByReward", false)
+            return prefs.getBoolean("isAdFree", false) || TaskLimitManager.isLimitUnlockedByReward
         }
 
         @JavascriptInterface

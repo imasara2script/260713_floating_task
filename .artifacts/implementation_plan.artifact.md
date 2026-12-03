@@ -1,38 +1,52 @@
-# 全画面モードにおける「ページのタイトル」と「戻るボタン」の固定表示化の計画
+# タスク登録数制限（3件以上でコイン/広告解除、タスクキルまで維持）の復元計画
 
-全画面モード（MainActivity / WebView）で表示される各画面において、現在は画面全体がスクロールするため「ページのタイトル」や「戻るボタン」がスクロールアウトしてしまいます。
-本計画では、どの画面でも「ページのタイトル」と「戻るボタン」が常に上部に固定表示され、その下部のコンテンツ部分のみがスクロールするように修正します。
+## 概要
+タスクが3つ以上登録されている場合に、コイン消費または広告視聴によってタスク追加制限を解除する機能を復元・調整します。
+現状、過去の変更により制限解除状態（`isLimitUnlockedByReward`）が `SharedPreferences` に永続保存されていたため、一度解除するとアプリ再起動後やタスクキル後も永久に制限が無効化される問題が発生していました。
+本改修では、制限解除状態をインメモリ（メモリ上のみ）で管理し、アプリのタスクキル（プロセス終了）によって自動的に初期化（再制限）されるように修正します。
 
-## ユーザー確認事項
-> [!NOTE]
-> 各設定・管理画面（`floating-settings.html`, `task-settings.html`, `melody-settings.html`, `history-settings.html`, `permissions.html`, `data-management.html`, `rewards.html`, `developer-settings.html`, `timer-id-list.html`, `design-proposals.html`, `floating-guide.html`）およびメイン画面（`index.html`）のヘッダー部分（タイトルおよび戻るボタン）に CSS の `position: sticky`（または固定ヘッダー構造）を適用し、スクロール時にタイトルと戻るボタンが固定されるようにします。
+---
 
-## 修正対象ファイル
+## ユーザーレビュー確認項目
 
-### 各種設定・管理画面 / サブ画面
-- [MODIFY] [floating-settings.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/floating-settings.html)
-- [MODIFY] [task-settings.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/task-settings.html)
-- [MODIFY] [melody-settings.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/melody-settings.html)
-- [MODIFY] [history-settings.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/history-settings.html)
-- [MODIFY] [permissions.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/permissions.html)
-- [MODIFY] [data-management.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/data-management.html)
-- [MODIFY] [rewards.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/rewards.html)
-- [MODIFY] [developer-settings.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/developer-settings.html)
-- [MODIFY] [timer-id-list.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/timer-id-list.html)
-- [MODIFY] [design-proposals.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/design-proposals.html)
-- [MODIFY] [floating-guide.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/floating-guide.html)
+> [!IMPORTANT]
+> - **制限解除の有効期間**: 広告視聴または1コイン消費によるタスク追加制限の解除は、**アプリをタスクキル（プロセス終了）するまでのみ有効**となります。アプリを再起動すると、登録タスクが3件以上の場合は再度コイン消費または広告視聴が必要になります。
+> - **プレミアム機能（isAdFree）への影響**: プレミアムコード等による恒久的な広告非表示・制限解除設定（`isAdFree`）は、これまで通り `SharedPreferences` に保存され、永続化されます。
+> - **既存データのクリーンアップ**: アプリ起動時に、過去に `SharedPreferences` に保存されてしまった `isLimitUnlockedByReward` キーを自動削除します。
 
-### メイン画面（管理画面 / 各タブ）
-- [MODIFY] [index.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/index.html)
+---
 
-## 実装の詳細
-1. **サブ画面（設定・管理画面等）**
-   - `.header` クラス（または対応するヘッダー要素）に `position: sticky; top: -24px; background: white; z-index: 10; margin: -24px -24px 16px -24px; padding: 24px 24px 12px 24px; border-bottom: 1px solid #eee;` を適用する。
-   - これにより、コンテナのパディング内トップにヘッダー（タイトル＆戻るボタン）が固定され、コンテンツのみがスクロールするようになります。
+## 変更内容
 
-2. **メイン画面（`index.html`）**
-   - タスク・履歴・設定の各タブにおけるタイトル、リスト編集ボタン、戻るボタン、およびタブコンテナ（`.tab-container`）を同様に sticky または固定表示させ、スクロール時にタイトルや戻るボタンが隠れないようにします。
+### 1. `TaskLimitManager` (インメモリ管理オブジェクトの導入)
+- **新規オブジェクト作成 / 既存クラス拡張** (`WebAdCoinHandler.kt` / `TaskLimitManager.kt`)
+  - アプリプロセス全体で共有される `object TaskLimitManager` を定義し、`var isLimitUnlockedByReward: Boolean = false` をメモリ上でのみ保持します。
+
+---
+
+### 2. Android 側ロジックの修正
+
+#### [MODIFY] [WebAdCoinHandler.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/WebAdCoinHandler.kt)
+- `init` 処理で `SharedPreferences` から `isLimitUnlockedByReward` を読み込む処理を削除し、過去に保存された `isLimitUnlockedByReward` キーを `remove()` してクリーンアップ。
+- `showRewardedAdWithType("limit")` および `unlockLimitByCoin()` 実行時、`TaskLimitManager.isLimitUnlockedByReward = true` に設定（`SharedPreferences` への書き込みは行わない）。
+- `isAdFreeEffective()` で `isAdFree || TaskLimitManager.isLimitUnlockedByReward` を返すように変更。
+
+#### [MODIFY] [FloatingWindowService.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/FloatingWindowService.kt)
+- `unlockLimitByCoin()` 実行時、`TaskLimitManager.isLimitUnlockedByReward = true` を設定し、`SharedPreferences` から `isLimitUnlockedByReward` キーを削除。
+- `isAdFree()` で `prefs.getBoolean("isAdFree", false) || TaskLimitManager.isLimitUnlockedByReward` を返すように変更。
+
+---
 
 ## 検証計画
-### 手動検証
-- アプリをビルド・デプロイし、各画面（メイン画面の各タブ、各種設定画面、データ管理、権限設定、ガイド等）を開き、長くスクロールした際に「ページのタイトル」と「戻るボタン」が常に上部に固定表示され、下のコンテンツのみがスクロールすることを確認する。
+
+### 自動テスト / ビルド確認
+- Gradle ビルドを実行し、コンパイルエラーがないことを確認します。
+
+### 手動確認
+1. アプリ起動時（タスクが3件以上ある場合）:
+   - 「＋ 新しいタスクを追加」ボタンを押すと、コイン消費または広告視聴を促すモーダルが表示されることを確認。
+2. コイン消費または広告視聴による解除時:
+   - 制限が解除され、タスク追加モーダルが開くことを確認。
+   - 同一セクション（タスクキル前）では、追加で4件目・5件目のタスクを追加する際に再度ダイアログが出ずスムーズに追加できることを確認。
+3. タスクキル後の再起動確認:
+   - アプリをタスクキルして再起動後、タスクが3件以上ある状態で「＋ 新しいタスクを追加」を押すと、再度解除モーダルが表示されることを確認。

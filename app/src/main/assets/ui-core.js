@@ -128,9 +128,33 @@ function switchTab(tab, options = {}) {
     const tasksHeader = document.getElementById('tasks-header');
     const historyHeader = document.getElementById('history-header');
     const settingsHeader = document.getElementById('settings-header');
+    const addTaskTrigger = document.getElementById('addTaskTrigger');
+    const historyFilter = document.getElementById('history-filter');
+    const managerView = document.getElementById('manager-view');
+
     if (tasksHeader) tasksHeader.style.display = (tab === 'tasks') ? 'flex' : 'none';
     if (historyHeader) historyHeader.style.display = (tab === 'history') ? 'flex' : 'none';
     if (settingsHeader) settingsHeader.style.display = (tab === 'settings') ? 'flex' : 'none';
+
+    const isBulk = (typeof isExportMode !== 'undefined' && isExportMode) || (typeof isDeleteMode !== 'undefined' && isDeleteMode);
+    if (addTaskTrigger) {
+        addTaskTrigger.style.display = (tab === 'tasks' && !isBulk) ? 'block' : 'none';
+    }
+
+    const isCalendar = typeof currentCalendarTaskId !== 'undefined' && currentCalendarTaskId !== null;
+    if (historyFilter) {
+        historyFilter.style.display = (tab === 'history' && !isCalendar) ? 'block' : 'none';
+    }
+
+    if (managerView) {
+        if (tab === 'tasks') {
+            managerView.style.paddingTop = '168px';
+        } else if (tab === 'history') {
+            managerView.style.paddingTop = isCalendar ? '104px' : '210px';
+        } else {
+            managerView.style.paddingTop = '104px';
+        }
+    }
     document.getElementById('tab-tasks').classList.toggle('active', tab === 'tasks');
     document.getElementById('tab-history').classList.toggle('active', tab === 'history');
     document.getElementById('tab-settings').classList.toggle('active', tab === 'settings');
@@ -151,14 +175,15 @@ function setViewMode(m) {
     const managerView = document.getElementById('manager-view');
     if (managerView) managerView.style.display = 'block';
 
-    document.documentElement.style.height = 'auto';
-    document.documentElement.style.overflow = 'auto';
-    document.body.style.height = 'auto';
+    document.documentElement.style.height = '100%';
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.height = '100%';
     document.body.style.backgroundColor = '#f8f9fa';
-    document.body.style.padding = '16px';
-    document.body.style.overflow = 'auto';
+    document.body.style.margin = '0';
+    document.body.style.padding = '0';
+    document.body.style.overflow = 'hidden';
     document.body.style.transform = 'none';
-    document.body.style.width = 'auto';
+    document.body.style.width = '100%';
 
     if (typeof updateBatteryStatus === 'function') updateBatteryStatus();
     const savedInterval = localStorage.getItem('recheckInterval') || '0';

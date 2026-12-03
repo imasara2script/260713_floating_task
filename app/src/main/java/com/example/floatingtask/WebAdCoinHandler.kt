@@ -16,13 +16,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+object TaskLimitManager {
+    @Volatile
+    var isLimitUnlockedByReward: Boolean = false
+}
+
 class WebAdCoinHandler(private val activity: Activity, private val webView: WebView) {
     private val context: Context = activity.applicationContext
     private var rewardedAd: RewardedAd? = null
     var isAdFree: Boolean = false
         private set
-    var isLimitUnlockedByReward: Boolean = false
-        private set
+    val isLimitUnlockedByReward: Boolean
+        get() = TaskLimitManager.isLimitUnlockedByReward
     private var lastRewardType: String? = null
     private var pendingShowType: String? = null
     private var lastAdDismissTimestamp: Long = 0L
@@ -36,7 +41,9 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
     init {
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         isAdFree = prefs.getBoolean("isAdFree", false)
-        isLimitUnlockedByReward = prefs.getBoolean("isLimitUnlockedByReward", false)
+        if (prefs.contains("isLimitUnlockedByReward")) {
+            prefs.edit { remove("isLimitUnlockedByReward") }
+        }
     }
 
     fun loadRewardedAd() {
@@ -122,9 +129,11 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
                 ad?.show(activity) { _ ->
                     AppLogger.log(context, "Rewarded ad reward earned: type=$lastRewardType")
                     if (lastRewardType == "limit") {
-                        isLimitUnlockedByReward = true
+                        TaskLimitManager.isLimitUnlockedByReward = true
                         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-                        prefs.edit { putBoolean("isLimitUnlockedByReward", true) }
+                        if (prefs.contains("isLimitUnlockedByReward")) {
+                            prefs.edit { remove("isLimitUnlockedByReward") }
+                        }
                         webView.evaluateJavascript("onRewardEarned('limit');", null)
                     } else if (lastRewardType == "coin") {
                         val remaining = earnCoin()
@@ -229,13 +238,15 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
 
     fun isRewardedAdReady(): Boolean = rewardedAd != null
 
-    fun isAdFreeEffective(): Boolean = isAdFree || isLimitUnlockedByReward
+    fun isAdFreeEffective(): Boolean = isAdFree || TaskLimitManager.isLimitUnlockedByReward
 
     fun unlockLimitByCoin(): Boolean {
         if (consumeCoin()) {
-            isLimitUnlockedByReward = true
+            TaskLimitManager.isLimitUnlockedByReward = true
             val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-            prefs.edit { putBoolean("isLimitUnlockedByReward", true) }
+            if (prefs.contains("isLimitUnlockedByReward")) {
+                prefs.edit { remove("isLimitUnlockedByReward") }
+            }
             return true
         }
         return false
