@@ -1,7 +1,15 @@
-# タスク管理
+# タスク一覧: 全画面モードでのタイトルと戻るボタンの固定表示化
 
-- `[x]` modal-manager.js の `showModal` 関数にアイコン表示機能（自動判別および明示的指定）を追加する
-- `[x]` app.js の起動時通知（コイン獲得・システムアラーム未作動警告）に適切なアイコン設定を追加する
-- `[x]` system-handler.js のコイン獲得通知にアイコン設定を追加する
-- `[x]` Gradleビルドによるコード検証を実行する
-- `[x]` walkthrough.artifact.md の作成
+- `[x]` `floating-settings.html` の固定ヘッダー適用・検証完了
+- `[x]` 他の設定・管理画面への固定ヘッダー適用
+  - `[x]` `task-settings.html`
+  - `[x]` `melody-settings.html`
+  - `[x]` `history-settings.html`
+  - `[x]` `data-management.html`
+  - `[x]` `rewards.html`
+  - `[x]` `developer-settings.html`
+  - `[x]` `timer-id-list.html`
+  - `[x]` `floating-guide.html`
+  - `[x]` `permissions.html`
+  - `[x]` `design-proposals.html`
+  - `[x]` `index.html`

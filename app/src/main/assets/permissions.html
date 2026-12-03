@@ -14,12 +14,41 @@
         }
         body {
             background-color: #f8f9fa;
-            padding: 20px 20px 40px 20px;
+            padding: 76px 16px 40px 16px;
             font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
             color: #333;
             margin: 0;
             overflow-x: hidden;
             display: block; /* style.css の flex を上書き */
+        }
+        .fixed-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: #ffffff;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            box-sizing: border-box;
+            padding: 0 16px;
+        }
+        .fixed-header h1 {
+            font-size: 18px;
+            margin: 0;
+            text-align: center;
+        }
+        .btn-back-fixed {
+            position: absolute;
+            left: 16px;
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 8px;
         }
         .container {
             max-width: 500px;
@@ -129,7 +158,13 @@
         .detail-header {
             display: flex;
             align-items: center;
-            margin-bottom: 20px;
+            position: sticky;
+            top: -24px;
+            background: white;
+            z-index: 10;
+            margin: -24px -24px 20px -24px;
+            padding: 24px 24px 12px 24px;
+            border-bottom: 1px solid #eee;
         }
         .btn-back {
             background: none;
@@ -275,11 +310,12 @@
     </style>
 </head>
 <body>
+    <div class="fixed-header">
+        <button id="btn-main-back" class="btn-back-fixed" onclick="location.href='index.html?tab=settings'" style="display: none;">←</button>
+        <h1 id="main-title" style="margin: 0;" data-i18n="permissions_title">アプリの利用準備</h1>
+    </div>
+
     <div id="main-container" class="container">
-        <div id="main-header" style="display: flex; align-items: center; margin-bottom: 12px; justify-content: center; position: relative;">
-            <button id="btn-main-back" onclick="location.href='index.html?tab=settings'" style="display: none; position: absolute; left: 0; background: none; border: none; font-size: 20px; cursor: pointer;">←</button>
-            <h1 id="main-title" style="margin: 0;" data-i18n="permissions_title">アプリの利用準備</h1>
-        </div>
         <p class="desc" data-i18n="permissions_desc">このアプリを正常に動作させるために、以下の設定が必要です。</p>
 
         <!-- 言語選択 -->

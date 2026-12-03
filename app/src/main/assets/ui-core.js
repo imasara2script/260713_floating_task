@@ -125,6 +125,12 @@ function switchTab(tab, options = {}) {
     document.getElementById('tasks-content').style.display = (tab === 'tasks') ? 'block' : 'none';
     document.getElementById('history-content').style.display = (tab === 'history') ? 'block' : 'none';
     document.getElementById('settings-content').style.display = (tab === 'settings') ? 'block' : 'none';
+    const tasksHeader = document.getElementById('tasks-header');
+    const historyHeader = document.getElementById('history-header');
+    const settingsHeader = document.getElementById('settings-header');
+    if (tasksHeader) tasksHeader.style.display = (tab === 'tasks') ? 'flex' : 'none';
+    if (historyHeader) historyHeader.style.display = (tab === 'history') ? 'flex' : 'none';
+    if (settingsHeader) settingsHeader.style.display = (tab === 'settings') ? 'flex' : 'none';
     document.getElementById('tab-tasks').classList.toggle('active', tab === 'tasks');
     document.getElementById('tab-history').classList.toggle('active', tab === 'history');
     document.getElementById('tab-settings').classList.toggle('active', tab === 'settings');

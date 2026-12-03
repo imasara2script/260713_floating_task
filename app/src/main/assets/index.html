@@ -14,11 +14,78 @@
     <script src="system-handler.js"></script>
     <script src="settings-manager.js"></script>
     <script src="manager-renderer.js"></script>
+    <style>
+        body {
+            padding-top: 104px !important;
+            padding-left: 16px !important;
+            padding-right: 16px !important;
+            padding-bottom: 40px !important;
+            box-sizing: border-box !important;
+            background-color: #f8f9fa;
+            color: #333;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .fixed-tab-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 48px;
+            background: #f8f9fa;
+            z-index: 1000;
+            display: flex;
+            gap: 8px;
+            padding: 8px 16px;
+            box-sizing: border-box;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+        .fixed-content-header {
+            position: fixed;
+            top: 48px;
+            left: 0;
+            width: 100%;
+            height: 52px;
+            background: #ffffff;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            box-sizing: border-box;
+            border-bottom: 1px solid #eee;
+        }
+    </style>
 </head>
 <body>
 
+    <!-- 固定タブバー -->
+    <div class="fixed-tab-container">
+        <button id="tab-tasks" class="tab-btn active" onclick="switchTab('tasks')" data-i18n="tab_tasks">タスク</button>
+        <button id="tab-history" class="tab-btn" onclick="switchTab('history')" data-i18n="tab_history">履歴</button>
+        <button id="tab-settings" class="tab-btn" onclick="switchTab('settings')" data-i18n="tab_settings">設定</button>
+    </div>
+
+    <!-- 固定コンテンツヘッダー (タスク) -->
+    <div id="tasks-header" class="fixed-content-header" style="display: flex;">
+        <h1 style="margin: 0; font-size: 18px;" data-i18n="header_title">デイリータスク管理</h1>
+        <button id="btn-toggle-edit" class="btn btn-secondary" onclick="openEditMenu()" style="padding: 4px 12px; font-size: 14px;" data-i18n="btn_edit_list">リストを編集</button>
+    </div>
+
+    <!-- 固定コンテンツヘッダー (履歴) -->
+    <div id="history-header" class="fixed-content-header" style="display: none;">
+        <h1 id="history-title" style="margin: 0; font-size: 18px;" data-i18n="history_title">完了履歴</h1>
+        <button id="btn-back-history" class="btn btn-secondary" onclick="renderHistory()" style="display: none; padding: 4px 12px; font-size: 14px;" data-i18n="btn_back">戻る</button>
+    </div>
+
+    <!-- 固定コンテンツヘッダー (設定) -->
+    <div id="settings-header" class="fixed-content-header" style="display: none;">
+        <h1 style="margin: 0; font-size: 18px;" data-i18n="settings_title">設定</h1>
+        <div></div>
+    </div>
+
     <!-- メロディ再生中の停止バナー -->
-    <div id="melodyPlayingBanner" style="display: none; background: #f8d7da; color: #721c24; padding: 10px 16px; border-bottom: 1px solid #f5c6cb; font-size: 13px; align-items: center; justify-content: space-between; box-sizing: border-box;">
+    <div id="melodyPlayingBanner" style="display: none; background: #f8d7da; color: #721c24; padding: 10px 16px; border-bottom: 1px solid #f5c6cb; font-size: 13px; align-items: center; justify-content: space-between; box-sizing: border-box; margin-bottom: 12px; border-radius: 6px;">
         <span>🎵 <span data-i18n="msg_melody_playing">メロディ再生中</span></span>
         <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
             <!-- エンドレス再生時のみ表示するスヌーズボタン -->
@@ -28,24 +95,14 @@
     </div>
 
     <!-- 権限不足時の警告バナー -->
-    <div id="permissionWarningBanner" style="display: none; background: #fff3cd; color: #856404; padding: 10px 16px; border-bottom: 1px solid #ffeeba; font-size: 13px; align-items: center; justify-content: space-between; box-sizing: border-box;">
+    <div id="permissionWarningBanner" style="display: none; background: #fff3cd; color: #856404; padding: 10px 16px; border-bottom: 1px solid #ffeeba; font-size: 13px; align-items: center; justify-content: space-between; box-sizing: border-box; margin-bottom: 12px; border-radius: 6px;">
         <span id="permissionWarningText" data-i18n="msg_permission_warning_banner">⚠️ 権限の一部が未設定のため、フローティング表示等の機能が制限されています。</span>
         <button class="btn btn-secondary" style="font-size: 12px; padding: 4px 10px; margin-left: 12px; white-space: nowrap; flex-shrink: 0; background: #856404; color: white; border: none;" onclick="location.href='permissions.html?from=settings'" data-i18n="btn_configure_permissions">設定する</button>
     </div>
 
     <!-- 管理画面 (全画面) -->
     <div id="manager-view">
-        <div class="tab-container">
-            <button id="tab-tasks" class="tab-btn active" onclick="switchTab('tasks')" data-i18n="tab_tasks">タスク</button>
-            <button id="tab-history" class="tab-btn" onclick="switchTab('history')" data-i18n="tab_history">履歴</button>
-            <button id="tab-settings" class="tab-btn" onclick="switchTab('settings')" data-i18n="tab_settings">設定</button>
-        </div>
-
         <div id="tasks-content">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h1 style="margin: 0;" data-i18n="header_title">デイリータスク管理</h1>
-                <button id="btn-toggle-edit" class="btn btn-secondary" onclick="openEditMenu()" style="padding: 4px 12px; font-size: 14px;" data-i18n="btn_edit_list">リストを編集</button>
-            </div>
             <!-- エクスポート操作パネル -->
             <div id="export-controls" class="card" style="display: none; margin-bottom: 16px; background: #e7f3ff; border: 1px solid #b3d7ff;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
@@ -70,10 +127,6 @@
         </div>
 
         <div id="history-content" style="display: none;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <h1 id="history-title" style="margin: 0;" data-i18n="history_title">完了履歴</h1>
-                <button id="btn-back-history" class="btn btn-secondary" onclick="renderHistory()" style="display: none; padding: 4px 12px; font-size: 14px;" data-i18n="btn_back">戻る</button>
-            </div>
             <div id="calendar-view" style="display: none; margin-bottom: 20px;"></div>
 
             <!-- カレンダーのマーク設定 (カレンダー表示中のみ) -->
@@ -116,8 +169,6 @@
         </div>
 
         <div id="settings-content" style="display: none;">
-            <h1 data-i18n="settings_title">設定</h1>
-
             <div class="card" style="margin-bottom: 16px;">
                 <div id="settings-main-view">
                     <!-- 1. 言語設定 -->
