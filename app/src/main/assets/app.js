@@ -1061,29 +1061,16 @@ function repeatTimerCore(taskId) {
 
     checkAndWarnNotificationPermission();
 
-    if (task.type === 'duration' && task.referenceDate && task.durationMs) {
-        let targetRefNow = Date.now();
-        if (task.startTime && task.durationMs && (task.startTime + task.durationMs > targetRefNow)) {
-            targetRefNow = task.startTime + task.durationMs + 1000;
-        }
-        const cycle = calculateDurationCycle(task.referenceDate, task.durationMs, targetRefNow);
+    if (task.type === 'duration' && task.durationMs) {
+        task.startTime = Date.now();
+        task.referenceDate = formatLocalDateTime(task.startTime);
+    } else if (task.type === 'period' || task.periodParts) {
+        const nowStr = formatLocalDateTime(Date.now()).substring(0, 10);
+        task.referenceDate = nowStr;
+        const cycle = calculatePeriodCycle(task.referenceDate, task.periodParts, Date.now());
         if (cycle) {
             task.startTime = cycle.startTime;
             task.durationMs = cycle.durationMs;
-            task.referenceDate = formatLocalDateTime(cycle.startTime);
-        } else {
-            task.startTime = Date.now();
-        }
-    } else if ((task.type === 'period' || task.periodParts) && task.referenceDate) {
-        let targetRefNow = Date.now();
-        if (task.startTime && task.durationMs && (task.startTime + task.durationMs > targetRefNow)) {
-            targetRefNow = task.startTime + task.durationMs + 1000;
-        }
-        const cycle = calculatePeriodCycle(task.referenceDate, task.periodParts, targetRefNow);
-        if (cycle) {
-            task.startTime = cycle.startTime;
-            task.durationMs = cycle.durationMs;
-            task.referenceDate = formatLocalDateTime(cycle.startTime).substring(0, 10);
         } else {
             task.startTime = Date.now();
         }
