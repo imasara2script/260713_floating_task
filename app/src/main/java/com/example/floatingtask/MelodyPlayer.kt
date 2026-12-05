@@ -27,6 +27,7 @@ object MelodyPlayer {
     var targetPlayCount: Int = 1
     var currentMelodyDurationSec: Int = 300
     private var isBusyPlaying: Boolean = false
+    private var appContext: Context? = null
 
     fun setMaxMelodyDuration(seconds: Int) {
         maxMelodyDurationSec = if (seconds < 0) 0 else seconds
@@ -103,7 +104,8 @@ object MelodyPlayer {
             "MelodyPlayer.play: melody=$melody, mode=$normMode, count=$safeCount, durSec=$safeDurationSec, audioAttribute=$audioAttribute, taskId=$taskId"
         )
 
-        stop() // 既に再生中の場合は停止
+        appContext = context.applicationContext
+        stop("new play request") // 既に再生中の場合は停止
         isBusyPlaying = true
 
         currentTaskId = taskId
@@ -170,14 +172,19 @@ object MelodyPlayer {
                 if (isTimeMode) {
                     mp.isLooping = true
                     mp.setOnCompletionListener {
-                        stop()
+                        Log.d("MelodyPlayer", "Time mode OnCompletionListener fired -> stop()")
+                        AppLogger.log(context, "MelodyPlayer: Time mode completion listener fired -> stop()")
+                        stop("OnCompletionListener (time mode)")
                     }
-                    val timeoutMs = safeDurationSec * 1000L
+                    val effectiveSec = if (maxMelodyDurationSec > 0) minOf(safeDurationSec, maxMelodyDurationSec) else safeDurationSec
+                    val timeoutMs = effectiveSec * 1000L
+                    Log.d("MelodyPlayer", "Time mode timeout scheduled: safeDurationSec=$safeDurationSec, maxMelodyDurationSec=$maxMelodyDurationSec, effectiveSec=$effectiveSec, timeoutMs=$timeoutMs")
+                    AppLogger.log(context, "MelodyPlayer: Time mode timeout scheduled for $effectiveSec sec ($timeoutMs ms)")
                     if (timeoutMs > 0) {
                         timeoutHandler.postDelayed({
-                            if (mediaPlayer == mp) {
-                                stop()
-                            }
+                            Log.d("MelodyPlayer", "Time mode timeout triggered ($timeoutMs ms)! Calling stop().")
+                            AppLogger.log(context, "MelodyPlayer: Time mode timeout triggered ($timeoutMs ms) -> stop()")
+                            stop("Timeout (time mode)")
                         }, timeoutMs)
                     }
                 } else {
@@ -186,7 +193,9 @@ object MelodyPlayer {
                         // Mode A: "〇回再生したら止まる" (Seamless looping for audio duration * count)
                         mp.isLooping = true
                         mp.setOnCompletionListener {
-                            stop()
+                            Log.d("MelodyPlayer", "Count mode (stop_after_count) OnCompletionListener fired -> stop()")
+                            AppLogger.log(context, "MelodyPlayer: Count mode (stop_after_count) completion listener fired -> stop()")
+                            stop("OnCompletionListener (count mode stop_after_count)")
                         }
                         val dur = try { mp.duration } catch (_: Exception) { 0 }
                         val audioDur = if (dur > 0) dur.toLong() else 3000L
@@ -194,17 +203,22 @@ object MelodyPlayer {
                         val maxDur = if (maxMelodyDurationSec > 0) maxMelodyDurationSec * 1000L else Long.MAX_VALUE
                         val playDurationMs = minOf(totalCountDur, maxDur)
 
+                        Log.d("MelodyPlayer", "Count mode (stop_after_count) scheduled: audioDur=$audioDur, targetCount=$targetPlayCount, totalCountDur=$totalCountDur, maxDur=$maxDur, playDurationMs=$playDurationMs")
+                        AppLogger.log(context, "MelodyPlayer: Count mode (stop_after_count) scheduled for $playDurationMs ms")
+
                         if (playDurationMs > 0) {
                             timeoutHandler.postDelayed({
-                                if (mediaPlayer == mp) {
-                                    stop()
-                                }
+                                Log.d("MelodyPlayer", "Count mode (stop_after_count) timeout triggered ($playDurationMs ms)! Calling stop()")
+                                AppLogger.log(context, "MelodyPlayer: Count mode (stop_after_count) timeout triggered ($playDurationMs ms) -> stop()")
+                                stop("Timeout (count mode stop_after_count)")
                             }, playDurationMs)
                         }
                     } else {
                         // Mode B: "1回だけ再生する処理を〇回繰り返す" (repeat_single)
                         mp.isLooping = false
                         mp.setOnCompletionListener {
+                            Log.d("MelodyPlayer", "Count mode (repeat_single) OnCompletionListener fired -> handlePlayFinished()")
+                            AppLogger.log(context, "MelodyPlayer: Count mode (repeat_single) completion listener fired -> handlePlayFinished()")
                             handlePlayFinished?.invoke()
                         }
 
@@ -213,16 +227,18 @@ object MelodyPlayer {
                         val maxDur = if (maxMelodyDurationSec > 0) maxMelodyDurationSec * 1000L else Long.MAX_VALUE
                         val playDurationMs = minOf(audioDur, maxDur)
 
+                        Log.d("MelodyPlayer", "Count mode (repeat_single) single-play timeout scheduled: audioDur=$audioDur, playDurationMs=$playDurationMs, currentCount=$currentPlayCount/$targetPlayCount")
+                        AppLogger.log(context, "MelodyPlayer: Count mode (repeat_single) single play scheduled for $playDurationMs ms (count $currentPlayCount/$targetPlayCount)")
+
                         if (playDurationMs > 0) {
                             timeoutHandler.postDelayed({
-                                if (mediaPlayer == mp) {
-                                    try {
-                                        if (mp.isPlaying) {
-                                            mp.stop()
-                                        }
-                                    } catch (_: Exception) {}
-                                    handlePlayFinished?.invoke()
-                                }
+                                Log.d("MelodyPlayer", "Count mode (repeat_single) single-play timeout triggered ($playDurationMs ms)!")
+                                try {
+                                    if (mp.isPlaying) {
+                                        mp.stop()
+                                    }
+                                } catch (_: Exception) {}
+                                handlePlayFinished?.invoke()
                             }, playDurationMs)
                         }
                     }
@@ -239,19 +255,31 @@ object MelodyPlayer {
             }
         } catch (e: Exception) {
             Log.e("MelodyPlayer", "Error playing melody: ${e.message}")
-            stop()
+            stop("Error during play")
         }
     }
 
-    fun stop() {
+    fun stop(reason: String = "manual") {
+        Log.d("MelodyPlayer", "stop() called. Reason: $reason, currentTaskId=$currentTaskId, isBusyPlaying=$isBusyPlaying, mediaPlayerNotNull=${mediaPlayer != null}")
+        AppLogger.log(appContext, "MelodyPlayer.stop: reason=$reason, taskId=$currentTaskId, isBusyPlaying=$isBusyPlaying")
         isBusyPlaying = false
         timeoutHandler.removeCallbacksAndMessages(null)
         try {
-            mediaPlayer?.let {
-                if (it.isPlaying) {
-                    it.stop()
-                }
-                it.release()
+            mediaPlayer?.let { mp ->
+                try {
+                    if (mp.isPlaying) {
+                        mp.pause()
+                    }
+                } catch (_: Exception) {}
+                try {
+                    mp.stop()
+                } catch (_: Exception) {}
+                try {
+                    mp.reset()
+                } catch (_: Exception) {}
+                try {
+                    mp.release()
+                } catch (_: Exception) {}
             }
         } catch (e: Exception) {
             Log.e("MelodyPlayer", "Error stopping melody: ${e.message}")

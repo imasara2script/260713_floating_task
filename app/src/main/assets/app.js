@@ -819,7 +819,11 @@ function checkDailyReset() {
                 if (remaining > 0) {
                     if (typeof Android !== 'undefined' && Android.setTimerAlarm) {
                         const audioAttr = getEffectiveAudioAttribute(t);
-                        Android.setTimerAlarm(t.id, t.text, remaining, t.melody || 'default', t.melodyMode || 'once', audioAttr);
+                        try {
+                            Android.setTimerAlarm(t.id, t.text, remaining, t.melody || 'default', t.melodyMode || 'once', audioAttr, t.melodyCount || 1, t.melodyDurationSec || 300);
+                        } catch (e) {
+                            Android.setTimerAlarm(t.id, t.text, remaining, t.melody || 'default', t.melodyMode || 'once', audioAttr);
+                        }
                     }
                 }
             }
@@ -1083,7 +1087,11 @@ function repeatTimerCore(taskId) {
     const melodyMode = task.melodyMode || 'once';
     const alarmDuration = Math.max(0, (task.startTime + task.durationMs) - Date.now());
     if (typeof Android !== 'undefined' && Android.setTimerAlarm && alarmDuration > 0) {
-        Android.setTimerAlarm(task.id, task.text, alarmDuration, melody, melodyMode, getEffectiveAudioAttribute(task));
+        try {
+            Android.setTimerAlarm(task.id, task.text, alarmDuration, melody, melodyMode, getEffectiveAudioAttribute(task), task.melodyCount || 1, task.melodyDurationSec || 300);
+        } catch (e) {
+            Android.setTimerAlarm(task.id, task.text, alarmDuration, melody, melodyMode, getEffectiveAudioAttribute(task));
+        }
     }
 
     history.unshift({

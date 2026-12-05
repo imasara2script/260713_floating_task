@@ -513,7 +513,11 @@
                     task.lastScheduledAt = Date.now();
                     if (typeof Android !== 'undefined' && Android.setTimerAlarm) {
                         const dur = Math.max(0, (task.startTime + task.durationMs) - Date.now());
-                        Android.setTimerAlarm(task.id, task.text, dur, task.melody || 'default', task.melodyMode || 'once', task.audioAttribute || 'alarm');
+                        try {
+                            Android.setTimerAlarm(task.id, task.text, dur, task.melody || 'default', task.melodyMode || 'once', task.audioAttribute || 'alarm', task.melodyCount || 1, task.melodyDurationSec || 300);
+                        } catch (e) {
+                            Android.setTimerAlarm(task.id, task.text, dur, task.melody || 'default', task.melodyMode || 'once', task.audioAttribute || 'alarm');
+                        }
                     }
                     localStorage.setItem('tasks', JSON.stringify(storedTasks));
                 }

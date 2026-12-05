@@ -167,9 +167,9 @@ function addTask() {
             const currentAudioAttr = (typeof getEffectiveAudioAttribute === 'function') ? getEffectiveAudioAttribute(targetTask) : (targetTask.audioAttribute || localStorage.getItem('melodyAudioAttribute') || 'alarm');
             const alarmDuration = Math.max(0, (startTime + durationMs) - Date.now());
             if (alarmDuration > 0) {
-                if (Android.setTimerAlarm.length >= 8) {
+                try {
                     Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'count', currentAudioAttr, targetTask.melodyCount || 1, targetTask.melodyDurationSec || 300);
-                } else {
+                } catch (e) {
                     Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'count', currentAudioAttr);
                 }
             }

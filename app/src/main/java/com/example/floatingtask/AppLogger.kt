@@ -35,9 +35,9 @@ object AppLogger {
         }
     }
 
-    fun log(context: Context, message: String) {
+    fun log(context: Context?, message: String) {
         android.util.Log.d("AppLogger", message)
-        if (!isEnabled(context)) return
+        if (context == null || !isEnabled(context)) return
 
         if (!isSystemStatusLogged) {
             isSystemStatusLogged = true
