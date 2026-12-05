@@ -259,7 +259,25 @@ function loadMelodySettings() {
     if (typeof Android !== 'undefined' && Android.setMelodyAudioAttribute) {
         Android.setMelodyAudioAttribute(audioAttr);
     }
+
+    var countStyle = localStorage.getItem('melodyCountPlayStyle') || 'repeat_single';
+    var elCountStyle = document.getElementById('countPlayStyleSelect');
+    if (elCountStyle) elCountStyle.value = countStyle;
+    if (typeof Android !== 'undefined' && Android.setMelodyCountPlayStyle) {
+        Android.setMelodyCountPlayStyle(countStyle);
+    }
 }
+
+function updateMelodyCountPlayStyle() {
+    var elStyle = document.getElementById('countPlayStyleSelect');
+    if (!elStyle) return;
+    var val = elStyle.value || 'repeat_single';
+    localStorage.setItem('melodyCountPlayStyle', val);
+    if (typeof Android !== 'undefined' && Android.setMelodyCountPlayStyle) {
+        Android.setMelodyCountPlayStyle(val);
+    }
+}
+window.updateMelodyCountPlayStyle = updateMelodyCountPlayStyle;
 
 function updateMelodyAudioSettings() {
     var elAudioAttr = document.getElementById('audioAttributeSelect');

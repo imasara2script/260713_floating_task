@@ -79,6 +79,7 @@ class FloatingWindowService : Service() {
         CrashHandler.init(this)
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
         MelodyPlayer.setMaxMelodyDuration(prefs.getInt("maxMelodyDuration", 600))
+        MelodyPlayer.setMelodyCountPlayStyle(prefs.getString("melodyCountPlayStyle", "repeat_single") ?: "repeat_single")
         AppLogger.log(this, "FloatingWindowService onCreate")
         startForegroundService()
         val filter = IntentFilter("com.example.floatingtask.DATA_CHANGED")
@@ -1128,6 +1129,13 @@ class FloatingWindowService : Service() {
             val prefs = getSharedPreferences("prefs", Context.MODE_PRIVATE)
             prefs.edit().putInt("maxMelodyDuration", seconds).apply()
             MelodyPlayer.setMaxMelodyDuration(seconds)
+        }
+
+        @JavascriptInterface
+        fun setMelodyCountPlayStyle(style: String) {
+            val prefs = getSharedPreferences("prefs", Context.MODE_PRIVATE)
+            prefs.edit().putString("melodyCountPlayStyle", style).apply()
+            MelodyPlayer.setMelodyCountPlayStyle(style)
         }
 
         @JavascriptInterface

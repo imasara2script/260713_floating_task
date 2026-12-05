@@ -202,6 +202,7 @@ class MainActivity : AppCompatActivity(),
         
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
         MelodyPlayer.setMaxMelodyDuration(prefs.getInt("maxMelodyDuration", 600))
+        MelodyPlayer.setMelodyCountPlayStyle(prefs.getString("melodyCountPlayStyle", "repeat_single") ?: "repeat_single")
 
         adCoinHandler = WebAdCoinHandler(this, webView)
         val permissionHandler = WebPermissionHandler(this)
@@ -783,6 +784,13 @@ class MainActivity : AppCompatActivity(),
             val prefs = mContext.getSharedPreferences("prefs", MODE_PRIVATE)
             prefs.edit().putInt("maxMelodyDuration", seconds).apply()
             MelodyPlayer.setMaxMelodyDuration(seconds)
+        }
+
+        @JavascriptInterface
+        fun setMelodyCountPlayStyle(style: String) {
+            val prefs = mContext.getSharedPreferences("prefs", MODE_PRIVATE)
+            prefs.edit().putString("melodyCountPlayStyle", style).apply()
+            MelodyPlayer.setMelodyCountPlayStyle(style)
         }
 
         @JavascriptInterface

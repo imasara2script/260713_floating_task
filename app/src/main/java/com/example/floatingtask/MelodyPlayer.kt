@@ -21,12 +21,19 @@ object MelodyPlayer {
     var currentMelodyMode: String = "count"
     var currentAudioAttribute: String = "alarm"
     var maxMelodyDurationSec: Int = 600
+    var melodyCountPlayStyle: String = "repeat_single"
+        private set
     var currentPlayCount: Int = 1
     var targetPlayCount: Int = 1
     var currentMelodyDurationSec: Int = 300
+    private var isBusyPlaying: Boolean = false
 
     fun setMaxMelodyDuration(seconds: Int) {
         maxMelodyDurationSec = if (seconds < 0) 0 else seconds
+    }
+
+    fun setMelodyCountPlayStyle(style: String) {
+        melodyCountPlayStyle = style
     }
 
     fun play(
@@ -97,6 +104,7 @@ object MelodyPlayer {
         )
 
         stop() // 既に再生中の場合は停止
+        isBusyPlaying = true
 
         currentTaskId = taskId
         currentTaskText = taskText
@@ -158,9 +166,9 @@ object MelodyPlayer {
 
             setupPlayerCallbacks = { mp ->
                 timeoutHandler.removeCallbacksAndMessages(null)
-                mp.isLooping = isTimeMode
 
                 if (isTimeMode) {
+                    mp.isLooping = true
                     mp.setOnCompletionListener {
                         stop()
                     }
@@ -173,28 +181,50 @@ object MelodyPlayer {
                         }, timeoutMs)
                     }
                 } else {
-                    // Count mode: Do not rely on OnCompletionListener.
-                    // Determine play duration using audio duration info and auto-stop limit.
-                    mp.setOnCompletionListener {
-                        handlePlayFinished?.invoke()
-                    }
+                    // Count mode
+                    if (melodyCountPlayStyle == "stop_after_count") {
+                        // Mode A: "〇回再生したら止まる" (Seamless looping for audio duration * count)
+                        mp.isLooping = true
+                        mp.setOnCompletionListener {
+                            stop()
+                        }
+                        val dur = try { mp.duration } catch (_: Exception) { 0 }
+                        val audioDur = if (dur > 0) dur.toLong() else 3000L
+                        val totalCountDur = audioDur * targetPlayCount
+                        val maxDur = if (maxMelodyDurationSec > 0) maxMelodyDurationSec * 1000L else Long.MAX_VALUE
+                        val playDurationMs = minOf(totalCountDur, maxDur)
 
-                    val dur = try { mp.duration } catch (_: Exception) { 0 }
-                    val audioDur = if (dur > 0) dur.toLong() else 3000L
-                    val maxDur = if (maxMelodyDurationSec > 0) maxMelodyDurationSec * 1000L else Long.MAX_VALUE
-                    val playDurationMs = minOf(audioDur, maxDur)
+                        if (playDurationMs > 0) {
+                            timeoutHandler.postDelayed({
+                                if (mediaPlayer == mp) {
+                                    stop()
+                                }
+                            }, playDurationMs)
+                        }
+                    } else {
+                        // Mode B: "1回だけ再生する処理を〇回繰り返す" (repeat_single)
+                        mp.isLooping = false
+                        mp.setOnCompletionListener {
+                            handlePlayFinished?.invoke()
+                        }
 
-                    if (playDurationMs > 0) {
-                        timeoutHandler.postDelayed({
-                            if (mediaPlayer == mp) {
-                                try {
-                                    if (mp.isPlaying) {
-                                        mp.stop()
-                                    }
-                                } catch (_: Exception) {}
-                                handlePlayFinished?.invoke()
-                            }
-                        }, playDurationMs)
+                        val dur = try { mp.duration } catch (_: Exception) { 0 }
+                        val audioDur = if (dur > 0) dur.toLong() else 3000L
+                        val maxDur = if (maxMelodyDurationSec > 0) maxMelodyDurationSec * 1000L else Long.MAX_VALUE
+                        val playDurationMs = minOf(audioDur, maxDur)
+
+                        if (playDurationMs > 0) {
+                            timeoutHandler.postDelayed({
+                                if (mediaPlayer == mp) {
+                                    try {
+                                        if (mp.isPlaying) {
+                                            mp.stop()
+                                        }
+                                    } catch (_: Exception) {}
+                                    handlePlayFinished?.invoke()
+                                }
+                            }, playDurationMs)
+                        }
                     }
                 }
             }
@@ -214,6 +244,7 @@ object MelodyPlayer {
     }
 
     fun stop() {
+        isBusyPlaying = false
         timeoutHandler.removeCallbacksAndMessages(null)
         try {
             mediaPlayer?.let {
@@ -234,7 +265,7 @@ object MelodyPlayer {
     }
 
     fun isPlaying(): Boolean = try {
-        mediaPlayer?.isPlaying == true
+        isBusyPlaying || mediaPlayer?.isPlaying == true
     } catch (e: Exception) {
         false
     }

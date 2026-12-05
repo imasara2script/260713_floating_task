@@ -1,8 +1,8 @@
-# Task List - Melody Auto-Stop Setting & Playback Fix
+# Task List - Fix Count Playback & Add Count Behavior Settings
 
-- `[x]` Update translations.js with auto-stop labels
-- `[x]` Update melody-settings.html to use the duration button form for auto-stop
-- `[x]` Update settings-manager.js and modal-manager.js to handle max_melody_duration picker and storage
-- `[x]` Update MelodyPlayer.kt default max duration to 600 seconds and implement robust time/duration-based playback management for count mode
-- `[x]` Update FloatingWindowService.kt and MainActivity.kt default preferences for maxMelodyDuration to 600
-- `[x]` Verify changes and create walkthrough artifact
+- `[x]` Update translations.js with count playback style labels
+- `[x]` Update melody-settings.html to add count playback style dropdown
+- `[x]` Update settings-manager.js to load/save count playback style
+- `[x]` Update MelodyPlayer.kt with `isBusyPlaying` state tracking and implementation for both count playback styles (`repeat_single` and `stop_after_count`)
+- `[x]` Update FloatingWindowService.kt and MainActivity.kt to expose `setMelodyCountPlayStyle`
+- `[x]` Verify changes and update walkthrough artifact

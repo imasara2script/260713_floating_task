@@ -921,7 +921,11 @@ function startMelodyTest(melody, targetId, looping, mode, count, durSec) {
         audioAttr = document.getElementById('taskAudioAttribute').value;
     }
     if (typeof Android !== 'undefined' && Android.playMelody) {
-        Android.playMelody(melody, looping, audioAttr);
+        if (typeof Android.playMelody === 'function' && Android.playMelody.length > 3) {
+            Android.playMelody(melody, looping, audioAttr, mode, count, durSec);
+        } else {
+            Android.playMelody(melody, looping, audioAttr);
+        }
         isMelodyTesting = true;
         var btnId = targetId === 'main' ? 'btn-test-melody' : 'btn-test-' + targetId;
         var btn = document.getElementById(btnId);

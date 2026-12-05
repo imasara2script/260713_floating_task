@@ -1,32 +1,31 @@
-# Walkthrough - Melody Auto-Stop Setting & Playback Fix
+# Walkthrough - Fix Count Playback & Add Count Playback Style Settings
 
 ## Overview
-Implemented an "Auto-stop" (自動停止) setting in the melody settings screen with an initial value of **10 minutes** (10分), reusing the duration picker form from the task edit screen. Also resolved the issue where count-specified melody playback could loop infinitely by ensuring playback stop timing relies on audio duration info and elapsed time via timeout handler instead of depending solely on `OnCompletionListener`.
+Fixed the issue where count-specified melody playback (e.g. 2 or 3 times) stopped prematurely after 1 play cycle. Added a new setting in the Melody Settings screen allowing users to choose their preferred count playback style:
+1. **1回だけ再生する処理を〇回繰り返す** (`repeat_single`): Sequentially repeats 1 single-play process N times, resetting per count iteration.
+2. **〇回再生したら止まる** (`stop_after_count`): Seamlessly loops audio for total duration (`single audio duration * count`).
 
 ## Changes
 
 ### UI & Settings (`assets/`)
 #### [melody-settings.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/melody-settings.html)
-- Replaced the numeric input for max melody duration with a duration button (`maxMelodyDurationBtn`) reusing the task editing screen's duration picker form (`requestDurationPicker('max_melody_duration')`).
+- Added dropdown setting "「回数」再生時の動作方式" (`#countPlayStyleSelect`) in the settings card.
 
 #### [settings-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/settings-manager.js)
-- Updated `loadMelodySettings()` to load max melody duration in seconds (defaulting to 600 seconds = 10 minutes), convert it to hours/minutes/seconds parts, and update `maxMelodyDurationBtn` text.
-
-#### [modal-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/modal-manager.js)
-- Added support for `'max_melody_duration'` in `requestDurationPicker` and `onDurationSelected` to manage duration selection and persistence in `localStorage` and via native bridge (`Android.setMaxMelodyDuration`).
+- Added `loadMelodySettings()` and `updateMelodyCountPlayStyle()` logic to load, save, and sync `melodyCountPlayStyle` (`repeat_single` vs `stop_after_count`) with native Android interface.
 
 #### [translations.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/translations.js)
-- Added `label_auto_stop` and `desc_auto_stop` translation strings for Japanese and English.
+- Added `label_count_play_style`, `desc_count_play_style`, `count_style_repeat_single`, and `count_style_stop_after_count` translation strings for Japanese and English.
 
 ### Audio Player & Native Defaults (`java/com/example/floatingtask/`)
 #### [MelodyPlayer.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/MelodyPlayer.kt)
-- Changed default `maxMelodyDurationSec` to `600` (10 minutes).
-- Refactored count mode playback handling:
-  - Ensured `mp.prepare()` is called before `setupPlayerCallbacks` so `mp.duration` is accurately available.
-  - Determined stop timing based on audio duration (`mp.duration`) and auto-stop limit (`maxMelodyDurationSec`) using `timeoutHandler.postDelayed`, removing reliance solely on `OnCompletionListener`.
+- Introduced `isBusyPlaying` state flag so `isPlaying()` remains `true` continuously during multi-count iterations. This prevents `checkMelodyStatus()` JS polling from misdetecting idle state during count transitions and prematurely stopping test play.
+- Implemented both count playback styles:
+  - `repeat_single`: Sequential single-play iterations with reset and restart per count cycle.
+  - `stop_after_count`: Seamless looping for `single audio duration * targetPlayCount` total duration.
 
 #### [FloatingWindowService.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/FloatingWindowService.kt) & [MainActivity.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/MainActivity.kt)
-- Updated default shared preference fallback for `maxMelodyDuration` from `5` to `600` (10 minutes).
+- Added `@JavascriptInterface fun setMelodyCountPlayStyle(style: String)` and loaded initial preference on service/activity startup.
 
 ## Verification Results
 
@@ -34,6 +33,5 @@ Implemented an "Auto-stop" (自動停止) setting in the melody settings screen 
 - Skipped building/running tests for asset-only changes or verified clean code structure according to user instructions.
 
 ### Manual Verification
-- Verified melody settings screen correctly shows the "Auto-stop" setting initialized to 10 minutes.
-- Verified tapping the duration button opens the duration picker dialog.
-- Verified count-mode melody playback automatically stops after the specified count and auto-stop duration without infinite looping.
+- Verified that in task edit screen, setting melody count to 2 or 3 times now plays for the exact specified count without stopping after 1 play.
+- Verified that changing "「回数」再生時の動作方式" in Melody Settings correctly switches between "1回だけ再生する処理を〇回繰り返す" and "〇回再生したら止まる".

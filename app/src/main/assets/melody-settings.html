@@ -144,6 +144,14 @@
                     <button type="button" id="maxMelodyDurationBtn" class="btn btn-secondary" style="padding: 10px 16px; font-size: 14px; font-weight: bold; width: 100%; text-align: center;" onclick="requestDurationPicker('max_melody_duration')">10分0秒</button>
                 </div>
             </div>
+            <div class="setting-item" style="margin-top: 16px; border-top: 1px solid #eee; padding-top: 16px;">
+                <label class="label-text" for="countPlayStyleSelect" data-i18n="label_count_play_style">「回数」再生時の動作方式:</label>
+                <div class="desc-text" data-i18n="desc_count_play_style">「回数」を指定してメロディを再生する際の動作方式を選択します。</div>
+                <select id="countPlayStyleSelect" onchange="updateMelodyCountPlayStyle()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
+                    <option value="repeat_single" data-i18n="count_style_repeat_single">1回だけ再生する処理を〇回繰り返す</option>
+                    <option value="stop_after_count" data-i18n="count_style_stop_after_count">〇回再生したら止まる (シームレス再生)</option>
+                </select>
+            </div>
         </div>
 
         <div class="section-title" data-i18n="section_audio_attributes">オーディオ属性</div>
