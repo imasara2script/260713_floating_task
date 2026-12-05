@@ -168,6 +168,11 @@ function updateHistoryQueryFilter(query) {
 function renderHistory() {
     if (typeof checkAndSyncPendingHistory === 'function') checkAndSyncPendingHistory();
 
+    const historyContent = document.getElementById('history-content');
+    if (!historyContent || historyContent.style.display !== 'block') {
+        return;
+    }
+
     const historyList = document.getElementById('historyList');
     const historySummary = document.getElementById('history-summary');
     const calendarView = document.getElementById('calendar-view');
