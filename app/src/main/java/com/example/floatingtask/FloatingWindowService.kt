@@ -78,7 +78,7 @@ class FloatingWindowService : Service() {
         super.onCreate()
         CrashHandler.init(this)
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
-        MelodyPlayer.setMaxMelodyDuration(prefs.getInt("maxMelodyDuration", 5))
+        MelodyPlayer.setMaxMelodyDuration(prefs.getInt("maxMelodyDuration", 600))
         AppLogger.log(this, "FloatingWindowService onCreate")
         startForegroundService()
         val filter = IntentFilter("com.example.floatingtask.DATA_CHANGED")

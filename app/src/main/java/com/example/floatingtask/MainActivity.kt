@@ -201,7 +201,7 @@ class MainActivity : AppCompatActivity(),
         webView.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         
         val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
-        MelodyPlayer.setMaxMelodyDuration(prefs.getInt("maxMelodyDuration", 5))
+        MelodyPlayer.setMaxMelodyDuration(prefs.getInt("maxMelodyDuration", 600))
 
         adCoinHandler = WebAdCoinHandler(this, webView)
         val permissionHandler = WebPermissionHandler(this)

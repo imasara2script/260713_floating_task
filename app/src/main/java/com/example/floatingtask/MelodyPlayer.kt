@@ -20,7 +20,7 @@ object MelodyPlayer {
     var currentMelody: String = "default"
     var currentMelodyMode: String = "count"
     var currentAudioAttribute: String = "alarm"
-    var maxMelodyDurationSec: Int = 5
+    var maxMelodyDurationSec: Int = 600
     var currentPlayCount: Int = 1
     var targetPlayCount: Int = 1
     var currentMelodyDurationSec: Int = 300
@@ -141,8 +141,8 @@ object MelodyPlayer {
                             mp.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
                             mp.setDataSource(context, soundUri)
                             mp.setAudioAttributes(audioAttributes)
-                            setupPlayerCallbacks?.invoke(mp)
                             mp.prepare()
+                            setupPlayerCallbacks?.invoke(mp)
                             mp.start()
                         } ?: run {
                             stop()
@@ -160,15 +160,10 @@ object MelodyPlayer {
                 timeoutHandler.removeCallbacksAndMessages(null)
                 mp.isLooping = isTimeMode
 
-                mp.setOnCompletionListener {
-                    if (isTimeMode) {
-                        stop()
-                    } else {
-                        handlePlayFinished?.invoke()
-                    }
-                }
-
                 if (isTimeMode) {
+                    mp.setOnCompletionListener {
+                        stop()
+                    }
                     val timeoutMs = safeDurationSec * 1000L
                     if (timeoutMs > 0) {
                         timeoutHandler.postDelayed({
@@ -178,8 +173,18 @@ object MelodyPlayer {
                         }, timeoutMs)
                     }
                 } else {
-                    if (maxMelodyDurationSec > 0) {
-                        val timeoutMs = maxMelodyDurationSec * 1000L
+                    // Count mode: Do not rely on OnCompletionListener.
+                    // Determine play duration using audio duration info and auto-stop limit.
+                    mp.setOnCompletionListener {
+                        handlePlayFinished?.invoke()
+                    }
+
+                    val dur = try { mp.duration } catch (_: Exception) { 0 }
+                    val audioDur = if (dur > 0) dur.toLong() else 3000L
+                    val maxDur = if (maxMelodyDurationSec > 0) maxMelodyDurationSec * 1000L else Long.MAX_VALUE
+                    val playDurationMs = minOf(audioDur, maxDur)
+
+                    if (playDurationMs > 0) {
                         timeoutHandler.postDelayed({
                             if (mediaPlayer == mp) {
                                 try {
@@ -189,7 +194,7 @@ object MelodyPlayer {
                                 } catch (_: Exception) {}
                                 handlePlayFinished?.invoke()
                             }
-                        }, timeoutMs)
+                        }, playDurationMs)
                     }
                 }
             }
@@ -198,8 +203,8 @@ object MelodyPlayer {
                 setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
                 setDataSource(context, soundUri)
                 setAudioAttributes(audioAttributes)
-                setupPlayerCallbacks?.invoke(this)
                 prepare()
+                setupPlayerCallbacks?.invoke(this)
                 start()
             }
         } catch (e: Exception) {

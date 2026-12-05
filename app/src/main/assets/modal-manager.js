@@ -719,6 +719,11 @@ function requestDurationPicker(target) {
         h = (currentMelodyDuration.h || "0").toString();
         m = (currentMelodyDuration.m || "0").toString();
         s = (currentMelodyDuration.s || "0").toString();
+    } else if (activeDurationPickerTarget === 'max_melody_duration') {
+        var parts = window.maxMelodyDurationParts || { h: "0", m: "10", s: "0" };
+        h = (parts.h || "0").toString();
+        m = (parts.m || "10").toString();
+        s = (parts.s || "0").toString();
     } else if (activeDurationPickerTarget.startsWith('reminder_')) {
         var rId = activeDurationPickerTarget.replace('reminder_', '');
         var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(rId); });
@@ -758,6 +763,15 @@ function onDurationSelected(h, m, s) {
         currentMelodyDuration = { h: formattedH, m: formattedM, s: formattedS };
         var btn = document.getElementById('melodyDurationBtn');
         if (btn) btn.textContent = formatDurationText(formattedH, formattedM, formattedS);
+    } else if (activeDurationPickerTarget === 'max_melody_duration') {
+        window.maxMelodyDurationParts = { h: formattedH, m: formattedM, s: formattedS };
+        var btn = document.getElementById('maxMelodyDurationBtn');
+        if (btn) btn.textContent = formatDurationText(formattedH, formattedM, formattedS);
+        var totalSec = (parseInt(formattedH) || 0) * 3600 + (parseInt(formattedM) || 0) * 60 + (parseInt(formattedS) || 0);
+        localStorage.setItem('maxMelodyDuration', totalSec.toString());
+        if (typeof Android !== 'undefined' && Android.setMaxMelodyDuration) {
+            Android.setMaxMelodyDuration(totalSec);
+        }
     } else if (activeDurationPickerTarget.startsWith('reminder_')) {
         var rId = activeDurationPickerTarget.replace('reminder_', '');
         var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(rId); });

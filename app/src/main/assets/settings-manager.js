@@ -235,10 +235,19 @@ function loadMelodySettings() {
     var elSnooze = document.getElementById('snoozeDuration');
     if (elSnooze) elSnooze.value = snoozeDuration;
 
-    var maxDuration = localStorage.getItem('maxMelodyDuration');
-    if (maxDuration === null) maxDuration = '5';
-    var elMaxDuration = document.getElementById('maxMelodyDuration');
-    if (elMaxDuration) elMaxDuration.value = maxDuration;
+    var maxDurationSec = parseInt(localStorage.getItem('maxMelodyDuration'));
+    if (isNaN(maxDurationSec)) maxDurationSec = 600; // 10 minutes default
+    var h = Math.floor(maxDurationSec / 3600);
+    var m = Math.floor((maxDurationSec % 3600) / 60);
+    var s = maxDurationSec % 60;
+    window.maxMelodyDurationParts = { h: h.toString(), m: m.toString(), s: s.toString() };
+    var btn = document.getElementById('maxMelodyDurationBtn');
+    if (btn && typeof formatDurationText === 'function') {
+        btn.textContent = formatDurationText(h, m, s);
+    }
+    if (typeof Android !== 'undefined' && Android.setMaxMelodyDuration) {
+        Android.setMaxMelodyDuration(maxDurationSec);
+    }
 
     var audioAttr = localStorage.getItem('melodyAudioAttribute') || 'alarm';
     var audioMode = localStorage.getItem('melodyAudioApplyMode') || 'global';
