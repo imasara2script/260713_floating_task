@@ -149,6 +149,16 @@
             </div>
         </div>
 
+        <div class="section-title" data-i18n="label_task_sort_order">未完/完了タスクの並べ替え表示</div>
+        <div class="settings-card">
+            <div class="setting-item">
+                <select id="taskSortOrder" onchange="updateNewTaskSettings()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
+                    <option value="pending_top" data-i18n="sort_pending_top">未完タスクを上位に表示</option>
+                    <option value="none" data-i18n="sort_none">並び替えない</option>
+                </select>
+            </div>
+        </div>
+
         <div class="section-title">リセット・更新設定</div>
         <div class="settings-card">
             <div class="setting-item" style="margin-bottom: 20px;">

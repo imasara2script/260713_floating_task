@@ -28,12 +28,15 @@ function render() {
         }
     }
 
-    const managerTasks = isEditMode ? tasks : [
-        ...tasks.filter(t => isPendingForDisplay(t)),
-        ...tasks.filter(t => !isPendingForDisplay(t))
-    ];
+    const sortOrder = localStorage.getItem('taskSortOrder') || 'pending_top';
+    const managerTasks = isEditMode ? tasks : (
+        sortOrder === 'none' ? tasks : [
+            ...tasks.filter(t => isPendingForDisplay(t)),
+            ...tasks.filter(t => !isPendingForDisplay(t))
+        ]
+    );
 
-    const pendingTasks = tasks.filter(t => !t.completed);
+    const pendingTasks = tasks.filter(t => isPendingForDisplay(t));
     if (typeof Android !== 'undefined' && Android.updatePendingTaskCount) {
         try { Android.updatePendingTaskCount(pendingTasks.length); } catch(e) {}
     }
@@ -41,6 +44,13 @@ function render() {
     const managerList = document.getElementById('managerTaskList');
     if (managerList) {
         let html = '';
+        if (sortOrder === 'none' && !isEditMode) {
+            html += `
+                <li style="list-style: none; position: sticky; top: 0; z-index: 5; margin-bottom: 12px; padding: 10px 14px; background: #e7f3ff; border: 1px solid #bce8f1; border-radius: 8px; font-weight: bold; color: #0056b3; font-size: 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                    <span>未完タスク：${pendingTasks.length}件</span>
+                </li>
+            `;
+        }
         if (isEditMode) {
             // 並べ替えモード時はグルーピングを解除して表示
             html = managerTasks.map((t) => {

@@ -698,6 +698,7 @@ function calculatePeriodCycle(refDateStr, periodParts, targetNow) {
 window.calculatePeriodCycle = calculatePeriodCycle;
 
 function getVisibleFloatingTasks() {
+    const sortOrder = localStorage.getItem('taskSortOrder') || 'pending_top';
     const getGroupKey = (t) => {
         if (!t.selectedDays || t.selectedDays.length === 0) return '0_daily';
         return '1_' + t.selectedDays.sort((a, b) => a - b).join(',');
@@ -709,6 +710,14 @@ function getVisibleFloatingTasks() {
         if (taskTypeFilter === 'timer') return !!t.durationMs;
         return true;
     };
+
+    if (sortOrder === 'none') {
+        if (showAllInFloating) {
+            return tasks.filter(t => typeFilter(t));
+        } else {
+            return tasks.filter(t => isPendingForDisplay(t) && typeFilter(t));
+        }
+    }
 
     const pendingSorted = tasks.filter(t => isPendingForDisplay(t) && typeFilter(t)).sort((a, b) => {
         // 1. タイマー優先

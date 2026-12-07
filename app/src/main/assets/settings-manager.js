@@ -109,6 +109,7 @@ function loadNewTaskSettings() {
     var showNote = localStorage.getItem('showNoteOnCreate') === 'true';
     var showHyperlink = localStorage.getItem('showHyperlinkOnCreate') === 'true';
     var keepDuration = (localStorage.getItem('keepDurationTaskOnReset') !== 'false');
+    var taskSortOrder = localStorage.getItem('taskSortOrder') || 'pending_top';
 
     var chkTimer = document.getElementById('showTimerOnCreate');
     var chkRemind = document.getElementById('showRemindOnCreate');
@@ -117,6 +118,7 @@ function loadNewTaskSettings() {
     var chkNote = document.getElementById('showNoteOnCreate');
     var chkHyperlink = document.getElementById('showHyperlinkOnCreate');
     var chkKeepDuration = document.getElementById('keepDurationTaskOnReset');
+    var selSort = document.getElementById('taskSortOrder');
 
     if (chkTimer) chkTimer.checked = showTimer;
     if (chkRemind) chkRemind.checked = showRemind;
@@ -125,6 +127,7 @@ function loadNewTaskSettings() {
     if (chkNote) chkNote.checked = showNote;
     if (chkHyperlink) chkHyperlink.checked = showHyperlink;
     if (chkKeepDuration) chkKeepDuration.checked = keepDuration;
+    if (selSort) selSort.value = taskSortOrder;
 }
 
 function updateNewTaskSettings() {
@@ -135,6 +138,7 @@ function updateNewTaskSettings() {
     var chkNote = document.getElementById('showNoteOnCreate');
     var chkHyperlink = document.getElementById('showHyperlinkOnCreate');
     var chkKeepDuration = document.getElementById('keepDurationTaskOnReset');
+    var selSort = document.getElementById('taskSortOrder');
 
     var showTimer = chkTimer ? chkTimer.checked : false;
     var showRemind = chkRemind ? chkRemind.checked : false;
@@ -143,6 +147,7 @@ function updateNewTaskSettings() {
     var showNote = chkNote ? chkNote.checked : false;
     var showHyperlink = chkHyperlink ? chkHyperlink.checked : false;
     var keepDuration = chkKeepDuration ? chkKeepDuration.checked : true;
+    var taskSortOrder = selSort ? selSort.value : 'pending_top';
 
     if (chkTimer) localStorage.setItem('showTimerOnCreate', showTimer);
     if (chkRemind) localStorage.setItem('showRemindOnCreate', showRemind);
@@ -151,6 +156,7 @@ function updateNewTaskSettings() {
     if (chkNote) localStorage.setItem('showNoteOnCreate', showNote);
     if (chkHyperlink) localStorage.setItem('showHyperlinkOnCreate', showHyperlink);
     if (chkKeepDuration) localStorage.setItem('keepDurationTaskOnReset', keepDuration);
+    if (selSort) localStorage.setItem('taskSortOrder', taskSortOrder);
 }
 
 var pendingTaskNotifications = [];
