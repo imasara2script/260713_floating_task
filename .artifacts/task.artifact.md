@@ -1,6 +1,8 @@
-# タスク登録制限（タスクキルまで維持）の復元タスク
+# Task List - Date Tampering Prevention & Rewards Notice
 
-- [x] `TaskLimitManager` オブジェクトの実装
-- [x] `WebAdCoinHandler.kt` の修正（インメモリフラグ利用および `SharedPreferences` クリーンアップ）
-- [x] `FloatingWindowService.kt` の修正（インメモリフラグ利用および `SharedPreferences` クリーンアップ）
-- [x] 検証および Walkthrough の作成
+- [x] Add warning note translations in `translations.js`
+- [x] Add warning note UI at the top of `rewards.html`
+- [x] Implement date rollback check logic (`isSystemDateRolledBack`) in `WebAdCoinHandler.kt`
+- [x] Integrate date rollback check into coin earning, daily bonus, and coin consumption methods in `WebAdCoinHandler.kt`
+- [x] Integrate date rollback check into `unlockLimitByCoin` in `FloatingWindowService.kt`
+- [x] Build and verify project compilation

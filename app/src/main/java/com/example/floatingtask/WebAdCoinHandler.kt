@@ -173,12 +173,36 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         }
     }
 
+    fun isSystemDateRolledBack(): Boolean {
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val lastBonusDate = prefs.getString("lastBonusDate", "") ?: ""
+        val lastAdDate = prefs.getString("lastAdDate", "") ?: ""
+        val lastAppDate = prefs.getString("lastAppDate", "") ?: ""
+
+        val dates = listOf(lastBonusDate, lastAdDate, lastAppDate).filter { it.isNotEmpty() }
+        for (d in dates) {
+            if (today < d) {
+                AppLogger.log(context, "System date rollback detected: today ($today) is before recorded date ($d)")
+                webView.post {
+                    webView.evaluateJavascript("showModal(getTranslation('msg_date_rollback_error'), { hideCancel: true, icon: 'warning' });", null)
+                }
+                return true
+            }
+        }
+        if (lastAppDate.isEmpty() || today > lastAppDate) {
+            prefs.edit { putString("lastAppDate", today) }
+        }
+        return false
+    }
+
     fun getCoins(): Int {
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         return prefs.getInt("coins", 0)
     }
 
     fun canEarnCoinToday(): Boolean {
+        if (isSystemDateRolledBack()) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val lastAdDate = prefs.getString("lastAdDate", "")
@@ -195,6 +219,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
     }
 
     fun earnCoin(): Int {
+        if (isSystemDateRolledBack()) return getRemainingDailyAdCount()
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val coins = prefs.getInt("coins", 0)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -211,6 +236,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
     }
 
     fun consumeCoin(): Boolean {
+        if (isSystemDateRolledBack()) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val coins = prefs.getInt("coins", 0)
         if (coins > 0) {
@@ -221,6 +247,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
     }
 
     fun checkDailyCoinBonus(): Boolean {
+        if (isSystemDateRolledBack()) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val lastBonusDate = prefs.getString("lastBonusDate", "")

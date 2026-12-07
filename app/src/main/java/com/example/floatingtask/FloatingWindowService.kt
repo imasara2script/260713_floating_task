@@ -24,6 +24,8 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.widget.EditText
 import java.util.Locale
+import java.text.SimpleDateFormat
+import java.util.Date
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -1064,6 +1066,33 @@ class FloatingWindowService : Service() {
             }
         }
 
+        private fun isSystemDateRolledBack(): Boolean {
+            val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val lastBonusDate = prefs.getString("lastBonusDate", "") ?: ""
+            val lastAdDate = prefs.getString("lastAdDate", "") ?: ""
+            val lastAppDate = prefs.getString("lastAppDate", "") ?: ""
+
+            val dates = listOf(lastBonusDate, lastAdDate, lastAppDate).filter { it.isNotEmpty() }
+            for (d in dates) {
+                if (today < d) {
+                    AppLogger.log(applicationContext, "System date rollback detected in floating window: today ($today) is before recorded date ($d)")
+                    val view = floatingView
+                    if (view != null) {
+                        val webView: WebView = view.findViewById(R.id.floatingWebView)
+                        webView.post {
+                            webView.evaluateJavascript("showModal(getTranslation('msg_date_rollback_error'), { hideCancel: true, icon: 'warning' });", null)
+                        }
+                    }
+                    return true
+                }
+            }
+            if (lastAppDate.isEmpty() || today > lastAppDate) {
+                prefs.edit().putString("lastAppDate", today).apply()
+            }
+            return false
+        }
+
         @JavascriptInterface
         fun getCoins(): Int {
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
@@ -1072,6 +1101,7 @@ class FloatingWindowService : Service() {
 
         @JavascriptInterface
         fun unlockLimitByCoin(): Boolean {
+            if (isSystemDateRolledBack()) return false
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
             val coins = prefs.getInt("coins", 0)
             if (coins > 0) {
