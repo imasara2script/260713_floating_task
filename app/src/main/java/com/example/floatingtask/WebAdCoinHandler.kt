@@ -24,6 +24,11 @@ object TaskLimitManager {
 class WebAdCoinHandler(private val activity: Activity, private val webView: WebView) {
     private val context: Context = activity.applicationContext
     private var rewardedAd: RewardedAd? = null
+    @Volatile
+    var isAdLoading: Boolean = false
+        private set
+    @Volatile
+    private var adLoadedTimestamp: Long = 0L
     var isAdFree: Boolean = false
         private set
     val isLimitUnlockedByReward: Boolean
@@ -51,6 +56,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         
         // 既存のオートリロード予約をキャンセル
         mainHandler.removeCallbacks(autoReloadRunnable)
+        isAdLoading = true
         
         val adRequest = AdRequest.Builder().build()
         RewardedAd.load(
@@ -59,18 +65,25 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
             adRequest,
             object : RewardedAdLoadCallback() {
                 override fun onAdFailedToLoad(adError: LoadAdError) {
+                    isAdLoading = false
                     rewardedAd = null
+                    adLoadedTimestamp = 0L
                     pendingShowType?.let { type ->
                         val escapedMsg = adError.message.replace("'", "\\'")
                         webView.post { webView.evaluateJavascript("onAdFailed('$type', ${adError.code}, '$escapedMsg');", null) }
                         pendingShowType = null
                     }
                     
-                    // 失敗した場合はリトライされるのでここでは何もしない (system-handler.js 側のリトライロジックに任せる)
+                    // 「アプリ起動時」設定かつ手動リクエスト中でない場合、30秒後に自動リトライを予約
+                    if (getAdLoadTiming() == "startup" && pendingShowType == null) {
+                        mainHandler.postDelayed(autoReloadRunnable, 30 * 1000L)
+                    }
                 }
 
                 override fun onAdLoaded(ad: RewardedAd) {
+                    isAdLoading = false
                     rewardedAd = ad
+                    adLoadedTimestamp = System.currentTimeMillis()
                     pendingShowType?.let { type ->
                         showRewardedAdWithType(type)
                         pendingShowType = null
@@ -78,7 +91,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
                     
                     // 「アプリ起動時」設定の場合、30分後に自動リロードを予約
                     if (getAdLoadTiming() == "startup") {
-                        mainHandler.postDelayed(autoReloadRunnable, 30 * 60 * 1000)
+                        mainHandler.postDelayed(autoReloadRunnable, 30 * 60 * 1000L)
                     }
                 }
             },
@@ -101,9 +114,11 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
                 return@runOnUiThread
             }
 
-            if (rewardedAd != null) {
+            if (isRewardedAdReady()) {
                 val ad = rewardedAd
                 rewardedAd = null // 早期にnullをセットして再ロード可能にする
+                adLoadedTimestamp = 0L
+                isAdLoading = false
                 mainHandler.removeCallbacks(autoReloadRunnable) // 再生開始したらリロード予約を解除
                 
                 ad?.fullScreenContentCallback = object : FullScreenContentCallback() {
@@ -166,7 +181,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         prefs.edit { putString("adLoadTiming", timing) }
         
         if (timing == "startup") {
-            if (rewardedAd == null) loadRewardedAd()
+            if (!isRewardedAdReady() && !isAdLoading) loadRewardedAd()
         } else {
             // 予約キャンセル
             mainHandler.removeCallbacks(autoReloadRunnable)
@@ -314,7 +329,27 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         return false
     }
 
-    fun isRewardedAdReady(): Boolean = rewardedAd != null
+    fun isRewardedAdReady(): Boolean {
+        if (rewardedAd == null) return false
+        val now = System.currentTimeMillis()
+        if (adLoadedTimestamp > 0 && now >= adLoadedTimestamp + 30 * 60 * 1000L) {
+            AppLogger.log(context, "Rewarded ad expired (30 mins passed). Reloading...")
+            rewardedAd = null
+            adLoadedTimestamp = 0L
+            if (getAdLoadTiming() == "startup" && !isAdLoading) {
+                loadRewardedAd()
+            }
+            return false
+        }
+        return true
+    }
+
+    fun isRewardedAdLoading(): Boolean = isAdLoading
+
+    fun getRewardedAdExpiryTime(): Long {
+        if (!isRewardedAdReady()) return 0L
+        return adLoadedTimestamp + 30 * 60 * 1000L
+    }
 
     fun isAdFreeEffective(): Boolean = isAdFree || TaskLimitManager.isLimitUnlockedByReward || isBannerHidden()
 

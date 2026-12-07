@@ -241,6 +241,7 @@
                 <option value="startup" data-i18n="ad_load_startup">アプリ起動完了時</option>
                 <option value="button" data-i18n="ad_load_button">再生ボタン押下時</option>
             </select>
+            <div id="adLoadStatusContainer" style="margin-bottom: 12px; padding: 10px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; display: none;"></div>
             <div id="adLoadTimingDesc" class="desc-box" style="font-size: 12px; background: #f8f9fa; border-color: #eee;">
                 <!-- Description populated by JS -->
             </div>
@@ -381,6 +382,59 @@
                     if (btn30) btn30.disabled = false;
                 }
             }
+
+            updateAdLoadStatus();
+        }
+
+        function formatDateTime(timestamp) {
+            if (!timestamp || timestamp <= 0) return '';
+            const d = new Date(timestamp);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const min = String(d.getMinutes()).padStart(2, '0');
+            const ss = String(d.getSeconds()).padStart(2, '0');
+            return `${yyyy}/${mm}/${dd} ${hh}:${min}:${ss}`;
+        }
+
+        function updateAdLoadStatus() {
+            const container = document.getElementById('adLoadStatusContainer');
+            if (!container) return;
+
+            const timing = (typeof Android !== 'undefined' && Android.getAdLoadTiming) ? Android.getAdLoadTiming() : 'startup';
+            if (timing === 'startup') {
+                container.style.display = 'block';
+                const isReady = (typeof Android !== 'undefined' && Android.isRewardedAdReady) ? Android.isRewardedAdReady() : false;
+                const isLoading = (typeof Android !== 'undefined' && Android.isRewardedAdLoading) ? Android.isRewardedAdLoading() : false;
+                const expiryTime = (typeof Android !== 'undefined' && Android.getRewardedAdExpiryTime) ? Android.getRewardedAdExpiryTime() : 0;
+
+                if (isReady && expiryTime > 0) {
+                    const formatted = formatDateTime(expiryTime);
+                    container.textContent = getTranslation('status_ad_ready', formatted);
+                    container.style.background = '#e6f4ea';
+                    container.style.color = '#137333';
+                    container.style.border = '1px solid #ceead6';
+                } else if (isLoading) {
+                    container.textContent = getTranslation('status_ad_loading');
+                    container.style.background = '#e8f4fd';
+                    container.style.color = '#0056b3';
+                    container.style.border = '1px solid #d2e3fc';
+                } else {
+                    container.textContent = getTranslation('status_ad_loading');
+                    container.style.background = '#fef7e0';
+                    container.style.color = '#b06000';
+                    container.style.border = '1px solid #feefc3';
+                }
+            } else if (timing === 'button') {
+                container.style.display = 'block';
+                container.textContent = getTranslation('status_ad_button_timing');
+                container.style.background = '#f8f9fa';
+                container.style.color = '#666';
+                container.style.border = '1px solid #eee';
+            } else {
+                container.style.display = 'none';
+            }
         }
 
         function formatRemainingTime(expiryTime) {
@@ -409,6 +463,7 @@
                 Android.setAdLoadTiming(timing);
             }
             updateAdLoadTimingDesc();
+            updateAdLoadStatus();
         }
 
         function updateAdLoadTimingDesc() {

@@ -720,6 +720,12 @@ class MainActivity : AppCompatActivity(),
         fun isRewardedAdReady(): Boolean = adCoinHandler.isRewardedAdReady()
 
         @JavascriptInterface
+        fun isRewardedAdLoading(): Boolean = adCoinHandler.isRewardedAdLoading()
+
+        @JavascriptInterface
+        fun getRewardedAdExpiryTime(): Long = adCoinHandler.getRewardedAdExpiryTime()
+
+        @JavascriptInterface
         fun isAdFree(): Boolean = adCoinHandler.isAdFreeEffective()
 
         @JavascriptInterface
@@ -951,6 +957,9 @@ class MainActivity : AppCompatActivity(),
             } else {
                 adView.visibility = View.VISIBLE
             }
+        }
+        if (adCoinHandler.getAdLoadTiming() == "startup" && !adCoinHandler.isRewardedAdReady() && !adCoinHandler.isRewardedAdLoading()) {
+            adCoinHandler.loadRewardedAd()
         }
         checkTriggerUnlockLimitAd()
     }
