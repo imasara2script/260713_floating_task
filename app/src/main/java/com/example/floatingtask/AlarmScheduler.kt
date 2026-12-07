@@ -62,7 +62,7 @@ object AlarmScheduler {
                         }
                     }
 
-                    setExactAlarm(alarmManager, calendar.timeInMillis, pendingIntent)
+                    setExactAlarm(context, alarmManager, calendar.timeInMillis, pendingIntent)
                 }
             }
         } catch (e: Exception) {
@@ -95,7 +95,7 @@ object AlarmScheduler {
 
         val triggerAt = System.currentTimeMillis() + minutes * 60 * 1000
         AppLogger.log(context, "AlarmScheduler: Trigger set at ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(triggerAt))}")
-        setExactAlarm(alarmManager, triggerAt, pendingIntent)
+        setExactAlarm(context, alarmManager, triggerAt, pendingIntent)
     }
 
     fun cancelIntervalAlarm(context: Context) {
@@ -142,7 +142,7 @@ object AlarmScheduler {
         )
 
         val triggerAt = System.currentTimeMillis() + durationMs
-        setExactAlarm(alarmManager, triggerAt, pendingIntent)
+        setExactAlarm(context, alarmManager, triggerAt, pendingIntent)
     }
 
     fun cancelTimerAlarm(context: Context, taskId: Long) {
@@ -209,7 +209,20 @@ object AlarmScheduler {
             }
         }
 
-        setExactAlarm(alarmManager, calendar.timeInMillis, pendingIntent)
+        val triggerAt = calendar.timeInMillis
+        val now = System.currentTimeMillis()
+        val delaySec = (triggerAt - now) / 1000
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
+        val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmManager.canScheduleExactAlarms() else true
+
+        AppLogger.log(
+            context,
+            "AlarmScheduler: scheduleReminderAlarm for taskId=$taskId ($taskText), timeStr=$timeStr, " +
+            "targetTime=${sdf.format(java.util.Date(triggerAt))}, delaySec=${delaySec}s, requestCode=$requestCode, " +
+            "canScheduleExactAlarms=$canExact"
+        )
+
+        setExactAlarm(context, alarmManager, triggerAt, pendingIntent)
     }
 
     fun cancelReminderAlarms(context: Context, taskId: Long, timeStrings: List<String>) {
@@ -225,22 +238,32 @@ object AlarmScheduler {
                 intent,
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
             )
+            val exists = pendingIntent != null
             if (pendingIntent != null) {
                 alarmManager.cancel(pendingIntent)
                 pendingIntent.cancel()
             }
+            AppLogger.log(
+                context,
+                "AlarmScheduler: cancelReminderAlarms for taskId=$taskId, timeStr=$timeStr, " +
+                "requestCode=$requestCode, pendingIntentExisted=$exists"
+            )
         }
     }
 
-    private fun setExactAlarm(alarmManager: AlarmManager, triggerAt: Long, pendingIntent: PendingIntent) {
+    private fun setExactAlarm(context: Context, alarmManager: AlarmManager, triggerAt: Long, pendingIntent: PendingIntent) {
+        val canExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) alarmManager.canScheduleExactAlarms() else true
+        val methodUsed: String
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager.canScheduleExactAlarms()) {
+            if (canExact) {
+                methodUsed = "setExactAndAllowWhileIdle"
                 alarmManager.setExactAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAt,
                     pendingIntent
                 )
             } else {
+                methodUsed = "setAndAllowWhileIdle(EXACT_PERMISSION_MISSING)"
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAt,
@@ -248,12 +271,15 @@ object AlarmScheduler {
                 )
             }
         } else {
+            methodUsed = "setExactAndAllowWhileIdle"
             alarmManager.setExactAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
                 triggerAt,
                 pendingIntent
             )
         }
+        val sdf = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
+        AppLogger.log(context, "AlarmScheduler: setExactAlarm executed using $methodUsed for triggerAt=${sdf.format(java.util.Date(triggerAt))}")
     }
 
     private fun scheduleAlarmAt(context: Context, hour: Int, minute: Int, actionStr: String, requestCode: Int) {

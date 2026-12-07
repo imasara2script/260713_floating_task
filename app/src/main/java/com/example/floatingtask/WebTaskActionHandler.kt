@@ -43,6 +43,7 @@ class WebTaskActionHandler(
     }
 
     fun setReminderAlarms(taskId: Long, taskText: String, jsonReminders: String) {
+        AppLogger.log(context, "WebTaskActionHandler: setReminderAlarms called for taskId=$taskId ($taskText), jsonReminders=$jsonReminders")
         val prefs = context.getSharedPreferences("task_reminders_prefs", Context.MODE_PRIVATE)
         val oldTimesJson = prefs.getString(taskId.toString(), null)
         if (oldTimesJson != null) {
@@ -52,6 +53,7 @@ class WebTaskActionHandler(
                 for (i in 0 until oldTimes.length()) {
                     timeList.add(oldTimes.getString(i))
                 }
+                AppLogger.log(context, "WebTaskActionHandler: Cancelling old reminders for taskId=$taskId, times=$timeList")
                 AlarmScheduler.cancelReminderAlarms(context, taskId, timeList)
             } catch (e: Exception) {
                 AppLogger.log(context, "Error parsing old reminders: ${e.message}")
@@ -69,6 +71,7 @@ class WebTaskActionHandler(
                 val melodyMode = obj.optString("melodyMode", "count")
                 val melodyCount = obj.optInt("melodyCount", 1)
                 val melodyDurationSec = obj.optInt("melodyDurationSec", 300)
+                AppLogger.log(context, "WebTaskActionHandler: Scheduling reminder for taskId=$taskId ($taskText), time=$time, message=$message, melody=$melody, mode=$melodyMode, count=$melodyCount, durSec=$melodyDurationSec")
                 AlarmScheduler.scheduleReminderAlarm(context, taskId, taskText, time, message, melody, melodyMode, melodyCount, melodyDurationSec)
                 newTimes.put(time)
             }

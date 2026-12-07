@@ -254,17 +254,28 @@ class AlarmReceiver : BroadcastReceiver() {
             val melodyCount = intent.getIntExtra("EXTRA_MELODY_COUNT", 1)
             val melodyDurationSec = intent.getIntExtra("EXTRA_MELODY_DURATION", 300)
 
+            val nowStr = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date())
+            AppLogger.log(
+                context,
+                "AlarmReceiver: ACTION_REMINDER received at $nowStr for taskId=$taskId ($taskText), " +
+                "timeStr=$timeStr, msg=$message, melody=$melody, mode=$melodyMode, count=$melodyCount, durSec=$melodyDurationSec"
+            )
+
             if (taskId != -1L && timeStr.isNotEmpty()) {
                 val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val firedKey = "reminder_${taskId}_${todayStr}_$timeStr"
                 val firedPrefs = context.getSharedPreferences("alarm_fired_prefs", Context.MODE_PRIVATE)
-                firedPrefs.edit { putBoolean("reminder_${taskId}_${todayStr}_$timeStr", true) }
+                firedPrefs.edit { putBoolean(firedKey, true) }
+                AppLogger.log(context, "AlarmReceiver: Set fired flag $firedKey = true")
             }
 
             // 完了状態を SharedPreferences からチェック
             val prefs = context.getSharedPreferences("task_completion_prefs", Context.MODE_PRIVATE)
             val isCompleted = prefs.getBoolean(taskId.toString(), false)
+            AppLogger.log(context, "AlarmReceiver: Checking completion state for taskId=$taskId -> isCompleted=$isCompleted")
 
             if (!isCompleted) {
+                AppLogger.log(context, "AlarmReceiver: Showing reminder notification for taskId=$taskId ($taskText)")
                 showReminderNotification(context, taskText, message, melody, melodyMode, taskId, melodyCount, melodyDurationSec)
                 addPendingHistory(context, taskId, taskText + if (message.isNotEmpty()) " ($message)" else "", "リピート", "reminder")
                 if ((melodyMode == "loop" || melodyMode == "time") && !WebPermissionHandler(context).checkNotificationPermissionGranted()) {
@@ -276,10 +287,13 @@ class AlarmReceiver : BroadcastReceiver() {
                     }
                     context.startActivity(actIntent)
                 }
+            } else {
+                AppLogger.log(context, "AlarmReceiver: Task $taskId is already completed. Skipping reminder notification.")
             }
 
             // 翌日のアラームを再スケジュール
             if (timeStr.isNotEmpty()) {
+                AppLogger.log(context, "AlarmReceiver: Rescheduling reminder for next day: taskId=$taskId, timeStr=$timeStr")
                 AlarmScheduler.scheduleReminderAlarm(context, taskId, taskText, timeStr, message, melody, melodyMode, melodyCount, melodyDurationSec)
             }
         } else if (action == "ACTION_STOP_ALARM") {
