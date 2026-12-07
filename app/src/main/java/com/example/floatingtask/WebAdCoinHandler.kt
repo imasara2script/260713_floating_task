@@ -201,13 +201,22 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         return prefs.getInt("coins", 0)
     }
 
+    fun getMaxDailyAdCount(): Int {
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        val expiry = prefs.getLong("adLimitBoostExpiry", 0L)
+        if (expiry > System.currentTimeMillis()) {
+            return 20
+        }
+        return 10
+    }
+
     fun canEarnCoinToday(): Boolean {
         if (isSystemDateRolledBack()) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val lastAdDate = prefs.getString("lastAdDate", "")
         val dailyCount = if (lastAdDate == today) prefs.getInt("dailyAdCount", 0) else 0
-        return dailyCount < 10
+        return dailyCount < getMaxDailyAdCount()
     }
 
     fun getRemainingDailyAdCount(): Int {
@@ -215,10 +224,11 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         val lastAdDate = prefs.getString("lastAdDate", "")
         val dailyCount = if (lastAdDate == today) prefs.getInt("dailyAdCount", 0) else 0
-        return (10 - dailyCount).coerceAtLeast(0)
+        return (getMaxDailyAdCount() - dailyCount).coerceAtLeast(0)
     }
 
     fun earnCoin(): Int {
+        val maxLimit = getMaxDailyAdCount()
         if (isSystemDateRolledBack()) return getRemainingDailyAdCount()
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val coins = prefs.getInt("coins", 0)
@@ -232,18 +242,59 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
             putString("lastAdDate", today)
             putInt("dailyAdCount", dailyCount)
         }
-        return 10 - dailyCount
+        return maxLimit - dailyCount
     }
 
-    fun consumeCoin(): Boolean {
+    fun consumeCoinAmount(amount: Int): Boolean {
         if (isSystemDateRolledBack()) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val coins = prefs.getInt("coins", 0)
-        if (coins > 0) {
-            prefs.edit { putInt("coins", coins - 1) }
+        if (coins >= amount) {
+            prefs.edit { putInt("coins", coins - amount) }
             return true
         }
+        webView.post {
+            webView.evaluateJavascript("showModal(getTranslation('msg_insufficient_coins'), { hideCancel: true, icon: 'warning' });", null)
+        }
         return false
+    }
+
+    fun consumeCoin(): Boolean {
+        return consumeCoinAmount(1)
+    }
+
+    fun isBannerHidden(): Boolean {
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        val expiry = prefs.getLong("bannerHideExpiry", 0L)
+        return expiry > System.currentTimeMillis()
+    }
+
+    fun hideBannerByCoin(days: Int, cost: Int): Boolean {
+        if (!consumeCoinAmount(cost)) return false
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val currentExpiry = prefs.getLong("bannerHideExpiry", 0L)
+        val baseTime = if (currentExpiry > now) currentExpiry else now
+        val newExpiry = baseTime + days * 24L * 60L * 60L * 1000L
+        prefs.edit { putLong("bannerHideExpiry", newExpiry) }
+
+        activity.runOnUiThread {
+            if (activity is MainActivity) {
+                activity.updateBannerVisibility()
+            }
+        }
+        return true
+    }
+
+    fun boostAdLimitByCoin(days: Int, cost: Int): Boolean {
+        if (!consumeCoinAmount(cost)) return false
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val currentExpiry = prefs.getLong("adLimitBoostExpiry", 0L)
+        val baseTime = if (currentExpiry > now) currentExpiry else now
+        val newExpiry = baseTime + days * 24L * 60L * 60L * 1000L
+        prefs.edit { putLong("adLimitBoostExpiry", newExpiry) }
+        return true
     }
 
     fun checkDailyCoinBonus(): Boolean {
@@ -265,7 +316,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
 
     fun isRewardedAdReady(): Boolean = rewardedAd != null
 
-    fun isAdFreeEffective(): Boolean = isAdFree || TaskLimitManager.isLimitUnlockedByReward
+    fun isAdFreeEffective(): Boolean = isAdFree || TaskLimitManager.isLimitUnlockedByReward || isBannerHidden()
 
     fun unlockLimitByCoin(): Boolean {
         if (consumeCoin()) {
@@ -283,5 +334,15 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         isAdFree = enabled
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         prefs.edit { putBoolean("isAdFree", enabled) }
+    }
+
+    fun getBannerHideExpiry(): Long {
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        return prefs.getLong("bannerHideExpiry", 0L)
+    }
+
+    fun getAdLimitBoostExpiry(): Long {
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        return prefs.getLong("adLimitBoostExpiry", 0L)
     }
 }

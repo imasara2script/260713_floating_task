@@ -109,6 +109,34 @@
             transform: translateY(2px);
             box-shadow: 0 2px 0 #d39e00;
         }
+        .btn-reward-small {
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            background-color: #ffc107;
+            color: #333;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #d39e00;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-width: 50px;
+        }
+        .btn-reward-small:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #d39e00;
+        }
+        .btn-reward-small:disabled {
+            background-color: #e0e0e0;
+            color: #999;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
         .desc-box {
             text-align: left;
             font-size: 14px;
@@ -170,10 +198,41 @@
                 <span id="coin-count-val">--</span>
             </div>
             <div style="font-size: 13px; color: #666; margin-bottom: 12px; line-height: 1.5;">
-                <div data-i18n="label_daily_ad_limit">1日あたりの獲得可能回数: 10回</div>
+                <div id="ad-limit-display" data-i18n="label_daily_ad_limit">1日あたりの獲得可能回数: 10回</div>
                 <div id="ad-remaining-display" style="font-weight: bold; color: #0056b3;"></div>
             </div>
             <button class="btn-reward" onclick="earnCoinReward()" data-i18n="btn_get_coin_reward">リワード広告を視聴して１コインをゲット</button>
+        </div>
+
+        <div class="section-title" data-i18n="label_use_coins">コインを使用</div>
+        <div class="reward-card" style="text-align: left;">
+            <div id="banner-active-status" style="display: none; background: #e8f4fd; color: #0056b3; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; font-weight: bold;"></div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
+                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_hide_banner_1d">バナー広告を1日だけ非表示にする</span>
+                <button id="banner-btn-1" class="btn-reward-small" onclick="hideBanner(1, 1)">🪙 1</button>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
+                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_hide_banner_7d">バナー広告を7日だけ非表示にする</span>
+                <button id="banner-btn-7" class="btn-reward-small" onclick="hideBanner(7, 5)">🪙 5</button>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
+                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_hide_banner_30d">バナー広告を30日だけ非表示にする</span>
+                <button id="banner-btn-30" class="btn-reward-small" onclick="hideBanner(30, 15)">🪙 15</button>
+            </div>
+
+            <div id="boost-active-status" style="display: none; background: #e8f4fd; color: #0056b3; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; font-weight: bold;"></div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
+                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_boost_limit_1d">リワード広告でコインをゲットする上限を1日だけ20回にする</span>
+                <button id="boost-btn-1" class="btn-reward-small" onclick="boostAdLimit(1, 2)">🪙 2</button>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
+                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_boost_limit_7d">リワード広告でコインをゲットする上限を7日だけ20回にする</span>
+                <button id="boost-btn-7" class="btn-reward-small" onclick="boostAdLimit(7, 10)">🪙 10</button>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_boost_limit_30d">リワード広告でコインをゲットする上限を30日だけ20回にする</span>
+                <button id="boost-btn-30" class="btn-reward-small" onclick="boostAdLimit(30, 30)">🪙 30</button>
+            </div>
         </div>
 
         <div class="section-title" data-i18n="label_ad_load_timing">広告の読み込みタイミング</div>
@@ -246,6 +305,14 @@
                 document.getElementById('coin-count-val').textContent = coins;
             }
 
+            if (typeof Android !== 'undefined' && Android.getMaxDailyAdCount) {
+                const maxLimit = Android.getMaxDailyAdCount();
+                const limitEl = document.getElementById('ad-limit-display');
+                if (limitEl) {
+                    limitEl.textContent = getTranslation('label_daily_ad_limit', maxLimit);
+                }
+            }
+
             if (typeof Android !== 'undefined' && Android.getRemainingDailyAdCount) {
                 const remaining = Android.getRemainingDailyAdCount();
                 const remEl = document.getElementById('ad-remaining-display');
@@ -262,6 +329,76 @@
                     updateAdLoadTimingDesc();
                 }
             }
+
+            // Check banner hide active
+            if (typeof Android !== 'undefined' && Android.getBannerHideExpiry) {
+                const bannerExpiry = Android.getBannerHideExpiry();
+                const now = Date.now();
+                const statusEl = document.getElementById('banner-active-status');
+                const btn1 = document.getElementById('banner-btn-1');
+                const btn7 = document.getElementById('banner-btn-7');
+                const btn30 = document.getElementById('banner-btn-30');
+
+                if (bannerExpiry > now) {
+                    const rem = formatRemainingTime(bannerExpiry);
+                    if (statusEl) {
+                        statusEl.style.display = 'block';
+                        statusEl.textContent = getTranslation('msg_banner_hide_active', rem);
+                    }
+                    if (btn1) btn1.disabled = true;
+                    if (btn7) btn7.disabled = true;
+                    if (btn30) btn30.disabled = true;
+                } else {
+                    if (statusEl) statusEl.style.display = 'none';
+                    if (btn1) btn1.disabled = false;
+                    if (btn7) btn7.disabled = false;
+                    if (btn30) btn30.disabled = false;
+                }
+            }
+
+            // Check ad limit boost active
+            if (typeof Android !== 'undefined' && Android.getAdLimitBoostExpiry) {
+                const boostExpiry = Android.getAdLimitBoostExpiry();
+                const now = Date.now();
+                const statusEl = document.getElementById('boost-active-status');
+                const btn1 = document.getElementById('boost-btn-1');
+                const btn7 = document.getElementById('boost-btn-7');
+                const btn30 = document.getElementById('boost-btn-30');
+
+                if (boostExpiry > now) {
+                    const rem = formatRemainingTime(boostExpiry);
+                    if (statusEl) {
+                        statusEl.style.display = 'block';
+                        statusEl.textContent = getTranslation('msg_boost_limit_active', rem);
+                    }
+                    if (btn1) btn1.disabled = true;
+                    if (btn7) btn7.disabled = true;
+                    if (btn30) btn30.disabled = true;
+                } else {
+                    if (statusEl) statusEl.style.display = 'none';
+                    if (btn1) btn1.disabled = false;
+                    if (btn7) btn7.disabled = false;
+                    if (btn30) btn30.disabled = false;
+                }
+            }
+        }
+
+        function formatRemainingTime(expiryTime) {
+            const now = Date.now();
+            const diff = expiryTime - now;
+            if (diff <= 0) return '0秒';
+            const totalSec = Math.floor(diff / 1000);
+            const days = Math.floor(totalSec / (3600 * 24));
+            const hours = Math.floor((totalSec % (3600 * 24)) / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+
+            let parts = [];
+            if (days > 0) parts.push(days + '日');
+            if (hours > 0 || days > 0) parts.push(hours + '時間');
+            parts.push(mins + '分');
+            if (days === 0 && hours === 0) parts.push(secs + '秒');
+            return parts.join(' ');
         }
 
         function updateAdLoadTiming() {
@@ -281,6 +418,26 @@
 
             const key = 'desc_ad_load_' + select.value;
             descEl.textContent = getTranslation(key);
+        }
+
+        function hideBanner(days, cost) {
+            if (typeof Android !== 'undefined' && Android.hideBannerByCoin) {
+                const success = Android.hideBannerByCoin(days, cost);
+                if (success) {
+                    updateUI();
+                    showModal(getTranslation('msg_banner_hidden_success', days), { hideCancel: true, icon: 'coin' });
+                }
+            }
+        }
+
+        function boostAdLimit(days, cost) {
+            if (typeof Android !== 'undefined' && Android.boostAdLimitByCoin) {
+                const success = Android.boostAdLimitByCoin(days, cost);
+                if (success) {
+                    updateUI();
+                    showModal(getTranslation('msg_ad_limit_boost_success', days), { hideCancel: true, icon: 'coin' });
+                }
+            }
         }
 
         document.addEventListener('DOMContentLoaded', () => {
