@@ -948,7 +948,7 @@ class MainActivity : AppCompatActivity(),
                     webView.evaluateJavascript("updateAllStatus();", null)
                 }
             } else if (webView.url?.contains("index.html") == true) {
-                webView.evaluateJavascript("checkDailyReset();", null)
+                webView.evaluateJavascript("if (typeof checkDailyReset === 'function') checkDailyReset(); refreshData();", null)
             }
             
             val adView: AdView = findViewById(R.id.adView)

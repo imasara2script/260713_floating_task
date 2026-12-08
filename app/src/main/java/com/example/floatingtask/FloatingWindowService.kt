@@ -65,9 +65,10 @@ class FloatingWindowService : Service() {
                 val prefs = getSharedPreferences("prefs", Context.MODE_PRIVATE)
                 val expandOnUnlock = prefs.getBoolean("expandOnUnlock", false)
                 AppLogger.log(this@FloatingWindowService, "User present received. expandOnUnlock=$expandOnUnlock")
+                val webView: WebView? = floatingView?.findViewById(R.id.floatingWebView)
+                webView?.evaluateJavascript("if (typeof checkDailyReset === 'function') checkDailyReset(); refreshData();", null)
                 if (expandOnUnlock && !isExpanded) {
                     updateWindowSize(expanded = true)
-                    val webView: WebView? = floatingView?.findViewById(R.id.floatingWebView)
                     webView?.evaluateJavascript("toggleFloatingExpand(true, true);", null)
                 }
             }

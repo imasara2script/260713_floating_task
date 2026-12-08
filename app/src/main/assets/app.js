@@ -458,9 +458,9 @@ function saveTasks() {
 window.saveTasks = saveTasks;
 
 function refreshData() {
-    if (typeof checkDailyReset === 'function') checkDailyReset();
     tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
     history = JSON.parse(localStorage.getItem('taskHistory') || '[]');
+    if (typeof checkDailyReset === 'function') checkDailyReset();
     displayTaskCount = parseInt(localStorage.getItem('displayTaskCount') || '3');
     scrollTaskCount = parseInt(localStorage.getItem('scrollTaskCount') || '1');
     taskTypeFilter = localStorage.getItem('taskTypeFilter') || 'all';
@@ -758,58 +758,17 @@ function checkDailyReset() {
     isCheckingDailyReset = true;
     try {
         initHistorySettingsDefaults();
+        tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
         const lastReset = localStorage.getItem('lastResetDate');
         const today = new Date().toDateString();
 
         if (lastReset !== today) {
-            const keepDuration = (localStorage.getItem('keepDurationTaskOnReset') !== 'false');
-            const todayObj = new Date();
-            const todayDay = todayObj.getDay(); // 0 (Sun) to 6 (Sat)
             tasks = tasks.map(t => {
-                let shouldReset = false;
-                // 経過時間タイプ（タイマー設定あり、かつ時刻指定ではないもの）の判定を強化
-                const isDurationType = (t.type === 'duration' || t.type === 'period' || t.periodParts || (t.durationMs > 0 && !t.targetTime));
+                const isDailyTask = (!t.type || t.type === 'none');
 
-                if (t.type === 'biweekly' && t.referenceDate) {
-                    // 隔週リセットロジック
-                    const ref = new Date(t.referenceDate);
-                    ref.setHours(0, 0, 0, 0);
-                    const cur = new Date(todayObj);
-                    cur.setHours(0, 0, 0, 0);
-
-                    const diffTime = cur.getTime() - ref.getTime();
-                    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-                    // 差分が正かつ14の倍数（2週間ごと）の場合にリセット
-                    if (diffDays >= 0 && diffDays % 14 === 0) {
-                        shouldReset = true;
-                    }
-                } else {
-                    // 既存の曜日指定ロジック
-                    shouldReset = !t.selectedDays || t.selectedDays.length === 0 || t.selectedDays.includes(todayDay);
-                }
-
-                // 経過時間タイプのリセット除外設定が有効な場合、リセットをスキップ
-                if (shouldReset && isDurationType && keepDuration) {
-                    shouldReset = false;
-                }
-
-                if (!shouldReset) return t;
+                if (!isDailyTask) return t;
 
                 const updatedTask = { ...t, completed: false };
-                // 時刻指定タスクの場合は、新しい日の指定時刻に向けて再計算
-                if (t.targetTime) {
-                    const [hours, minutes] = t.targetTime.split(':').map(Number);
-                    const now = new Date();
-                    const target = new Date();
-                    target.setHours(hours, minutes, 0, 0);
-
-                    if (target <= now) {
-                        target.setDate(target.getDate() + 1);
-                    }
-                    updatedTask.startTime = now.getTime();
-                    updatedTask.durationMs = target.getTime() - now.getTime();
-                }
 
                 if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
                     Android.updateTaskCompletionState(t.id, false);
@@ -893,6 +852,41 @@ function checkDailyReset() {
     }
 }
 window.checkDailyReset = checkDailyReset;
+
+function forceResetDailyTasks() {
+    try {
+        tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        const todayObj = new Date();
+
+        let resetCount = 0;
+        tasks = tasks.map(t => {
+            const isDailyTask = (!t.type || t.type === 'none');
+
+            if (!isDailyTask) return t;
+
+            if (t.completed) {
+                resetCount++;
+            }
+
+            const updatedTask = { ...t, completed: false };
+
+            if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
+                Android.updateTaskCompletionState(t.id, false);
+            }
+
+            return updatedTask;
+        });
+
+        window.tasks = tasks;
+        localStorage.setItem('lastResetDate', todayObj.toDateString());
+        saveTasks();
+        return resetCount;
+    } catch (e) {
+        console.error("Failed to force reset daily tasks:", e);
+        return 0;
+    }
+}
+window.forceResetDailyTasks = forceResetDailyTasks;
 
 function checkAndSyncPendingHistory() {
     if (typeof Android !== 'undefined' && Android.getPendingHistoryItems) {

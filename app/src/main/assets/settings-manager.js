@@ -82,6 +82,29 @@ function openDeveloperSettings() {
     location.href = 'developer-settings.html';
 }
 
+function openTroubleshootingScreen() {
+    location.href = 'troubleshooting.html';
+}
+
+function executeManualDailyReset() {
+    if (typeof showModal === 'function') {
+        showModal(getTranslation('msg_daily_reset_confirm'), {
+            onConfirm: function() {
+                var resetCount = 0;
+                if (typeof forceResetDailyTasks === 'function') {
+                    resetCount = forceResetDailyTasks();
+                }
+                showModal(getTranslation('msg_daily_reset_executed'), { hideCancel: true });
+            }
+        });
+    } else {
+        if (typeof forceResetDailyTasks === 'function') {
+            forceResetDailyTasks();
+        }
+        alert(getTranslation('msg_daily_reset_executed'));
+    }
+}
+
 function unlockPremium() {
     if (typeof showModal === 'function') {
         showModal(getTranslation('msg_input_code'), {
