@@ -83,6 +83,38 @@ class AlarmReceiver : BroadcastReceiver() {
                 AlarmScheduler.schedulePendingTaskNotifications(context, pendingTaskNotificationsJson)
             }
 
+            // タスクのリマインダーアラームを復元
+            try {
+                val tasksJson = prefs.getString("tasks", "[]") ?: "[]"
+                val jsonArray = org.json.JSONArray(tasksJson)
+                val compPrefs = context.getSharedPreferences("task_completion_prefs", Context.MODE_PRIVATE)
+                for (i in 0 until jsonArray.length()) {
+                    val taskObj = jsonArray.getJSONObject(i)
+                    val taskId = taskObj.optLong("id", -1L)
+                    val taskText = taskObj.optString("text", "")
+                    val completed = taskObj.optBoolean("completed", false)
+                    val isCompleted = compPrefs.getBoolean(taskId.toString(), completed)
+                    if (taskId != -1L && !isCompleted) {
+                        val reminders = taskObj.optJSONArray("reminders")
+                        if (reminders != null) {
+                            for (j in 0 until reminders.length()) {
+                                val rem = reminders.getJSONObject(j)
+                                val time = rem.getString("time")
+                                val message = rem.optString("message", "")
+                                val melody = rem.optString("melody", "default")
+                                val melodyMode = rem.optString("melodyMode", "count")
+                                val melodyCount = rem.optInt("melodyCount", 1)
+                                val melodyDurationSec = rem.optInt("melodyDurationSec", 300)
+                                AlarmScheduler.scheduleReminderAlarm(context, taskId, taskText, time, message, melody, melodyMode, melodyCount, melodyDurationSec)
+                            }
+                        }
+                    }
+                }
+                AppLogger.log(context, "AlarmReceiver: Restored reminder alarms on boot")
+            } catch (e: Exception) {
+                AppLogger.log(context, "AlarmReceiver: Error restoring reminder alarms on boot: ${e.message}")
+            }
+
             // タイマーの復元は WebView 起動時の checkDailyReset() で行われるため、
             // ここで FloatingWindowService を起動して WebView をロードさせる
             if (Settings.canDrawOverlays(context)) {

@@ -795,6 +795,11 @@ function checkDailyReset() {
                     }
                 }
             }
+            if (t.reminders && t.reminders.length > 0 && !t.completed) {
+                if (typeof Android !== 'undefined' && Android.setReminderAlarms) {
+                    Android.setReminderAlarms(t.id, t.text, JSON.stringify(t.reminders));
+                }
+            }
         });
 
         if (typeof Android !== 'undefined' && Android.checkMissedAlarms) {
