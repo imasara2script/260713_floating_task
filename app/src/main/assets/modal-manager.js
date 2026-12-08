@@ -117,6 +117,7 @@ function showModal(title, options) {
 
         textareaEl.parentNode.insertBefore(choiceContainer, textareaEl.nextSibling);
     } else {
+        confirmBtn.style.display = 'inline-block';
         if (neutralBtn) {
             if (options.neutralText) {
                 neutralBtn.style.display = 'inline-block';

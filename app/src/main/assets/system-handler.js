@@ -634,12 +634,19 @@ function onAdFailed(type, errorCode, errorMessage) {
             const msg = getTranslation('msg_ad_retrying', remaining, adRetryCount);
             showModal(msg, {
                 useHTML: true,
+                hideCancel: true,
                 confirmText: getTranslation('btn_stop_retry'),
                 onConfirm: () => {
                     if (adRetryTimeoutId) clearTimeout(adRetryTimeoutId);
                     adRetryTimeoutId = null;
                     adRetryCount = 0;
-                    showNormalAdError(type, errorCode, errorMessage);
+                    pendingAction = null;
+                    pendingUnlockTaskId = null;
+                    pendingRestoreData = null;
+                    pendingRestoreOptions = null;
+                    pendingSaveData = null;
+                    pendingSaveType = null;
+                    if (typeof closeModal === 'function') closeModal();
                 }
             });
         };
