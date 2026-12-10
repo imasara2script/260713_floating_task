@@ -1101,12 +1101,23 @@ class FloatingWindowService : Service() {
         }
 
         @JavascriptInterface
+        fun getCoinCost(featureKey: String): Int {
+            return CoinConfig.getCost(this@FloatingWindowService, featureKey)
+        }
+
+        @JavascriptInterface
+        fun getCoinConfigs(): String {
+            return CoinConfig.getAllConfigsJson(this@FloatingWindowService)
+        }
+
+        @JavascriptInterface
         fun unlockLimitByCoin(): Boolean {
             if (isSystemDateRolledBack()) return false
+            val cost = CoinConfig.getTaskLimitUnlockCost(this@FloatingWindowService)
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
             val coins = prefs.getInt("coins", 0)
-            if (coins > 0) {
-                prefs.edit().putInt("coins", coins - 1).remove("isLimitUnlockedByReward").apply()
+            if (coins >= cost) {
+                prefs.edit().putInt("coins", coins - cost).remove("isLimitUnlockedByReward").apply()
                 TaskLimitManager.isLimitUnlockedByReward = true
                 return true
             }

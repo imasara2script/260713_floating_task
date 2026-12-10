@@ -398,8 +398,9 @@
             if (!header || !card) return;
 
             var titleText = getTranslation('section_collapsed');
+            var cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('floating_collapsed_unlock') : 50;
             if (!unlocked) {
-                header.textContent = '▶ ' + titleText + ' (🔒 50コイン)';
+                header.textContent = '▶ ' + titleText + ' (🔒 ' + cost + 'コイン)';
                 card.style.display = 'none';
             } else {
                 if (collapsed) {
@@ -416,13 +417,14 @@
             var groupId = 'collapsed';
             var unlocked = isGroupUnlocked(groupId);
             if (!unlocked) {
+                var cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('floating_collapsed_unlock') : 50;
                 var coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
-                var msg = getTranslation('msg_confirm_unlock_collapsed') + "\n\n(" + getTranslation('label_current_coins', coins) + ")";
+                var msg = getTranslation('msg_confirm_unlock_collapsed', cost) + "\n\n(" + getTranslation('label_current_coins', coins) + ")";
                 showModal(msg, {
-                    confirmText: getTranslation('btn_use_coin_cost', 50),
+                    confirmText: getTranslation('btn_use_coin_cost', cost),
                     onConfirm: function() {
                         if (typeof Android !== 'undefined' && Android.consumeCoinAmount) {
-                            var success = Android.consumeCoinAmount(50);
+                            var success = Android.consumeCoinAmount(cost);
                             if (success) {
                                 localStorage.setItem('isGroupUnlocked_' + groupId, 'true');
                                 localStorage.setItem('isGroupCollapsed_' + groupId, 'false');

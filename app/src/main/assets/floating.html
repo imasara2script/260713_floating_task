@@ -333,8 +333,9 @@
                 let isTaskLimitUnlocked = (typeof Android !== 'undefined' && Android.isTaskLimitUnlocked) ? Android.isTaskLimitUnlocked() : true;
                 if (!isTaskLimitUnlocked && tasks.length >= 3) {
                     let coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
+                    let cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('task_limit_unlock') : 1;
                     let msg = getTranslation('msg_ad_confirm');
-                    if (coins > 0) {
+                    if (coins >= cost) {
                         window.nativeThreeChoice(
                             getTranslation('header_title') || 'デイリータスク管理',
                             msg + "\n\n(保有コイン: " + coins + ")",

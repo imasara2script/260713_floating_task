@@ -723,6 +723,12 @@ class MainActivity : AppCompatActivity(),
         fun isRewardedAdReady(): Boolean = adCoinHandler.isRewardedAdReady()
 
         @JavascriptInterface
+        fun getCoinCost(featureKey: String): Int = adCoinHandler.getCoinCost(featureKey)
+
+        @JavascriptInterface
+        fun getCoinConfigs(): String = adCoinHandler.getCoinConfigs()
+
+        @JavascriptInterface
         fun isRewardedAdLoading(): Boolean = adCoinHandler.isRewardedAdLoading()
 
         @JavascriptInterface
@@ -735,10 +741,10 @@ class MainActivity : AppCompatActivity(),
         fun isPremium(): Boolean = adCoinHandler.isAdFree
 
         @JavascriptInterface
-        fun hideBannerByCoin(days: Int, cost: Int): Boolean = adCoinHandler.hideBannerByCoin(days, cost)
+        fun hideBannerByCoin(days: Int, cost: Int = 0): Boolean = adCoinHandler.hideBannerByCoin(days, cost)
 
         @JavascriptInterface
-        fun boostAdLimitByCoin(days: Int, cost: Int): Boolean = adCoinHandler.boostAdLimitByCoin(days, cost)
+        fun boostAdLimitByCoin(days: Int, cost: Int = 0): Boolean = adCoinHandler.boostAdLimitByCoin(days, cost)
 
         @JavascriptInterface
         fun getMaxDailyAdCount(): Int = adCoinHandler.getMaxDailyAdCount()

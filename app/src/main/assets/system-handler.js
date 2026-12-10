@@ -53,6 +53,7 @@ function getBackupData() {
 function performBackup(type, jsonData) {
     const isPremiumValue = (typeof Android !== 'undefined' && Android.isPremium && Android.isPremium());
     const coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
+    const cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('export_backup') : 1;
     const msg = getTranslation('msg_backup_confirm');
 
     const execute = () => {
@@ -66,12 +67,12 @@ function performBackup(type, jsonData) {
         return;
     }
 
-    if (coins > 0) {
+    if (coins >= cost) {
         showModal(msg, {
-            confirmText: getTranslation('btn_use_coin'),
+            confirmText: cost === 1 ? getTranslation('btn_use_coin') : getTranslation('btn_use_coin_cost', cost),
             neutralText: getTranslation('btn_watch_ad'),
             onConfirm: () => {
-                if (typeof Android !== 'undefined' && Android.consumeCoin()) {
+                if (typeof Android !== 'undefined' && Android.consumeCoinAmount(cost)) {
                     updateCoinDisplay();
                     execute();
                 }
@@ -150,6 +151,7 @@ function requestPaymentAndRestore(data, options) {
 
     const isPremiumValue = (typeof Android !== 'undefined' && Android.isPremium && Android.isPremium());
     const coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
+    const cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('import_restore') : 1;
     const msg = getTranslation(isImportMode ? 'msg_import_confirm' : 'msg_restore_confirm');
 
     if (isPremiumValue) {
@@ -157,12 +159,12 @@ function requestPaymentAndRestore(data, options) {
         return;
     }
 
-    if (coins > 0) {
+    if (coins >= cost) {
         showModal(msg, {
-            confirmText: getTranslation('btn_use_coin'),
+            confirmText: cost === 1 ? getTranslation('btn_use_coin') : getTranslation('btn_use_coin_cost', cost),
             neutralText: getTranslation('btn_watch_ad'),
             onConfirm: () => {
-                if (typeof Android !== 'undefined' && Android.consumeCoin()) {
+                if (typeof Android !== 'undefined' && Android.consumeCoinAmount(cost)) {
                     updateCoinDisplay();
                     performRestore(pendingRestoreData, pendingRestoreOptions);
                 }

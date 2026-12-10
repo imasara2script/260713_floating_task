@@ -284,8 +284,9 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         return expiry > System.currentTimeMillis()
     }
 
-    fun hideBannerByCoin(days: Int, cost: Int): Boolean {
-        if (!consumeCoinAmount(cost)) return false
+    fun hideBannerByCoin(days: Int, cost: Int = 0): Boolean {
+        val actualCost = if (cost > 0) cost else CoinConfig.getBannerHideCost(context, days)
+        if (!consumeCoinAmount(actualCost)) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val currentExpiry = prefs.getLong("bannerHideExpiry", 0L)
@@ -301,8 +302,9 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         return true
     }
 
-    fun boostAdLimitByCoin(days: Int, cost: Int): Boolean {
-        if (!consumeCoinAmount(cost)) return false
+    fun boostAdLimitByCoin(days: Int, cost: Int = 0): Boolean {
+        val actualCost = if (cost > 0) cost else CoinConfig.getAdLimitBoostCost(context, days)
+        if (!consumeCoinAmount(actualCost)) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val currentExpiry = prefs.getLong("adLimitBoostExpiry", 0L)
@@ -356,7 +358,8 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
     fun isBannerHiddenEffective(): Boolean = isAdFree || isBannerHidden()
 
     fun unlockLimitByCoin(): Boolean {
-        if (consumeCoin()) {
+        val cost = CoinConfig.getTaskLimitUnlockCost(context)
+        if (consumeCoinAmount(cost)) {
             TaskLimitManager.isLimitUnlockedByReward = true
             val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
             if (prefs.contains("isLimitUnlockedByReward")) {
@@ -366,6 +369,10 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         }
         return false
     }
+
+    fun getCoinCost(featureKey: String): Int = CoinConfig.getCost(context, featureKey)
+
+    fun getCoinConfigs(): String = CoinConfig.getAllConfigsJson(context)
 
     fun setAdFree(enabled: Boolean) {
         isAdFree = enabled

@@ -204,6 +204,13 @@
             <button class="btn-reward" onclick="earnCoinReward()" data-i18n="btn_get_coin_reward">リワード広告を視聴して１コインをゲット</button>
         </div>
 
+        <div class="section-title" data-i18n="label_unlocked_items">🔓 アンロック済み</div>
+        <div class="reward-card" style="text-align: left;">
+            <div id="unlocked-items-list" style="font-size: 14px; color: #666;">
+                <!-- Populated by updateUI() -->
+            </div>
+        </div>
+
         <div class="section-title" data-i18n="label_use_coins">コインを使用</div>
         <div class="reward-card" style="text-align: left;">
             <div style="font-weight: bold; font-size: 14px; color: #333; margin-bottom: 8px;" data-i18n="header_hide_banner">バナー広告を非表示にする</div>
@@ -339,6 +346,61 @@
                 }
             }
 
+            // Dynamic coin cost configurations
+            let configs = null;
+            if (typeof Android !== 'undefined' && Android.getCoinConfigs) {
+                try {
+                    configs = JSON.parse(Android.getCoinConfigs());
+                } catch (e) {}
+            }
+
+            const getCostVal = (key, fallback) => {
+                if (configs && typeof configs[key] === 'number') return configs[key];
+                if (typeof Android !== 'undefined' && Android.getCoinCost) return Android.getCoinCost(key);
+                return fallback;
+            };
+
+            const costBH1 = getCostVal('banner_hide_1d', 1);
+            const costBH7 = getCostVal('banner_hide_7d', 5);
+            const costBH30 = getCostVal('banner_hide_30d', 15);
+
+            const costALB1 = getCostVal('ad_limit_boost_1d', 2);
+            const costALB7 = getCostVal('ad_limit_boost_7d', 10);
+            const costALB30 = getCostVal('ad_limit_boost_30d', 30);
+            const costFCUnlock = getCostVal('floating_collapsed_unlock', 50);
+
+            const bBH1 = document.getElementById('banner-btn-1');
+            const bBH7 = document.getElementById('banner-btn-7');
+            const bBH30 = document.getElementById('banner-btn-30');
+            if (bBH1) {
+                bBH1.textContent = getTranslation('btn_coin_cost', costBH1);
+                bBH1.onclick = () => hideBanner(1, costBH1);
+            }
+            if (bBH7) {
+                bBH7.textContent = getTranslation('btn_coin_cost', costBH7);
+                bBH7.onclick = () => hideBanner(7, costBH7);
+            }
+            if (bBH30) {
+                bBH30.textContent = getTranslation('btn_coin_cost', costBH30);
+                bBH30.onclick = () => hideBanner(30, costBH30);
+            }
+
+            const bALB1 = document.getElementById('boost-btn-1');
+            const bALB7 = document.getElementById('boost-btn-7');
+            const bALB30 = document.getElementById('boost-btn-30');
+            if (bALB1) {
+                bALB1.textContent = getTranslation('btn_coin_cost', costALB1);
+                bALB1.onclick = () => boostAdLimit(1, costALB1);
+            }
+            if (bALB7) {
+                bALB7.textContent = getTranslation('btn_coin_cost', costALB7);
+                bALB7.onclick = () => boostAdLimit(7, costALB7);
+            }
+            if (bALB30) {
+                bALB30.textContent = getTranslation('btn_coin_cost', costALB30);
+                bALB30.onclick = () => boostAdLimit(30, costALB30);
+            }
+
             // Check banner hide active
             if (typeof Android !== 'undefined' && Android.getBannerHideExpiry) {
                 const bannerExpiry = Android.getBannerHideExpiry();
@@ -389,6 +451,23 @@
                     if (btn7) btn7.disabled = false;
                     if (btn30) btn30.disabled = false;
                 }
+            }
+
+            // Render unlocked items
+            const unlockedListEl = document.getElementById('unlocked-items-list');
+            if (unlockedListEl) {
+                let html = '';
+                const isCollapsedUnlocked = (localStorage.getItem('isGroupUnlocked_collapsed') === 'true');
+                if (isCollapsedUnlocked) {
+                    html += `<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                        <span style="font-size: 13px; font-weight: bold; color: #333;">${getTranslation('unlocked_item_collapsed')}</span>
+                        <span style="font-size: 13px; color: #e65100; background: #fff3e0; padding: 4px 8px; border-radius: 4px; font-weight: bold;">🪙 ${costFCUnlock}コイン</span>
+                    </div>`;
+                }
+                if (!html) {
+                    html = `<div style="text-align: center; color: #888; font-size: 13px; padding: 8px 0;" data-i18n="msg_no_unlocked_items">${getTranslation('msg_no_unlocked_items')}</div>`;
+                }
+                unlockedListEl.innerHTML = html;
             }
 
             updateAdLoadStatus();
@@ -471,6 +550,23 @@
                 Android.setAdLoadTiming(timing);
             }
             updateAdLoadTimingDesc();
+            // Render unlocked items
+            const unlockedListEl = document.getElementById('unlocked-items-list');
+            if (unlockedListEl) {
+                let html = '';
+                const isCollapsedUnlocked = (localStorage.getItem('isGroupUnlocked_collapsed') === 'true');
+                if (isCollapsedUnlocked) {
+                    html += `<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                        <span style="font-size: 13px; font-weight: bold; color: #333;">${getTranslation('unlocked_item_collapsed')}</span>
+                        <span style="font-size: 13px; color: #e65100; background: #fff3e0; padding: 4px 8px; border-radius: 4px; font-weight: bold;">🪙 50コイン</span>
+                    </div>`;
+                }
+                if (!html) {
+                    html = `<div style="text-align: center; color: #888; font-size: 13px; padding: 8px 0;" data-i18n="msg_no_unlocked_items">${getTranslation('msg_no_unlocked_items')}</div>`;
+                }
+                unlockedListEl.innerHTML = html;
+            }
+
             updateAdLoadStatus();
         }
 
@@ -484,13 +580,14 @@
         }
 
         function hideBanner(days, cost) {
-            const msg = getTranslation('msg_confirm_hide_banner', days, cost);
+            const actualCost = cost || ((typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('banner_hide_' + days + 'd') : 1);
+            const msg = getTranslation('msg_confirm_hide_banner', days, actualCost);
             showModal(msg, {
                 icon: 'coin',
-                confirmText: getTranslation('btn_use_coin_cost', cost),
+                confirmText: getTranslation('btn_use_coin_cost', actualCost),
                 onConfirm: () => {
                     if (typeof Android !== 'undefined' && Android.hideBannerByCoin) {
-                        const success = Android.hideBannerByCoin(days, cost);
+                        const success = Android.hideBannerByCoin(days, actualCost);
                         if (success) {
                             updateUI();
                             showModal(getTranslation('msg_banner_hidden_success', days), { hideCancel: true, icon: 'coin' });
@@ -501,13 +598,14 @@
         }
 
         function boostAdLimit(days, cost) {
-            const msg = getTranslation('msg_confirm_boost_limit', days, cost);
+            const actualCost = cost || ((typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('ad_limit_boost_' + days + 'd') : 2);
+            const msg = getTranslation('msg_confirm_boost_limit', days, actualCost);
             showModal(msg, {
                 icon: 'coin',
-                confirmText: getTranslation('btn_use_coin_cost', cost),
+                confirmText: getTranslation('btn_use_coin_cost', actualCost),
                 onConfirm: () => {
                     if (typeof Android !== 'undefined' && Android.boostAdLimitByCoin) {
-                        const success = Android.boostAdLimitByCoin(days, cost);
+                        const success = Android.boostAdLimitByCoin(days, actualCost);
                         if (success) {
                             updateUI();
                             showModal(getTranslation('msg_ad_limit_boost_success', days), { hideCancel: true, icon: 'coin' });

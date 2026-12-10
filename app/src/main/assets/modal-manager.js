@@ -69,6 +69,30 @@ function showModal(title, options) {
 
     var existingCards = document.getElementById('customChoiceCardsContainer');
     if (existingCards) existingCards.remove();
+    var existingEarnLink = document.getElementById('customEarnCoinContainer');
+    if (existingEarnLink) existingEarnLink.remove();
+
+    var isInsufficientCoins = (title === getTranslation('msg_insufficient_coins') || title === 'Insufficient coins' || (typeof title === 'string' && title.includes('コインが不足しています')));
+    if (isInsufficientCoins) {
+        options.neutralText = getTranslation('btn_earn_coin');
+        options.onNeutral = function() {
+            location.href = 'rewards.html';
+        };
+    }
+
+    var isCoinUsageModal = !isInsufficientCoins && (
+        options.showEarnCoinLink ||
+        (options.confirmText && (options.confirmText.includes('コイン') || options.confirmText.includes('coin') || options.confirmText.includes('(-'))) ||
+        (typeof title === 'string' && (title.includes('コイン') || title.includes('coin') || title.includes('消費') || title.includes('アンロック')))
+    );
+
+    if (isCoinUsageModal) {
+        var earnLinkContainer = document.createElement('div');
+        earnLinkContainer.id = 'customEarnCoinContainer';
+        earnLinkContainer.style.cssText = 'text-align: center; margin: 20px 0; font-size: 13px;';
+        earnLinkContainer.innerHTML = `<a href="rewards.html" onclick="event.preventDefault(); closeModal(); location.href='rewards.html';" style="color: #007bff; text-decoration: underline; cursor: pointer; font-weight: bold; padding: 4px 8px;">${getTranslation('link_earn_coin')}</a>`;
+        titleEl.parentNode.insertBefore(earnLinkContainer, titleEl.nextSibling);
+    }
 
     var isChoiceCardMode = options.neutralText && options.confirmText && !options.showInput && !options.showTextarea;
     if (isChoiceCardMode) {
@@ -175,6 +199,8 @@ function closeModal() {
     if (modal) modal.style.display = 'none';
     var existingCards = document.getElementById('customChoiceCardsContainer');
     if (existingCards) existingCards.remove();
+    var existingEarnLink = document.getElementById('customEarnCoinContainer');
+    if (existingEarnLink) existingEarnLink.remove();
 }
 
 function switchToViewMode() {
@@ -208,11 +234,12 @@ function openTaskModal(taskId) {
     if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
     if (!isTaskLimitUnlocked && !taskId && tasks.length >= 3) {
         const coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
+        const cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('task_limit_unlock') : 1;
         const msg = getTranslation('msg_ad_confirm');
 
-        if (coins > 0) {
+        if (coins >= cost) {
             showModal(msg, {
-                confirmText: getTranslation('btn_use_coin'),
+                confirmText: cost === 1 ? getTranslation('btn_use_coin') : getTranslation('btn_use_coin_cost', cost),
                 neutralText: getTranslation('btn_watch_ad'),
                 onConfirm: () => {
                     if (typeof Android !== 'undefined' && Android.unlockLimitByCoin()) {
