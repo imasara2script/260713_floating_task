@@ -132,8 +132,8 @@
         </div>
 
         <!-- 縮小表示モードセクション -->
-        <div class="section-title" data-i18n="section_collapsed">縮小表示モード</div>
-        <div class="settings-card">
+        <div class="section-title" id="collapsedSectionHeader" onclick="toggleCollapsedSettingsGroup()" style="cursor: pointer; user-select: none;" data-i18n="section_collapsed">縮小表示モード</div>
+        <div class="settings-card" id="collapsedSettingsCard" style="display: none;">
             <div class="setting-item">
                 <label data-i18n="label_scale">表示倍率:</label>
                 <div class="row">
@@ -378,7 +378,67 @@
         document.addEventListener('DOMContentLoaded', () => {
             applyLanguage();
             if (typeof loadFloatingSettings === 'function') loadFloatingSettings();
+            updateCollapsedSettingsGroupUI();
         });
+
+        function isGroupUnlocked(groupId) {
+            return localStorage.getItem('isGroupUnlocked_' + groupId) === 'true';
+        }
+
+        function isGroupCollapsed(groupId) {
+            return localStorage.getItem('isGroupCollapsed_' + groupId) !== 'false';
+        }
+
+        function updateCollapsedSettingsGroupUI() {
+            var groupId = 'collapsed';
+            var unlocked = isGroupUnlocked(groupId);
+            var collapsed = isGroupCollapsed(groupId);
+            var header = document.getElementById('collapsedSectionHeader');
+            var card = document.getElementById('collapsedSettingsCard');
+            if (!header || !card) return;
+
+            var titleText = getTranslation('section_collapsed');
+            if (!unlocked) {
+                header.textContent = '▶ ' + titleText + ' (🔒 50コイン)';
+                card.style.display = 'none';
+            } else {
+                if (collapsed) {
+                    header.textContent = '▶ ' + titleText;
+                    card.style.display = 'none';
+                } else {
+                    header.textContent = '▼ ' + titleText;
+                    card.style.display = 'block';
+                }
+            }
+        }
+
+        function toggleCollapsedSettingsGroup() {
+            var groupId = 'collapsed';
+            var unlocked = isGroupUnlocked(groupId);
+            if (!unlocked) {
+                var coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
+                var msg = getTranslation('msg_confirm_unlock_collapsed') + "\n\n(" + getTranslation('label_current_coins', coins) + ")";
+                showModal(msg, {
+                    confirmText: getTranslation('btn_use_coin_cost', 50),
+                    onConfirm: function() {
+                        if (typeof Android !== 'undefined' && Android.consumeCoinAmount) {
+                            var success = Android.consumeCoinAmount(50);
+                            if (success) {
+                                localStorage.setItem('isGroupUnlocked_' + groupId, 'true');
+                                localStorage.setItem('isGroupCollapsed_' + groupId, 'false');
+                                updateCollapsedSettingsGroupUI();
+                                if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
+                                showModal(getTranslation('msg_collapsed_unlocked'), { hideCancel: true, icon: 'coin' });
+                            }
+                        }
+                    }
+                });
+            } else {
+                var current = isGroupCollapsed(groupId);
+                localStorage.setItem('isGroupCollapsed_' + groupId, current ? 'false' : 'true');
+                updateCollapsedSettingsGroupUI();
+            }
+        }
     </script>
 </body>
 </html>

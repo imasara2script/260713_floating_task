@@ -711,6 +711,9 @@ class MainActivity : AppCompatActivity(),
         fun consumeCoin(): Boolean = adCoinHandler.consumeCoin()
 
         @JavascriptInterface
+        fun consumeCoinAmount(amount: Int): Boolean = adCoinHandler.consumeCoinAmount(amount)
+
+        @JavascriptInterface
         fun unlockLimitByCoin(): Boolean = adCoinHandler.unlockLimitByCoin()
 
         @JavascriptInterface
