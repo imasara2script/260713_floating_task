@@ -330,8 +330,8 @@
                 }
                 isInternalAction = true;
             } else if (val === 'add-task') {
-                let isAdFree = (typeof Android !== 'undefined' && Android.isAdFree) ? Android.isAdFree() : true;
-                if (!isAdFree && tasks.length >= 3) {
+                let isTaskLimitUnlocked = (typeof Android !== 'undefined' && Android.isTaskLimitUnlocked) ? Android.isTaskLimitUnlocked() : true;
+                if (!isTaskLimitUnlocked && tasks.length >= 3) {
                     let coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
                     let msg = getTranslation('msg_ad_confirm');
                     if (coins > 0) {

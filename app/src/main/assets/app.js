@@ -394,20 +394,20 @@ function applyLanguage() {
 }
 window.applyLanguage = applyLanguage;
 
-let isAdFree = false;
+let isTaskLimitUnlocked = false;
 let isPremium = false;
-window.isAdFree = isAdFree;
+window.isTaskLimitUnlocked = isTaskLimitUnlocked;
 window.isPremium = isPremium;
 
-function checkAdFree() {
+function checkTaskLimitUnlocked() {
     if (typeof Android !== 'undefined') {
-        if (Android.isAdFree) isAdFree = Android.isAdFree();
+        if (Android.isTaskLimitUnlocked) isTaskLimitUnlocked = Android.isTaskLimitUnlocked();
         if (Android.isPremium) isPremium = Android.isPremium();
     }
-    window.isAdFree = isAdFree;
+    window.isTaskLimitUnlocked = isTaskLimitUnlocked;
     window.isPremium = isPremium;
 }
-window.checkAdFree = checkAdFree;
+window.checkTaskLimitUnlocked = checkTaskLimitUnlocked;
 
 let tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
 let history = JSON.parse(localStorage.getItem('taskHistory') || '[]');
@@ -474,7 +474,7 @@ function refreshData() {
         window.renderHistory();
     }
 
-    checkAdFree();
+    checkTaskLimitUnlocked();
 
     if (typeof updateBatteryStatus === 'function') updateBatteryStatus();
     if (typeof updateAlarmStatus === 'function') updateAlarmStatus();

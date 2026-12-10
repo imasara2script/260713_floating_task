@@ -206,32 +206,40 @@
 
         <div class="section-title" data-i18n="label_use_coins">コインを使用</div>
         <div class="reward-card" style="text-align: left;">
+            <div style="font-weight: bold; font-size: 14px; color: #333; margin-bottom: 8px;" data-i18n="header_hide_banner">バナー広告を非表示にする</div>
             <div id="banner-active-status" style="display: none; background: #e8f4fd; color: #0056b3; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; font-weight: bold;"></div>
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
-                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_hide_banner_1d">バナー広告を1日だけ非表示にする</span>
-                <button id="banner-btn-1" class="btn-reward-small" onclick="hideBanner(1, 1)">🪙 1</button>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
-                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_hide_banner_7d">バナー広告を7日だけ非表示にする</span>
-                <button id="banner-btn-7" class="btn-reward-small" onclick="hideBanner(7, 5)">🪙 5</button>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
-                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_hide_banner_30d">バナー広告を30日だけ非表示にする</span>
-                <button id="banner-btn-30" class="btn-reward-small" onclick="hideBanner(30, 15)">🪙 15</button>
+            <div style="padding-left: 8px; margin-bottom: 16px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                    <span style="font-size: 13px; color: #333;" data-i18n="label_1day">1日</span>
+                    <button id="banner-btn-1" class="btn-reward-small" onclick="hideBanner(1, 1)" data-i18n="btn_coin_1">コイン 1</button>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                    <span style="font-size: 13px; color: #333;" data-i18n="label_7days">7日</span>
+                    <button id="banner-btn-7" class="btn-reward-small" onclick="hideBanner(7, 5)" data-i18n="btn_coin_5">コイン 5</button>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px;">
+                    <span style="font-size: 13px; color: #333;" data-i18n="label_30days">30日</span>
+                    <button id="banner-btn-30" class="btn-reward-small" onclick="hideBanner(30, 15)" data-i18n="btn_coin_15">コイン 15</button>
+                </div>
             </div>
 
+            <div style="border-top: 1px dashed #e0e0e0; margin: 16px 0 12px 0;"></div>
+
+            <div style="font-weight: bold; font-size: 14px; color: #333; margin-bottom: 8px;" data-i18n="header_boost_limit">リワード広告でコインをゲットする上限を20回にする</div>
             <div id="boost-active-status" style="display: none; background: #e8f4fd; color: #0056b3; padding: 8px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; font-weight: bold;"></div>
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
-                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_boost_limit_1d">リワード広告でコインをゲットする上限を1日だけ20回にする</span>
-                <button id="boost-btn-1" class="btn-reward-small" onclick="boostAdLimit(1, 2)">🪙 2</button>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 12px;">
-                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_boost_limit_7d">リワード広告でコインをゲットする上限を7日だけ20回にする</span>
-                <button id="boost-btn-7" class="btn-reward-small" onclick="boostAdLimit(7, 10)">🪙 10</button>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-                <span style="font-size: 13px; color: #333; flex-grow: 1;" data-i18n="desc_boost_limit_30d">リワード広告でコインをゲットする上限を30日だけ20回にする</span>
-                <button id="boost-btn-30" class="btn-reward-small" onclick="boostAdLimit(30, 30)">🪙 30</button>
+            <div style="padding-left: 8px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                    <span style="font-size: 13px; color: #333;" data-i18n="label_1day">1日</span>
+                    <button id="boost-btn-1" class="btn-reward-small" onclick="boostAdLimit(1, 2)" data-i18n="btn_coin_2">コイン 2</button>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                    <span style="font-size: 13px; color: #333;" data-i18n="label_7days">7日</span>
+                    <button id="boost-btn-7" class="btn-reward-small" onclick="boostAdLimit(7, 10)" data-i18n="btn_coin_10">コイン 10</button>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px;">
+                    <span style="font-size: 13px; color: #333;" data-i18n="label_30days">30日</span>
+                    <button id="boost-btn-30" class="btn-reward-small" onclick="boostAdLimit(30, 30)" data-i18n="btn_coin_30">コイン 30</button>
+                </div>
             </div>
         </div>
 
@@ -476,23 +484,37 @@
         }
 
         function hideBanner(days, cost) {
-            if (typeof Android !== 'undefined' && Android.hideBannerByCoin) {
-                const success = Android.hideBannerByCoin(days, cost);
-                if (success) {
-                    updateUI();
-                    showModal(getTranslation('msg_banner_hidden_success', days), { hideCancel: true, icon: 'coin' });
+            const msg = getTranslation('msg_confirm_hide_banner', days, cost);
+            showModal(msg, {
+                icon: 'coin',
+                confirmText: getTranslation('btn_use_coin_cost', cost),
+                onConfirm: () => {
+                    if (typeof Android !== 'undefined' && Android.hideBannerByCoin) {
+                        const success = Android.hideBannerByCoin(days, cost);
+                        if (success) {
+                            updateUI();
+                            showModal(getTranslation('msg_banner_hidden_success', days), { hideCancel: true, icon: 'coin' });
+                        }
+                    }
                 }
-            }
+            });
         }
 
         function boostAdLimit(days, cost) {
-            if (typeof Android !== 'undefined' && Android.boostAdLimitByCoin) {
-                const success = Android.boostAdLimitByCoin(days, cost);
-                if (success) {
-                    updateUI();
-                    showModal(getTranslation('msg_ad_limit_boost_success', days), { hideCancel: true, icon: 'coin' });
+            const msg = getTranslation('msg_confirm_boost_limit', days, cost);
+            showModal(msg, {
+                icon: 'coin',
+                confirmText: getTranslation('btn_use_coin_cost', cost),
+                onConfirm: () => {
+                    if (typeof Android !== 'undefined' && Android.boostAdLimitByCoin) {
+                        const success = Android.boostAdLimitByCoin(days, cost);
+                        if (success) {
+                            updateUI();
+                            showModal(getTranslation('msg_ad_limit_boost_success', days), { hideCancel: true, icon: 'coin' });
+                        }
+                    }
                 }
-            }
+            });
         }
 
         document.addEventListener('DOMContentLoaded', () => {

@@ -252,7 +252,7 @@ class MainActivity : AppCompatActivity(),
         }
         
         val adView: AdView = findViewById(R.id.adView)
-        if (adCoinHandler.isAdFreeEffective()) {
+        if (adCoinHandler.isBannerHiddenEffective()) {
             adView.visibility = View.GONE
         } else {
             adView.visibility = View.VISIBLE
@@ -726,7 +726,7 @@ class MainActivity : AppCompatActivity(),
         fun getRewardedAdExpiryTime(): Long = adCoinHandler.getRewardedAdExpiryTime()
 
         @JavascriptInterface
-        fun isAdFree(): Boolean = adCoinHandler.isAdFreeEffective()
+        fun isTaskLimitUnlocked(): Boolean = adCoinHandler.isTaskLimitUnlocked()
 
         @JavascriptInterface
         fun isPremium(): Boolean = adCoinHandler.isAdFree
@@ -952,7 +952,7 @@ class MainActivity : AppCompatActivity(),
             }
             
             val adView: AdView = findViewById(R.id.adView)
-            if (adCoinHandler.isAdFreeEffective()) {
+            if (adCoinHandler.isBannerHiddenEffective()) {
                 adView.visibility = View.GONE
             } else {
                 adView.visibility = View.VISIBLE
@@ -967,7 +967,7 @@ class MainActivity : AppCompatActivity(),
     fun updateBannerVisibility() {
         runOnUiThread {
             val adView: AdView = findViewById(R.id.adView)
-            if (adCoinHandler.isAdFreeEffective()) {
+            if (adCoinHandler.isBannerHiddenEffective()) {
                 adView.visibility = View.GONE
             } else {
                 adView.visibility = View.VISIBLE

@@ -205,8 +205,8 @@ function switchToEditMode() {
 
 function openTaskModal(taskId) {
     if (taskId === undefined) taskId = null;
-    if (typeof checkAdFree === 'function') checkAdFree();
-    if (!isAdFree && !taskId && tasks.length >= 3) {
+    if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
+    if (!isTaskLimitUnlocked && !taskId && tasks.length >= 3) {
         const coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
         const msg = getTranslation('msg_ad_confirm');
 
@@ -217,7 +217,7 @@ function openTaskModal(taskId) {
                 onConfirm: () => {
                     if (typeof Android !== 'undefined' && Android.unlockLimitByCoin()) {
                         if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
-                        if (typeof checkAdFree === 'function') checkAdFree();
+                        if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
                         if (typeof render === 'function') render();
                         showModal(getTranslation('msg_reward_earned'), { hideCancel: true });
                         openTaskModal(taskId);

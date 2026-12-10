@@ -1114,7 +1114,7 @@ class FloatingWindowService : Service() {
         }
 
         @JavascriptInterface
-        fun isAdFree(): Boolean {
+        fun isTaskLimitUnlocked(): Boolean {
             val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
             return prefs.getBoolean("isAdFree", false) || TaskLimitManager.isLimitUnlockedByReward
         }

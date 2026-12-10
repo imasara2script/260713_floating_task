@@ -351,7 +351,9 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
         return adLoadedTimestamp + 30 * 60 * 1000L
     }
 
-    fun isAdFreeEffective(): Boolean = isAdFree || TaskLimitManager.isLimitUnlockedByReward || isBannerHidden()
+    fun isTaskLimitUnlocked(): Boolean = isAdFree || TaskLimitManager.isLimitUnlockedByReward
+
+    fun isBannerHiddenEffective(): Boolean = isAdFree || isBannerHidden()
 
     fun unlockLimitByCoin(): Boolean {
         if (consumeCoin()) {

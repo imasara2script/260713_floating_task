@@ -4,7 +4,7 @@
 
 function render() {
     if (typeof draggingElement !== 'undefined' && draggingElement) return;
-    if (typeof checkAdFree === 'function') checkAdFree();
+    if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
 
     const btnToggleEdit = document.getElementById('btn-toggle-edit');
     if (btnToggleEdit) {
@@ -17,7 +17,7 @@ function render() {
 
     const addBtn = document.querySelector('#addTaskTrigger button');
     if (addBtn) {
-        if (!isAdFree && tasks.length >= 3) {
+        if (!isTaskLimitUnlocked && tasks.length >= 3) {
             addBtn.textContent = getTranslation('btn_add_task_limit');
             addBtn.style.borderColor = '#dc3545';
             addBtn.style.color = '#dc3545';

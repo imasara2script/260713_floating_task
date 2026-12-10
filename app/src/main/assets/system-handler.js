@@ -550,7 +550,7 @@ function earnCoinReward() {
 }
 
 function onRewardEarned(type, remaining) {
-    if (typeof checkAdFree === 'function') checkAdFree();
+    if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
     if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
     if (typeof render === 'function') render();
 
