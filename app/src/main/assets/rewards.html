@@ -457,13 +457,26 @@
             const unlockedListEl = document.getElementById('unlocked-items-list');
             if (unlockedListEl) {
                 let html = '';
-                const isCollapsedUnlocked = (localStorage.getItem('isGroupUnlocked_collapsed') === 'true');
-                if (isCollapsedUnlocked) {
+                const isPremiumActive = (typeof Android !== 'undefined' && Android.isPremium && Android.isPremium());
+
+                if (isPremiumActive) {
+                    html += `<div style="background: #e8f5e9; color: #2e7d32; padding: 10px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-bottom: 12px; text-align: center;">
+                        ${getTranslation('msg_premium_active_all_unlocked')}
+                    </div>`;
                     html += `<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
                         <span style="font-size: 13px; font-weight: bold; color: #333;">${getTranslation('unlocked_item_collapsed')}</span>
-                        <span style="font-size: 13px; color: #e65100; background: #fff3e0; padding: 4px 8px; border-radius: 4px; font-weight: bold;">🪙 ${costFCUnlock}コイン</span>
+                        <span style="font-size: 12px; color: #2e7d32; background: #e8f5e9; padding: 4px 8px; border-radius: 4px; font-weight: bold;">${getTranslation('label_premium_benefit')}</span>
                     </div>`;
+                } else {
+                    const isCollapsedUnlocked = (localStorage.getItem('isGroupUnlocked_collapsed') === 'true');
+                    if (isCollapsedUnlocked) {
+                        html += `<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                            <span style="font-size: 13px; font-weight: bold; color: #333;">${getTranslation('unlocked_item_collapsed')}</span>
+                            <span style="font-size: 13px; color: #e65100; background: #fff3e0; padding: 4px 8px; border-radius: 4px; font-weight: bold;">🪙 ${costFCUnlock}コイン</span>
+                        </div>`;
+                    }
                 }
+
                 if (!html) {
                     html = `<div style="text-align: center; color: #888; font-size: 13px; padding: 8px 0;" data-i18n="msg_no_unlocked_items">${getTranslation('msg_no_unlocked_items')}</div>`;
                 }

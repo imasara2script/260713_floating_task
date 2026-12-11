@@ -261,6 +261,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
     }
 
     fun consumeCoinAmount(amount: Int): Boolean {
+        if (isAdFree) return true
         if (isSystemDateRolledBack()) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val coins = prefs.getInt("coins", 0)

@@ -382,6 +382,9 @@
         });
 
         function isGroupUnlocked(groupId) {
+            if (typeof Android !== 'undefined' && Android.isPremium && Android.isPremium()) {
+                return true;
+            }
             return localStorage.getItem('isGroupUnlocked_' + groupId) === 'true';
         }
 
