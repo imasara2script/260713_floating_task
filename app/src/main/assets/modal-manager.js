@@ -296,10 +296,19 @@ function openTaskModal(taskId) {
         var taskNote = document.getElementById('taskNote');
         var referenceDateInput = document.getElementById('referenceDate');
         var showCommentOnCheck = document.getElementById('showCommentOnCheck');
+        var attachMediaOnCheck = document.getElementById('attachMediaOnCheck');
+        var attachMediaDescription = document.getElementById('attachMediaDescription');
+        var attachMediaRequirement = document.getElementById('attachMediaRequirement');
+        var attachMediaMinCount = document.getElementById('attachMediaMinCount');
         if (taskInput) taskInput.value = task.text;
         if (taskNote) taskNote.value = task.note || '';
         if (referenceDateInput) referenceDateInput.value = task.referenceDate || '';
         if (showCommentOnCheck) showCommentOnCheck.checked = !!task.showCommentOnCheck;
+        if (attachMediaOnCheck) attachMediaOnCheck.checked = !!task.attachMediaOnCheck;
+        if (attachMediaDescription) attachMediaDescription.value = task.attachMediaDescription || '';
+        if (attachMediaRequirement) attachMediaRequirement.value = task.attachMediaRequirement || 'optional';
+        if (attachMediaMinCount) attachMediaMinCount.value = task.attachMediaMinCount || 1;
+        toggleAttachMediaSubSettings();
         var checks = document.querySelectorAll('.reset-day-check');
         for(var i=0; i<checks.length; i++) checks[i].checked = false;
         if (task.selectedDays) {
@@ -469,9 +478,18 @@ function openTaskModal(taskId) {
         var melodySelect = document.getElementById('melodySelect');
         var melodyModeSelect = document.getElementById('melodyMode');
         var durationBtn = document.getElementById('durationBtn');
+        var attachMediaOnCheck = document.getElementById('attachMediaOnCheck');
+        var attachMediaDescription = document.getElementById('attachMediaDescription');
+        var attachMediaRequirement = document.getElementById('attachMediaRequirement');
+        var attachMediaMinCount = document.getElementById('attachMediaMinCount');
         if (taskInput) taskInput.value = '';
         if (taskNote) taskNote.value = '';
         if (showCommentOnCheck) showCommentOnCheck.checked = false;
+        if (attachMediaOnCheck) attachMediaOnCheck.checked = false;
+        if (attachMediaDescription) attachMediaDescription.value = '';
+        if (attachMediaRequirement) attachMediaRequirement.value = 'optional';
+        if (attachMediaMinCount) attachMediaMinCount.value = 1;
+        toggleAttachMediaSubSettings();
         if (timerValue) timerValue.value = '';
         if (timerUnit) timerUnit.value = 'none';
         if (melodySelect) melodySelect.value = 'default';
@@ -571,12 +589,14 @@ function updateTaskModalVisibility(task) {
     var showRemindSetting = localStorage.getItem('showRemindOnCreate') === 'true';
     var showDaysSetting = localStorage.getItem('showDaysOnCreate') === 'true';
     var showCommentSetting = localStorage.getItem('showCommentOnCheck') === 'true';
+    var showAttachMediaSetting = localStorage.getItem('showAttachMediaOnCreate') === 'true';
     var showNoteSetting = localStorage.getItem('showNoteOnCreate') === 'true';
     var showHyperlinkSetting = localStorage.getItem('showHyperlinkOnCreate') === 'true';
     var hasTimer = task ? !!task.durationMs : false;
     var hasReminders = task ? (task.reminders && task.reminders.length > 0) : false;
     var hasDays = task ? (task.selectedDays && task.selectedDays.length > 0) : false;
     var hasCommentConfig = task ? !!task.showCommentOnCheck : false;
+    var hasAttachMedia = task ? !!task.attachMediaOnCheck : false;
     var hasNote = task ? !!task.note : false;
     var hasLinks = task ? (task.links && task.links.length > 0) : false;
     var isBiweekly = task ? task.type === 'biweekly' : false;
@@ -586,6 +606,7 @@ function updateTaskModalVisibility(task) {
         { id: 'reminderGroup', natural: showRemindSetting || hasReminders, collapsible: true },
         { id: 'daysGroup', natural: showDaysSetting || hasDays, collapsible: true },
         { id: 'commentConfigGroup', natural: showCommentSetting || hasCommentConfig, collapsible: true },
+        { id: 'attachMediaConfigGroup', natural: showAttachMediaSetting || hasAttachMedia, collapsible: true },
         { id: 'hyperlinkGroup', natural: showHyperlinkSetting || hasLinks, collapsible: true },
         { id: 'noteGroup', natural: showNoteSetting || hasNote, collapsible: true }
     ];
@@ -1059,6 +1080,229 @@ function addHyperlinkItem(url, text) {
     renderHyperlinkList();
 }
 window.addHyperlinkItem = addHyperlinkItem;
+
+function toggleAttachMediaSubSettings() {
+    var chk = document.getElementById('attachMediaOnCheck');
+    var sub = document.getElementById('attachMediaSubSettings');
+    if (chk && sub) {
+        sub.style.display = chk.checked ? 'block' : 'none';
+    }
+}
+window.toggleAttachMediaSubSettings = toggleAttachMediaSubSettings;
+
+var activeMediaTask = null;
+var currentCapturedMediaList = [];
+
+function openMediaAttachmentModal(task) {
+    activeMediaTask = task;
+    currentCapturedMediaList = [];
+    var modal = document.getElementById('attachMediaModal');
+    var descEl = document.getElementById('attachMediaDescriptionText');
+    var badgeEl = document.getElementById('attachMediaRequirementBadge');
+    var commentContainer = document.getElementById('attachMediaCommentContainer');
+    if (!modal) return;
+
+    if (descEl) {
+        descEl.textContent = task.attachMediaDescription || getTranslation('placeholder_attach_media_desc') || 'どんな写真が必要かを説明する文字列';
+    }
+    if (badgeEl) {
+        var isReq = task.attachMediaRequirement === 'required';
+        badgeEl.textContent = isReq ? getTranslation('option_media_required') : getTranslation('option_media_optional');
+        badgeEl.style.backgroundColor = isReq ? '#dc3545' : '#6c757d';
+        badgeEl.style.color = '#fff';
+    }
+    if (commentContainer) {
+        commentContainer.style.display = task.showCommentOnCheck ? 'block' : 'none';
+        var commentInput = document.getElementById('attachMediaCommentInput');
+        if (commentInput) commentInput.value = task.note || '';
+    }
+    updateMediaProgressUI();
+    renderCapturedThumbnails();
+    modal.style.display = 'flex';
+}
+window.openMediaAttachmentModal = openMediaAttachmentModal;
+
+function closeMediaAttachmentModal() {
+    var modal = document.getElementById('attachMediaModal');
+    if (modal) modal.style.display = 'none';
+    activeMediaTask = null;
+    currentCapturedMediaList = [];
+}
+window.closeMediaAttachmentModal = closeMediaAttachmentModal;
+
+function captureMedia(type) {
+    if (typeof Android !== 'undefined') {
+        if (type === 'photo' && Android.takePhoto) {
+            Android.takePhoto();
+        } else if (type === 'video' && Android.recordVideo) {
+            Android.recordVideo();
+        }
+    } else {
+        var mockUrl = type === 'photo' ? 'https://picsum.photos/300/200' : 'https://www.w3schools.com/html/mov_bbb.mp4';
+        onMediaCaptured(mockUrl, type === 'photo' ? 'image' : 'video');
+    }
+}
+window.captureMedia = captureMedia;
+
+window.onMediaCaptured = function(url, type) {
+    currentCapturedMediaList.push({ url: url, type: type });
+    updateMediaProgressUI();
+    renderCapturedThumbnails();
+};
+
+function updateMediaProgressUI() {
+    var progressEl = document.getElementById('attachMediaProgressStatus');
+    if (!progressEl || !activeMediaTask) return;
+    var minCount = parseInt(activeMediaTask.attachMediaMinCount) || 1;
+    var count = currentCapturedMediaList.length;
+    progressEl.textContent = `撮影枚数: ${count} / 最低 ${minCount} 枚`;
+    progressEl.style.color = count >= minCount ? '#28a745' : '#007bff';
+}
+
+function renderCapturedThumbnails() {
+    var grid = document.getElementById('attachMediaThumbnailsGrid');
+    if (!grid) return;
+    grid.innerHTML = currentCapturedMediaList.map((m, idx) => `
+        <div style="position: relative; width: 100%; height: 80px; background: #000; border-radius: 6px; overflow: hidden;">
+            ${m.type === 'video' ? `<video src="${m.url}" style="width:100%; height:100%; object-fit:cover;"></video><div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:white; font-size:16px;">▶</div>` : `<img src="${m.url}" style="width:100%; height:100%; object-fit:cover;">`}
+            <button onclick="removeCapturedMedia(${idx})" style="position: absolute; top: 2px; right: 2px; background: rgba(0,0,0,0.6); color: white; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center;">✕</button>
+        </div>
+    `).join('');
+}
+
+function removeCapturedMedia(index) {
+    currentCapturedMediaList.splice(index, 1);
+    updateMediaProgressUI();
+    renderCapturedThumbnails();
+}
+window.removeCapturedMedia = removeCapturedMedia;
+
+function confirmCompleteTaskWithMedia() {
+    if (!activeMediaTask) return;
+    var minCount = parseInt(activeMediaTask.attachMediaMinCount) || 1;
+    var isReq = activeMediaTask.attachMediaRequirement === 'required';
+    if (isReq && currentCapturedMediaList.length < minCount) {
+        showModal(getTranslation('msg_media_required_error', minCount) || `最低 ${minCount} 枚の撮影が必要です。`, { hideCancel: true, icon: 'warning' });
+        return;
+    }
+    var commentInput = document.getElementById('attachMediaCommentInput');
+    var memo = commentInput ? commentInput.value.trim() : "";
+    var taskId = activeMediaTask.id;
+    var mediaList = [...currentCapturedMediaList];
+    closeMediaAttachmentModal();
+    if (typeof completeTaskWithMediaAndMemo === 'function') {
+        completeTaskWithMediaAndMemo(taskId, memo, mediaList);
+    }
+}
+window.confirmCompleteTaskWithMedia = confirmCompleteTaskWithMedia;
+
+var mediaViewerList = [];
+var currentViewerHistoryIndex = 0;
+var currentViewerMediaIndex = 0;
+var touchStartX = 0;
+var touchStartY = 0;
+
+function openMediaViewer(historyId, mediaIndex) {
+    mediaViewerList = history.filter(h => h.media && h.media.length > 0);
+    var hIndex = mediaViewerList.findIndex(h => h.id === historyId);
+    if (hIndex === -1) return;
+
+    currentViewerHistoryIndex = hIndex;
+    currentViewerMediaIndex = mediaIndex || 0;
+
+    var viewer = document.getElementById('fullScreenMediaViewer');
+    if (viewer) {
+        viewer.style.display = 'flex';
+        renderCurrentViewerMedia();
+        setupViewerGestures();
+    }
+}
+window.openMediaViewer = openMediaViewer;
+
+function closeMediaViewer() {
+    var viewer = document.getElementById('fullScreenMediaViewer');
+    if (viewer) {
+        viewer.style.display = 'none';
+    }
+    mediaViewerList = [];
+}
+window.closeMediaViewer = closeMediaViewer;
+
+function renderCurrentViewerMedia() {
+    if (mediaViewerList.length === 0) return;
+    var currentHistory = mediaViewerList[currentViewerHistoryIndex];
+    if (!currentHistory || !currentHistory.media || currentHistory.media.length === 0) return;
+
+    if (currentViewerMediaIndex >= currentHistory.media.length) {
+        currentViewerMediaIndex = currentHistory.media.length - 1;
+    }
+    if (currentViewerMediaIndex < 0) currentViewerMediaIndex = 0;
+
+    var mediaItem = currentHistory.media[currentViewerMediaIndex];
+    var container = document.getElementById('mediaViewerContentContainer');
+    var infoEl = document.getElementById('mediaViewerInfo');
+    if (!container || !infoEl) return;
+
+    if (mediaItem.type === 'video') {
+        container.innerHTML = `<video src="${mediaItem.url}" controls autoplay playsinline style="max-width:100%; max-height:100%; object-fit:contain;"></video>`;
+    } else {
+        container.innerHTML = `<img src="${mediaItem.url}" style="max-width:100%; max-height:100%; object-fit:contain;">`;
+    }
+
+    infoEl.textContent = `${currentHistory.text} | ${new Date(currentHistory.completedAt).toLocaleString()} (メディア ${currentViewerMediaIndex + 1}/${currentHistory.media.length}, 履歴 ${currentViewerHistoryIndex + 1}/${mediaViewerList.length})`;
+}
+
+function setupViewerGestures() {
+    var viewer = document.getElementById('fullScreenMediaViewer');
+    if (!viewer || viewer.dataset.gestureSetup === 'true') return;
+    viewer.dataset.gestureSetup = 'true';
+
+    viewer.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    viewer.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length === 1) {
+            var deltaX = e.changedTouches[0].clientX - touchStartX;
+            var deltaY = e.changedTouches[0].clientY - touchStartY;
+            var absX = Math.abs(deltaX);
+            var absY = Math.abs(deltaY);
+            var threshold = 50;
+
+            if (absX > absY && absX > threshold) {
+                var currentHistory = mediaViewerList[currentViewerHistoryIndex];
+                if (deltaX < 0) {
+                    if (currentViewerMediaIndex < currentHistory.media.length - 1) {
+                        currentViewerMediaIndex++;
+                        renderCurrentViewerMedia();
+                    }
+                } else {
+                    if (currentViewerMediaIndex > 0) {
+                        currentViewerMediaIndex--;
+                        renderCurrentViewerMedia();
+                    }
+                }
+            } else if (absY > absX && absY > threshold) {
+                if (deltaY < 0) {
+                    if (currentViewerHistoryIndex < mediaViewerList.length - 1) {
+                        currentViewerHistoryIndex++;
+                        currentViewerMediaIndex = 0;
+                        renderCurrentViewerMedia();
+                    }
+                } else {
+                    if (currentViewerHistoryIndex > 0) {
+                        currentViewerHistoryIndex--;
+                        currentViewerMediaIndex = 0;
+                        renderCurrentViewerMedia();
+                    }
+                }
+            }
+        }
+    }, { passive: true });
+}
 
 function removeHyperlinkItem(id) {
     showModal(getTranslation('msg_confirm_delete_link'), {

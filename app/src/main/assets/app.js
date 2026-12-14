@@ -989,6 +989,52 @@ function completeTaskWithMemo(taskId, memo) {
 }
 window.completeTaskWithMemo = completeTaskWithMemo;
 
+function completeTaskWithMediaAndMemo(taskId, memo, mediaList) {
+    if (typeof Android !== 'undefined' && Android.stopMelody) {
+        Android.stopMelody();
+    }
+    tasks = tasks.map(t => {
+        if (t.id === taskId) {
+            const historyId = Date.now();
+            history.unshift({
+                id: historyId,
+                taskId: t.id,
+                text: t.text,
+                eventName: "完了",
+                memo: memo,
+                media: mediaList || [],
+                completedAt: new Date().toISOString()
+            });
+            if (history.length > 500) history.pop();
+
+            t.justCompletedUntil = Date.now() + (checkedHideDelay * 1000);
+            delete t.justUncompletedUntil;
+            scheduleTaskRenderDelay(t, true);
+
+            if (!t.durationMs) {
+                const today = new Date().toDateString();
+                const yesterday = new Date(Date.now() - 86400000).toDateString();
+                if (t.lastCompletedDate === yesterday) {
+                    t.streak = (t.streak || 0) + 1;
+                } else if (t.lastCompletedDate !== today) {
+                    t.streak = 1;
+                }
+                t.lastCompletedDate = today;
+            }
+
+            if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
+                Android.updateTaskCompletionState(t.id, true);
+            }
+            return { ...t, completed: true };
+        }
+        return t;
+    });
+    window.tasks = tasks;
+    window.history = history;
+    saveTasks();
+}
+window.completeTaskWithMediaAndMemo = completeTaskWithMediaAndMemo;
+
 /**
  * タスクの完了状態を切り替える共通ロジック
  */
@@ -998,7 +1044,7 @@ function toggleTaskCore(taskId, onCommentRequired) {
 
     const newState = !task.completed;
 
-    if (newState && task.showCommentOnCheck) {
+    if (newState && (task.attachMediaOnCheck || task.showCommentOnCheck)) {
         if (typeof onCommentRequired === 'function') {
             onCommentRequired(task);
         }

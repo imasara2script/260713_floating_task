@@ -369,6 +369,16 @@
             <button id="btn-battery" class="btn btn-primary btn-setting" onclick="showDetail('battery')" data-i18n="btn_setting">設定する</button>
         </div>
 
+        <!-- カメラ -->
+        <div class="perm-item" id="item-camera">
+            <div class="perm-header">
+                <span class="perm-title" data-i18n="perm_camera_title">カメラ</span>
+                <span id="status-camera" class="perm-status"></span>
+            </div>
+            <div class="perm-desc" data-i18n="perm_camera_desc">タスク完了時に写真や動画を撮影するために必要です。</div>
+            <button id="btn-camera" class="btn btn-primary btn-setting" onclick="showDetail('camera')" data-i18n="btn_setting">設定する</button>
+        </div>
+
         <div class="start-container">
             <button id="btn-start-app" class="btn-start" onclick="proceedToNext()" data-i18n="btn_start_app">アプリを始める</button>
             <button id="btn-skip-setup" class="btn-skip" onclick="proceedToNext()" data-i18n="btn_setup_later">後で設定する</button>
@@ -404,7 +414,7 @@
 
     <script>
         let currentDetailType = null;
-        let lastPermissionStates = { overlay: false, notification: false, alarm: false, battery: false };
+        let lastPermissionStates = { overlay: false, notification: false, alarm: false, battery: false, camera: false };
 
         function changeLanguage(lang) {
             localStorage.setItem('appLanguage', lang);
@@ -491,6 +501,12 @@
                 `;
                 addStep(getTranslation('battery_step1'));
                 actionBtn.onclick = () => Android.requestBatteryOptimizationExemption();
+            } else if (type === 'camera') {
+                titleEl.textContent = getTranslation('camera_detail_title');
+                descEl.textContent = getTranslation('camera_detail_desc');
+                illusEl.innerHTML = `<div style="font-size: 80px; margin-bottom: 10px;">📷</div>`;
+                addStep(getTranslation('camera_step1'));
+                actionBtn.onclick = () => Android.openAppDetailsSettings();
             }
 
             applyLanguage();
@@ -533,18 +549,20 @@
                 overlay: Android.checkOverlayPermissionGranted(),
                 notification: Android.checkNotificationPermissionGranted(),
                 alarm: Android.checkExactAlarmPermission(),
-                battery: Android.checkBatteryOptimizationExempt()
+                battery: Android.checkBatteryOptimizationExempt(),
+                camera: Android.checkCameraPermissionGranted()
             };
 
             updateItemStatus('overlay', currentStates.overlay);
             updateItemStatus('notification', currentStates.notification);
             updateItemStatus('alarm', currentStates.alarm);
             updateItemStatus('battery', currentStates.battery);
+            updateItemStatus('camera', currentStates.camera);
 
             const startBtn = document.getElementById('btn-start-app');
             const skipBtn = document.getElementById('btn-skip-setup');
 
-            const allGranted = currentStates.overlay && currentStates.notification && currentStates.alarm && currentStates.battery;
+            const allGranted = currentStates.overlay && currentStates.notification && currentStates.alarm && currentStates.battery && currentStates.camera;
 
             if (allGranted) {
                 startBtn.style.display = 'block';

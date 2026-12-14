@@ -158,6 +158,38 @@ class MainActivity : AppCompatActivity(),
         return result
     }
 
+    private var activePhotoFile: java.io.File? = null
+
+    private val takePhotoLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success && activePhotoFile != null && activePhotoFile!!.exists()) {
+            val fileUrl = "file://" + activePhotoFile!!.absolutePath
+            val webView: WebView = findViewById(R.id.webView)
+            webView.evaluateJavascript("if (typeof window.onMediaCaptured === 'function') window.onMediaCaptured('${fileUrl.replace("'", "\\'")}', 'image');", null)
+        }
+    }
+
+    private val recordVideoLauncher = registerForActivityResult(ActivityResultContracts.CaptureVideo()) { success ->
+        if (success && activePhotoFile != null && activePhotoFile!!.exists()) {
+            val fileUrl = "file://" + activePhotoFile!!.absolutePath
+            val webView: WebView = findViewById(R.id.webView)
+            webView.evaluateJavascript("if (typeof window.onMediaCaptured === 'function') window.onMediaCaptured('${fileUrl.replace("'", "\\'")}', 'video');", null)
+        }
+    }
+
+    override fun onTakePhoto(uri: Uri, file: java.io.File) {
+        activePhotoFile = file
+        runOnUiThread {
+            takePhotoLauncher.launch(uri)
+        }
+    }
+
+    override fun onRecordVideo(uri: Uri, file: java.io.File) {
+        activePhotoFile = file
+        runOnUiThread {
+            recordVideoLauncher.launch(uri)
+        }
+    }
+
     private val ringtonePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -871,6 +903,15 @@ class MainActivity : AppCompatActivity(),
                 Log.e("MainActivity", "Error opening URL: $url", e)
             }
         }
+
+        @JavascriptInterface
+        fun takePhoto() = mediaHandler.takePhoto()
+
+        @JavascriptInterface
+        fun recordVideo() = mediaHandler.recordVideo()
+
+        @JavascriptInterface
+        fun checkCameraPermissionGranted(): Boolean = permissionHandler.checkCameraPermissionGranted()
 
         @JavascriptInterface
         fun isMelodyPlaying(): Boolean = try { MelodyPlayer.isPlaying() } catch (e: Exception) { false }

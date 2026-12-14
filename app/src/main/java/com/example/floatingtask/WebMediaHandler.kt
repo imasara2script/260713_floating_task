@@ -18,6 +18,8 @@ class WebMediaHandler(
         fun onPickRingtone(intent: Intent)
         fun onBackupData(fileName: String, jsonData: String, type: String)
         fun onRestoreData()
+        fun onTakePhoto(uri: android.net.Uri, file: File)
+        fun onRecordVideo(uri: android.net.Uri, file: File)
     }
 
     private val prefs = context.getSharedPreferences("auto_backup_prefs", Context.MODE_PRIVATE)
@@ -132,5 +134,29 @@ class WebMediaHandler(
 
     fun stopMelody() {
         MelodyPlayer.stop()
+    }
+
+    fun takePhoto() {
+        val mediaDir = File(context.filesDir, "task_media")
+        if (!mediaDir.exists()) mediaDir.mkdirs()
+        val file = File(mediaDir, "photo_${System.currentTimeMillis()}.jpg")
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        listener.onTakePhoto(uri, file)
+    }
+
+    fun recordVideo() {
+        val mediaDir = File(context.filesDir, "task_media")
+        if (!mediaDir.exists()) mediaDir.mkdirs()
+        val file = File(mediaDir, "video_${System.currentTimeMillis()}.mp4")
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        listener.onRecordVideo(uri, file)
     }
 }

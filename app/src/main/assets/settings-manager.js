@@ -131,6 +131,7 @@ function loadNewTaskSettings() {
     var showComment = localStorage.getItem('showCommentOnCreate') === 'true';
     var showNote = localStorage.getItem('showNoteOnCreate') === 'true';
     var showHyperlink = localStorage.getItem('showHyperlinkOnCreate') === 'true';
+    var showAttachMedia = localStorage.getItem('showAttachMediaOnCreate') === 'true';
     var keepDuration = (localStorage.getItem('keepDurationTaskOnReset') !== 'false');
     var taskSortOrder = localStorage.getItem('taskSortOrder') || 'pending_top';
 
@@ -140,6 +141,7 @@ function loadNewTaskSettings() {
     var chkComment = document.getElementById('showCommentOnCreate');
     var chkNote = document.getElementById('showNoteOnCreate');
     var chkHyperlink = document.getElementById('showHyperlinkOnCreate');
+    var chkAttachMedia = document.getElementById('showAttachMediaOnCreate');
     var chkKeepDuration = document.getElementById('keepDurationTaskOnReset');
     var selSort = document.getElementById('taskSortOrder');
 
@@ -149,6 +151,7 @@ function loadNewTaskSettings() {
     if (chkComment) chkComment.checked = showComment;
     if (chkNote) chkNote.checked = showNote;
     if (chkHyperlink) chkHyperlink.checked = showHyperlink;
+    if (chkAttachMedia) chkAttachMedia.checked = showAttachMedia;
     if (chkKeepDuration) chkKeepDuration.checked = keepDuration;
     if (selSort) selSort.value = taskSortOrder;
 }
@@ -160,6 +163,7 @@ function updateNewTaskSettings() {
     var chkComment = document.getElementById('showCommentOnCreate');
     var chkNote = document.getElementById('showNoteOnCreate');
     var chkHyperlink = document.getElementById('showHyperlinkOnCreate');
+    var chkAttachMedia = document.getElementById('showAttachMediaOnCreate');
     var chkKeepDuration = document.getElementById('keepDurationTaskOnReset');
     var selSort = document.getElementById('taskSortOrder');
 
@@ -169,6 +173,7 @@ function updateNewTaskSettings() {
     var showComment = chkComment ? chkComment.checked : false;
     var showNote = chkNote ? chkNote.checked : false;
     var showHyperlink = chkHyperlink ? chkHyperlink.checked : false;
+    var showAttachMedia = chkAttachMedia ? chkAttachMedia.checked : false;
     var keepDuration = chkKeepDuration ? chkKeepDuration.checked : true;
     var taskSortOrder = selSort ? selSort.value : 'pending_top';
 
@@ -178,6 +183,7 @@ function updateNewTaskSettings() {
     if (chkComment) localStorage.setItem('showCommentOnCreate', showComment);
     if (chkNote) localStorage.setItem('showNoteOnCreate', showNote);
     if (chkHyperlink) localStorage.setItem('showHyperlinkOnCreate', showHyperlink);
+    if (chkAttachMedia) localStorage.setItem('showAttachMediaOnCreate', showAttachMedia);
     if (chkKeepDuration) localStorage.setItem('keepDurationTaskOnReset', keepDuration);
     if (selSort) localStorage.setItem('taskSortOrder', taskSortOrder);
 }

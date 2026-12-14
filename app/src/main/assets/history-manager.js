@@ -107,6 +107,15 @@ function renderTaskHistory(taskId) {
             <div>${h.text}</div>
             <div class="history-date">${new Date(h.completedAt).toLocaleString()}</div>
             ${h.memo ? `<div class="history-memo">${h.memo}</div>` : ''}
+            ${h.media && h.media.length > 0 ? `
+                <div style="display: flex; gap: 6px; margin-top: 8px; overflow-x: auto;">
+                    ${h.media.map((m, mIdx) => `
+                        <div onclick="event.stopPropagation(); openMediaViewer(${h.id}, ${mIdx})" style="position: relative; width: 60px; height: 60px; border-radius: 6px; overflow: hidden; background: #000; flex-shrink: 0; cursor: pointer;">
+                            ${m.type === 'video' ? `<video src="${m.url}" style="width:100%; height:100%; object-fit:cover;"></video><div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:white; font-size:16px;">▶</div>` : `<img src="${m.url}" style="width:100%; height:100%; object-fit:cover;">`}
+                        </div>
+                    `).join('')}
+                </div>
+            ` : ''}
         </div>
     `).join('');
 }
@@ -243,6 +252,15 @@ function renderHistory() {
             <div>${(h.type === 'coin' || h.type === 'coin_ad' || h.type === 'coin_daily') ? '🪙 ' : ''}${h.text}</div>
             <div class="history-date">${new Date(h.completedAt).toLocaleString()}</div>
             ${h.memo ? `<div class="history-memo">${h.memo}</div>` : ''}
+            ${h.media && h.media.length > 0 ? `
+                <div style="display: flex; gap: 6px; margin-top: 8px; overflow-x: auto;">
+                    ${h.media.map((m, mIdx) => `
+                        <div onclick="event.stopPropagation(); openMediaViewer(${h.id}, ${mIdx})" style="position: relative; width: 60px; height: 60px; border-radius: 6px; overflow: hidden; background: #000; flex-shrink: 0; cursor: pointer;">
+                            ${m.type === 'video' ? `<video src="${m.url}" style="width:100%; height:100%; object-fit:cover;"></video><div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:white; font-size:16px;">▶</div>` : `<img src="${m.url}" style="width:100%; height:100%; object-fit:cover;">`}
+                        </div>
+                    `).join('')}
+                </div>
+            ` : ''}
         </div>
     `).join('');
 }

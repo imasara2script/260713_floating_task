@@ -50,6 +50,10 @@ function addTask() {
             targetTask.type = unitSelect ? unitSelect.value : "none";
             targetTask.referenceDate = referenceDate;
             targetTask.showCommentOnCheck = document.getElementById('showCommentOnCheck').checked;
+            targetTask.attachMediaOnCheck = document.getElementById('attachMediaOnCheck').checked;
+            targetTask.attachMediaDescription = document.getElementById('attachMediaDescription').value.trim();
+            targetTask.attachMediaRequirement = document.getElementById('attachMediaRequirement').value;
+            targetTask.attachMediaMinCount = Math.max(1, parseInt(document.getElementById('attachMediaMinCount').value) || 1);
             targetTask.selectedDays = Array.from(document.querySelectorAll('.reset-day-check:checked')).map(el => parseInt(el.value));
             targetTask.melodyMode = selectedMelodyMode;
             targetTask.melodyCount = mCount;
@@ -67,6 +71,10 @@ function addTask() {
             referenceDate: referenceDate,
             completed: false,
             showCommentOnCheck: document.getElementById('showCommentOnCheck').checked,
+            attachMediaOnCheck: document.getElementById('attachMediaOnCheck').checked,
+            attachMediaDescription: document.getElementById('attachMediaDescription').value.trim(),
+            attachMediaRequirement: document.getElementById('attachMediaRequirement').value,
+            attachMediaMinCount: Math.max(1, parseInt(document.getElementById('attachMediaMinCount').value) || 1),
             selectedDays: Array.from(document.querySelectorAll('.reset-day-check:checked')).map(el => parseInt(el.value)),
             melodyMode: selectedMelodyMode,
             melodyCount: mCount,
@@ -215,6 +223,10 @@ window.addTask = addTask;
 
 function toggleTask(id) {
     toggleTaskCore(id, (task) => {
+        if (task.attachMediaOnCheck) {
+            openMediaAttachmentModal(task);
+            return;
+        }
         showModal(task.text, {
             showTextarea: true,
             inputValue: task.note || "",

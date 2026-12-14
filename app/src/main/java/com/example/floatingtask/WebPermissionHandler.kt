@@ -88,6 +88,13 @@ class WebPermissionHandler(private val context: Context) {
         }
     }
 
+    fun checkCameraPermissionGranted(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     fun allEssentialPermissionsGranted(): Boolean {
         return checkOverlayPermissionGranted() &&
                 checkNotificationPermissionGranted() &&
