@@ -256,6 +256,14 @@
                 <option value="startup" data-i18n="ad_load_startup">アプリ起動完了時</option>
                 <option value="button" data-i18n="ad_load_button">再生ボタン押下時</option>
             </select>
+            <div id="adStockGroup" style="margin-bottom: 12px;">
+                <label for="adStockCountSelect" style="display: block; font-size: 13px; font-weight: bold; color: #333; margin-bottom: 6px;" data-i18n="label_ad_stock_count">ストック数</label>
+                <select id="adStockCountSelect" onchange="updateAdStockCount()" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd; background: white; font-size: 15px;">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                </select>
+            </div>
             <div id="adLoadStatusContainer" style="margin-bottom: 12px; padding: 10px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; display: none;"></div>
             <div id="adLoadTimingDesc" class="desc-box" style="font-size: 12px; background: #f8f9fa; border-color: #eee;">
                 <!-- Description populated by JS -->
@@ -343,6 +351,18 @@
                 if (select && select.value !== timing) {
                     select.value = timing;
                     updateAdLoadTimingDesc();
+                }
+                const stockGroup = document.getElementById('adStockGroup');
+                if (stockGroup) {
+                    stockGroup.style.display = (timing === 'startup') ? 'block' : 'none';
+                }
+            }
+
+            if (typeof Android !== 'undefined' && Android.getAdStockCount) {
+                const stockCount = Android.getAdStockCount();
+                const stockSelect = document.getElementById('adStockCountSelect');
+                if (stockSelect && stockSelect.value !== String(stockCount)) {
+                    stockSelect.value = String(stockCount);
                 }
             }
 
@@ -588,6 +608,10 @@
                 Android.setAdLoadTiming(timing);
             }
             updateAdLoadTimingDesc();
+            const stockGroup = document.getElementById('adStockGroup');
+            if (stockGroup) {
+                stockGroup.style.display = (timing === 'startup') ? 'block' : 'none';
+            }
             // Render unlocked items
             const unlockedListEl = document.getElementById('unlocked-items-list');
             if (unlockedListEl) {
@@ -615,6 +639,17 @@
 
             const key = 'desc_ad_load_' + select.value;
             descEl.textContent = getTranslation(key);
+        }
+
+        function updateAdStockCount() {
+            const select = document.getElementById('adStockCountSelect');
+            if (!select) return;
+            const count = parseInt(select.value, 10) || 1;
+
+            if (typeof Android !== 'undefined' && Android.setAdStockCount) {
+                Android.setAdStockCount(count);
+            }
+            updateAdLoadStatus();
         }
 
         function hideBanner(days, cost) {

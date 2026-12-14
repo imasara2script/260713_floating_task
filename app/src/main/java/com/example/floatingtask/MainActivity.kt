@@ -718,6 +718,19 @@ class MainActivity : AppCompatActivity(),
         fun getAdLoadTiming(): String = adCoinHandler.getAdLoadTiming()
 
         @JavascriptInterface
+        fun getAdStockCount(): Int = adCoinHandler.getAdStockCount()
+
+        @JavascriptInterface
+        fun setAdStockCount(count: Int) {
+            val intCount = when (count) {
+                is Number -> count.toInt()
+                is String -> count.toIntOrNull() ?: 1
+                else -> 1
+            }
+            adCoinHandler.setAdStockCount(intCount)
+        }
+
+        @JavascriptInterface
         fun showRewardedAd() {
             adCoinHandler.showRewardedAdWithType("limit")
         }

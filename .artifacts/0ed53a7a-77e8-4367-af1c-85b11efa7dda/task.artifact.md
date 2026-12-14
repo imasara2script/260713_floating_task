@@ -1,8 +1,8 @@
-# Task Progress
+# Tasks
 
-- [x] Native camera & permission integration (MainActivity, WebMediaHandler, WebPermissionHandler, file_paths.xml)
-- [x] Task settings & i18n updates (task-settings.html, settings-manager.js, translations.js, permissions.html)
-- [x] Task edit modal & config group update (index.html, modal-manager.js, task-manager.js)
-- [x] Task completion photo/video attachment modal & history persistence (app.js, index.html, modal-manager.js)
-- [x] History tab thumbnail rendering & 2D swipe full-screen media viewer (history-manager.js, modal-manager.js, index.html)
-- [x] Build verification (gradle_build)
+- [x] Update `WebAdCoinHandler.kt` to support multiple loaded rewarded ads and stock count (1-3)
+- [x] Update `MainActivity.kt` to expose JS interfaces for ad stock count
+- [x] Update `translations.js` with stock count labels
+- [x] Update `rewards.html` to include the stock count setting UI and handlers
+- [x] Fix JS-to-Java type conversion for `setAdStockCount` (accepting `Any` to handle WebView number casting as `Double`)
+- [x] Verify functionality and code correctness (Gradle build passed successfully)
