@@ -381,11 +381,24 @@
             updateCollapsedSettingsGroupUI();
         });
 
-        function isGroupUnlocked(groupId) {
+        function isGroupPermanentUnlocked(groupId) {
             if (typeof Android !== 'undefined' && Android.isPremium && Android.isPremium()) {
                 return true;
             }
             return localStorage.getItem('isGroupUnlocked_' + groupId) === 'true';
+        }
+
+        function isGroupSessionUnlocked(groupId) {
+            if (isGroupPermanentUnlocked(groupId)) return true;
+            try {
+                return sessionStorage.getItem('isGroupSessionUnlocked_' + groupId) === 'true';
+            } catch(e) {
+                return false;
+            }
+        }
+
+        function isGroupUnlocked(groupId) {
+            return isGroupSessionUnlocked(groupId);
         }
 
         function isGroupCollapsed(groupId) {
@@ -394,23 +407,25 @@
 
         function updateCollapsedSettingsGroupUI() {
             var groupId = 'collapsed';
-            var unlocked = isGroupUnlocked(groupId);
+            var permanentUnlocked = isGroupPermanentUnlocked(groupId);
+            var sessionUnlocked = isGroupSessionUnlocked(groupId);
             var collapsed = isGroupCollapsed(groupId);
             var header = document.getElementById('collapsedSectionHeader');
             var card = document.getElementById('collapsedSettingsCard');
             if (!header || !card) return;
 
             var titleText = getTranslation('section_collapsed');
-            var cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('floating_collapsed_unlock') : 50;
-            if (!unlocked) {
-                header.textContent = '▶ ' + titleText + ' (🔒 ' + cost + 'コイン)';
+            if (!sessionUnlocked) {
+                var cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('floating_collapsed_unlock') : 50;
+                header.textContent = '▶ ' + titleText + ' (🔒 ' + cost + 'コイン / 広告・1コインで一時利用)';
                 card.style.display = 'none';
             } else {
+                var badgeHtml = permanentUnlocked ? '' : (' (<span style="color: #888; font-weight: normal; font-size: 13px;">' + getTranslation('label_session_unlocked_badge') + '</span>)');
                 if (collapsed) {
-                    header.textContent = '▶ ' + titleText;
+                    header.innerHTML = '▶ ' + titleText + badgeHtml;
                     card.style.display = 'none';
                 } else {
-                    header.textContent = '▼ ' + titleText;
+                    header.innerHTML = '▼ ' + titleText + badgeHtml;
                     card.style.display = 'block';
                 }
             }
@@ -420,28 +435,80 @@
             var groupId = 'collapsed';
             var unlocked = isGroupUnlocked(groupId);
             if (!unlocked) {
-                var cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('floating_collapsed_unlock') : 50;
-                var coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
-                var msg = getTranslation('msg_confirm_unlock_collapsed', cost) + "\n\n(" + getTranslation('label_current_coins', coins) + ")";
-                showModal(msg, {
-                    confirmText: getTranslation('btn_use_coin_cost', cost),
-                    onConfirm: function() {
-                        if (typeof Android !== 'undefined' && Android.consumeCoinAmount) {
-                            var success = Android.consumeCoinAmount(cost);
-                            if (success) {
-                                localStorage.setItem('isGroupUnlocked_' + groupId, 'true');
-                                localStorage.setItem('isGroupCollapsed_' + groupId, 'false');
-                                updateCollapsedSettingsGroupUI();
-                                if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
-                                showModal(getTranslation('msg_collapsed_unlocked'), { hideCancel: true, icon: 'coin' });
-                            }
-                        }
-                    }
-                });
+                showUnlockChoiceModal(groupId);
             } else {
                 var current = isGroupCollapsed(groupId);
                 localStorage.setItem('isGroupCollapsed_' + groupId, current ? 'false' : 'true');
                 updateCollapsedSettingsGroupUI();
+            }
+        }
+
+        function showUnlockChoiceModal(groupId) {
+            var cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('floating_collapsed_unlock') : 50;
+            var coins = (typeof Android !== 'undefined' && Android.getCoins) ? Android.getCoins() : 0;
+            var groupName = getTranslation('unlocked_item_collapsed');
+            var msgTitle = getTranslation('msg_choose_unlock_type', groupName, coins);
+
+            var htmlContent = `
+                <div style="font-size: 14px; color: #333; margin-bottom: 16px; white-space: pre-wrap; font-weight: bold;">${msgTitle}</div>
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <button class="btn btn-secondary" onclick="unlockGroupSessionByAd('${groupId}')" style="width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: pre-wrap; padding: 12px; border: 1px solid #007bff; color: #0056b3; font-weight: bold; background: #e7f3ff; border-radius: 8px; cursor: pointer;">
+                        <span style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">🎬 ${getTranslation('text_session_ad')}</span>
+                        <span style="margin-top: 2px; font-size: 13px;">${getTranslation('text_task_kill_limit')}</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="unlockGroupSessionByCoin('${groupId}')" style="width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: pre-wrap; padding: 12px; border: 1px solid #ffc107; color: #856404; font-weight: bold; background: #fff9e6; border-radius: 8px; cursor: pointer;">
+                        <span style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">🪙 ${getTranslation('text_session_coin')}</span>
+                        <span style="margin-top: 2px; font-size: 13px;">${getTranslation('text_task_kill_limit')}</span>
+                    </button>
+                    <button class="btn btn-primary" onclick="unlockGroupPermanentByCoin('${groupId}', ${cost})" style="width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: pre-wrap; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer;">
+                        <span style="display: inline-flex; align-items: center; justify-content: center; gap: 6px;">🔓 ${getTranslation('text_permanent_unlock', cost)}</span>
+                    </button>
+                </div>
+            `;
+
+            showModal(htmlContent, {
+                useHTML: true,
+                hideConfirm: true,
+                cancelText: getTranslation('btn_cancel'),
+                icon: 'coin'
+            });
+        }
+
+        function unlockGroupSessionByAd(groupId) {
+            closeModal();
+            if (typeof Android !== 'undefined' && Android.showRewardedAdWithType) {
+                Android.showRewardedAdWithType('session_unlock_' + groupId);
+            } else if (typeof Android !== 'undefined' && Android.showRewardedAd) {
+                Android.showRewardedAd();
+            }
+        }
+
+        function unlockGroupSessionByCoin(groupId) {
+            closeModal();
+            if (typeof Android !== 'undefined' && Android.consumeCoinAmount) {
+                var success = Android.consumeCoinAmount(1);
+                if (success) {
+                    try { sessionStorage.setItem('isGroupSessionUnlocked_' + groupId, 'true'); } catch(e) {}
+                    localStorage.setItem('isGroupCollapsed_' + groupId, 'false');
+                    updateCollapsedSettingsGroupUI();
+                    if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
+                    var groupName = (groupId === 'collapsed') ? getTranslation('unlocked_item_collapsed') : groupId;
+                    showModal(getTranslation('msg_session_unlocked_success', groupName), { hideCancel: true, icon: 'coin' });
+                }
+            }
+        }
+
+        function unlockGroupPermanentByCoin(groupId, cost) {
+            closeModal();
+            if (typeof Android !== 'undefined' && Android.consumeCoinAmount) {
+                var success = Android.consumeCoinAmount(cost);
+                if (success) {
+                    localStorage.setItem('isGroupUnlocked_' + groupId, 'true');
+                    localStorage.setItem('isGroupCollapsed_' + groupId, 'false');
+                    updateCollapsedSettingsGroupUI();
+                    if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
+                    showModal(getTranslation('msg_collapsed_unlocked'), { hideCancel: true, icon: 'coin' });
+                }
             }
         }
     </script>

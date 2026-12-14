@@ -691,6 +691,11 @@ class MainActivity : AppCompatActivity(),
         }
 
         @JavascriptInterface
+        fun showRewardedAdWithType(type: String) {
+            adCoinHandler.showRewardedAdWithType(type)
+        }
+
+        @JavascriptInterface
         fun showRewardedAdForCoin() {
             adCoinHandler.showRewardedAdWithType("coin")
         }

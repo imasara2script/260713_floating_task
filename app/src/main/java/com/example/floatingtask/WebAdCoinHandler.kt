@@ -153,6 +153,8 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
                     } else if (lastRewardType == "coin") {
                         val remaining = earnCoin()
                         webView.evaluateJavascript("onRewardEarned('coin', $remaining);", null)
+                    } else if (lastRewardType != null) {
+                        webView.evaluateJavascript("onRewardEarned('$lastRewardType');", null)
                     }
                 }
             } else {

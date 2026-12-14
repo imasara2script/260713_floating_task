@@ -468,11 +468,24 @@
                         <span style="font-size: 12px; color: #2e7d32; background: #e8f5e9; padding: 4px 8px; border-radius: 4px; font-weight: bold;">${getTranslation('label_premium_benefit')}</span>
                     </div>`;
                 } else {
-                    const isCollapsedUnlocked = (localStorage.getItem('isGroupUnlocked_collapsed') === 'true');
-                    if (isCollapsedUnlocked) {
+                    const isCollapsedPermanent = (localStorage.getItem('isGroupUnlocked_collapsed') === 'true');
+                    let isCollapsedSession = false;
+                    try { isCollapsedSession = (sessionStorage.getItem('isGroupSessionUnlocked_collapsed') === 'true'); } catch(e) {}
+
+                    if (isCollapsedPermanent) {
                         html += `<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
                             <span style="font-size: 13px; font-weight: bold; color: #333;">${getTranslation('unlocked_item_collapsed')}</span>
-                            <span style="font-size: 13px; color: #e65100; background: #fff3e0; padding: 4px 8px; border-radius: 4px; font-weight: bold;">🪙 ${costFCUnlock}コイン</span>
+                            <span style="font-size: 13px; color: #e65100; background: #fff3e0; padding: 4px 8px; border-radius: 4px; font-weight: bold;">🪙 ${costFCUnlock}コイン (永久)</span>
+                        </div>`;
+                    } else if (isCollapsedSession) {
+                        html += `<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px;">
+                            <div>
+                                <span style="font-size: 13px; font-weight: bold; color: #333;">${getTranslation('unlocked_item_collapsed')}</span>
+                                <div style="font-size: 11px; color: #0056b3; margin-top: 2px;">${getTranslation('label_session_unlocked_badge')}</div>
+                            </div>
+                            <button class="btn-reward-small" onclick="upgradeToPermanentUnlock('collapsed', ${costFCUnlock})" style="font-size: 11px; padding: 4px 8px;">
+                                ${getTranslation('btn_permanent_coin', costFCUnlock)}
+                            </button>
                         </div>`;
                     }
                 }
@@ -484,6 +497,18 @@
             }
 
             updateAdLoadStatus();
+        }
+
+        function upgradeToPermanentUnlock(groupId, cost) {
+            if (typeof Android !== 'undefined' && Android.consumeCoinAmount) {
+                var success = Android.consumeCoinAmount(cost);
+                if (success) {
+                    localStorage.setItem('isGroupUnlocked_' + groupId, 'true');
+                    updateUI();
+                    if (typeof updateCoinDisplay === 'function') updateCoinDisplay();
+                    showModal(getTranslation('msg_collapsed_unlocked'), { hideCancel: true, icon: 'coin' });
+                }
+            }
         }
 
         function formatDateTime(timestamp) {

@@ -562,6 +562,18 @@ function onRewardEarned(type, remaining) {
         adRetryTimeoutId = null;
     }
 
+    if (type && typeof type === 'string' && type.indexOf('session_unlock_') === 0) {
+        var groupId = type.substring('session_unlock_'.length);
+        try {
+            sessionStorage.setItem('isGroupSessionUnlocked_' + groupId, 'true');
+        } catch(e) {}
+        if (typeof updateCollapsedSettingsGroupUI === 'function') updateCollapsedSettingsGroupUI();
+        if (typeof updateUI === 'function') updateUI();
+        var groupName = (groupId === 'collapsed') ? getTranslation('unlocked_item_collapsed') : groupId;
+        showModal(getTranslation('msg_session_unlocked_success', groupName), { hideCancel: true, icon: 'coin' });
+        return;
+    }
+
     if (type === 'coin') {
         if (!window.shouldRecordHistory || window.shouldRecordHistory('coin')) {
             history.unshift({
