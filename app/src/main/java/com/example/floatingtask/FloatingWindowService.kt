@@ -1292,6 +1292,30 @@ class FloatingWindowService : Service() {
         }
 
         @JavascriptInterface
+        fun getMediaFileInfo(url: String): String {
+            val handler = WebMediaHandler(this@FloatingWindowService, object : WebMediaHandler.MediaActionListener {
+                override fun onPickRingtone(intent: Intent) {}
+                override fun onBackupData(fileName: String, jsonData: String, type: String) {}
+                override fun onRestoreData() {}
+                override fun onTakePhoto(uri: Uri, file: java.io.File) {}
+                override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+            })
+            return handler.getMediaFileInfo(url)
+        }
+
+        @JavascriptInterface
+        fun shareMedia(url: String) {
+            val handler = WebMediaHandler(this@FloatingWindowService, object : WebMediaHandler.MediaActionListener {
+                override fun onPickRingtone(intent: Intent) {}
+                override fun onBackupData(fileName: String, jsonData: String, type: String) {}
+                override fun onRestoreData() {}
+                override fun onTakePhoto(uri: Uri, file: java.io.File) {}
+                override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+            })
+            handler.shareMedia(url)
+        }
+
+        @JavascriptInterface
         fun getDisplayMetrics(): String {
             val dm = android.content.res.Resources.getSystem().displayMetrics
             val json = org.json.JSONObject()

@@ -1,35 +1,54 @@
-# Implementation Plan - Date Tampering Prevention for Coins & Rewards Notice
+# 全画面メディアビューアへの情報表示モーダル追加（詳細情報・共有・削除）
 
-Prevent fraudulent coin acquisition/usage when the device system date is rolled back (time travel) and display a warning note on the rewards settings screen.
+タスク完了時に添付した写真を履歴画面から選択して全画面表示した画面（`fullScreenMediaViewer`）に、情報表示ボタンを追加します。
+ボタン押下時に「撮影日時」「ファイルサイズ」「ピクセル数（動画の場合は長さも）」を表示する情報表示モーダルを開き、そのモーダル内に「共有」および「削除」ボタンを配置します。
 
 ## User Review Required
 
 > [!IMPORTANT]
-> - We will record `lastAppDate` (or check against `lastBonusDate` and `lastAdDate`) upon app launch and coin operations. If the current system date (`today`) is earlier than any previously recorded date, coin acquisition and usage will be blocked with an informative error message.
-> - A warning note will be added at the top of the rewards settings screen (`rewards.html`).
+> - メディア情報モーダルは `AGENTS.md` のモーダルルールを遵守します（領域外タップ閉じる、バックボタン対応、キャンセル扱い）。
+> - メディアの削除操作時には確認ダイアログを表示し、誤操作を防止します。
+
+## Open Questions
+
+- なし
 
 ## Proposed Changes
 
-### [UI & Assets]
+### 1. ユーザインタフェース・アセット
 
-#### [MODIFY] [rewards.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/rewards.html)
-- Add a warning note section at the top of the rewards container explaining that coin acquisition and usage are disabled if the current system date is before the recorded last launch/activity date due to date settings changes.
+#### [MODIFY] [index.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/index.html)
+- `#fullScreenMediaViewer` のヘッダー部分に情報表示ボタン（`ℹ️` または `情報` ボタン）を追加します。
+- メディア詳細情報表示用モーダル（`mediaInfoModal`）を定義します。
+  - 表示項目：撮影日時、ファイルサイズ、ピクセル数（幅 x 高さ）、動画の長さ（動画の場合）
+  - アクションボタン：「共有」「削除」「閉じる」
+  - 領域外タップ閉じるイベントリスナーを設定します。
 
-#### [MODIFY] [translations.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/translations.js)
-- Add translation keys for the warning note and error messages regarding system date rollback (`msg_date_rollback_error`, `rewards_warning_date_tampering`, etc.).
+#### [MODIFY] [modal-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/modal-manager.js)
+- `openMediaInfoModal()` / `closeMediaInfoModal()` を実装します。
+- `getMediaFileInfo(url)`: `Android.getMediaFileInfo(url)` または JS の `Image` / `video` / `fetch` でファイルサイズ・ピクセル数・動画の長さを取得・整形します。
+- モーダル内の「共有」ボタン押下処理（`shareCurrentMedia()`）: Native `Android.shareMedia(url)` または `navigator.share` を呼び出します。
+- モーダル内の「削除」ボタン押下処理（`deleteCurrentMedia()`）: 確認ダイアログを表示し、承認時に履歴から該当メディアを削除して `saveTasks()` を実行、モーダルおよびビューアを閉じます。
+- `ui-core.js` やバックボタン処理に `mediaInfoModal` の対応を追加します。
 
-### [Backend Logic]
+### 2. Android ネイティブ連携
 
-#### [MODIFY] [WebAdCoinHandler.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/WebAdCoinHandler.kt)
-- Add check function `isSystemDateRolledBack(): Boolean` that compares current `today` ("yyyy-MM-dd") with stored date keys (`lastBonusDate`, `lastAdDate`, `lastAppDate`).
-- Update `earnCoin()`, `consumeCoin()`, `checkDailyCoinBonus()`, `unlockLimitByCoin()` to check `isSystemDateRolledBack()` first. If true, block the operation and notify the UI / log error.
-- Record `lastAppDate = today` in `init` or when methods are called.
+#### [MODIFY] [WebMediaHandler.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/WebMediaHandler.kt)
+- `getMediaFileInfo(url: String): String`: ファイルサイズ、`BitmapFactory` / `MediaMetadataRetriever` によるピクセル数（幅・高さ）、動画の長さを JSON 形式で返します。
+- `shareMedia(url: String)`: `FileProvider` を用いた `Intent.ACTION_SEND`（`image/*` または `video/*`）を実行します。
+
+#### [MODIFY] [MainActivity.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/MainActivity.kt) & [FloatingWindowService.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/FloatingWindowService.kt)
+- `@JavascriptInterface` として `getMediaFileInfo(url)` および `shareMedia(url)` を追加・公開します。
 
 ## Verification Plan
 
 ### Automated Tests
-- Build project (`gradle_build`) to ensure no compilation errors.
+- なし（HTML/CSS/JS/KotlinのWebView連携のため、自動テスト対象外）
 
 ### Manual Verification
-- Verify the warning note appears at the top of `rewards.html`.
-- Test date rollback scenario (advance device date, earn/bonus coin, roll back date, try to use or earn coin, verify error message is shown).
+- 履歴画面からタスク完了時の写真/動画をタップして全画面表示する。
+- ヘッダーの「情報」ボタンをタップし、情報表示モーダルが開くことを確認する。
+- モーダル内に「撮影日時」「ファイルサイズ」「ピクセル数」（動画の場合は「長さ」）が正しく表示されることを確認する。
+- モーダル内の「共有」ボタンをタップし、共有インテントが起動することを確認する。
+- モーダル内の「削除」ボタンをタップし、確認ダイアログ経由でメディアが削除されることを確認する。
+- モーダル領域外タップおよびバックボタンでモーダルが閉じることを確認する。

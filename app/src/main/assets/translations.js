@@ -534,7 +534,18 @@ const translations = {
         battery_detail_desc: "アプリがバックグラウンドにいる時でも、システムによって勝手に終了されないようにします。長時間タイマーを動かす場合に必須です。",
         battery_step1: "1. 「許可」を選択します",
         btn_open_settings: "設定画面を開く",
-        btn_back_to_list: "戻る"
+        btn_back_to_list: "戻る",
+        title_media_info_modal: "メディア詳細情報",
+        label_media_task_name: "タスク名",
+        label_media_capture_date: "撮影日時",
+        label_media_file_size: "ファイルサイズ",
+        label_media_pixel_size: "ピクセル数",
+        label_media_duration: "長さ",
+        btn_share: "共有",
+        btn_delete: "削除",
+        msg_delete_media_confirm: "このメディアを削除してもよろしいですか？",
+        msg_share_not_supported: "共有機能はお使いの環境でサポートされていません。",
+        val_unknown: "不明"
     },
     en: {
         tab_tasks: "Tasks",
@@ -1073,6 +1084,17 @@ const translations = {
         battery_detail_desc: "Ensures the app is not forcefully closed by the system while in the background. Essential for long-running timers.",
         battery_step1: "1. Select 'Allow'",
         btn_open_settings: "Open Settings",
-        btn_back_to_list: "Back"
+        btn_back_to_list: "Back",
+        title_media_info_modal: "Media Details",
+        label_media_task_name: "Task Name",
+        label_media_capture_date: "Capture Date",
+        label_media_file_size: "File Size",
+        label_media_pixel_size: "Dimensions",
+        label_media_duration: "Duration",
+        btn_share: "Share",
+        btn_delete: "Delete",
+        msg_delete_media_confirm: "Are you sure you want to delete this media?",
+        msg_share_not_supported: "Share feature is not supported in this environment.",
+        val_unknown: "Unknown"
     }
 };

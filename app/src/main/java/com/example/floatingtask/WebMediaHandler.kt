@@ -159,4 +159,106 @@ class WebMediaHandler(
         )
         listener.onRecordVideo(uri, file)
     }
+
+    fun getMediaFileInfo(url: String): String {
+        val json = org.json.JSONObject()
+        try {
+            var filePath = url
+            if (filePath.startsWith("file://")) {
+                filePath = filePath.substring(7)
+            }
+            val file = File(filePath)
+            if (!file.exists()) {
+                json.put("exists", false)
+                return json.toString()
+            }
+
+            json.put("exists", true)
+            json.put("size", file.length())
+            json.put("lastModified", file.lastModified())
+
+            val lowerPath = filePath.lowercase(Locale.getDefault())
+            val isVideo = lowerPath.endsWith(".mp4") || lowerPath.endsWith(".mkv") || lowerPath.endsWith(".webm") || lowerPath.endsWith(".3gp")
+            json.put("isVideo", isVideo)
+
+            if (isVideo) {
+                val retriever = android.media.MediaMetadataRetriever()
+                try {
+                    retriever.setDataSource(filePath)
+                    val widthStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                    val heightStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                    val durationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+                    val rotationStr = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+
+                    var w = widthStr?.toIntOrNull() ?: 0
+                    var h = heightStr?.toIntOrNull() ?: 0
+                    val rot = rotationStr?.toIntOrNull() ?: 0
+                    if (rot == 90 || rot == 270) {
+                        val temp = w
+                        w = h
+                        h = temp
+                    }
+                    json.put("width", w)
+                    json.put("height", h)
+                    json.put("durationMs", durationStr?.toLongOrNull() ?: 0L)
+                } catch (e: Exception) {
+                    AppLogger.log(context, "Error reading video metadata: ${e.message}")
+                } finally {
+                    try { retriever.release() } catch (_: Exception) {}
+                }
+            } else {
+                val options = android.graphics.BitmapFactory.Options().apply {
+                    inJustDecodeBounds = true
+                }
+                android.graphics.BitmapFactory.decodeFile(filePath, options)
+                json.put("width", options.outWidth)
+                json.put("height", options.outHeight)
+            }
+        } catch (e: Exception) {
+            AppLogger.log(context, "Error getting media file info: ${e.message}")
+            json.put("error", e.message ?: "Unknown error")
+        }
+        return json.toString()
+    }
+
+    fun shareMedia(url: String) {
+        try {
+            var filePath = url
+            if (filePath.startsWith("file://")) {
+                filePath = filePath.substring(7)
+            }
+            val file = File(filePath)
+            if (!file.exists()) return
+
+            val contentUri = androidx.core.content.FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
+
+            val lowerPath = filePath.lowercase(Locale.getDefault())
+            val mimeType = if (lowerPath.endsWith(".mp4") || lowerPath.endsWith(".mkv") || lowerPath.endsWith(".webm") || lowerPath.endsWith(".3gp")) {
+                "video/*"
+            } else {
+                "image/*"
+            }
+
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                try {
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = mimeType
+                        putExtra(Intent.EXTRA_STREAM, contentUri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    val chooser = Intent.createChooser(intent, "Share Media")
+                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(chooser)
+                } catch (e: Exception) {
+                    AppLogger.log(context, "Error sharing media: ${e.message}")
+                }
+            }
+        } catch (e: Exception) {
+            AppLogger.log(context, "Failed to share media: ${e.message}")
+        }
+    }
 }

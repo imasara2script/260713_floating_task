@@ -943,6 +943,12 @@ class MainActivity : AppCompatActivity(),
         fun recordVideo() = mediaHandler.recordVideo()
 
         @JavascriptInterface
+        fun getMediaFileInfo(url: String): String = mediaHandler.getMediaFileInfo(url)
+
+        @JavascriptInterface
+        fun shareMedia(url: String) = mediaHandler.shareMedia(url)
+
+        @JavascriptInterface
         fun checkCameraPermissionGranted(): Boolean = permissionHandler.checkCameraPermissionGranted()
 
         @JavascriptInterface

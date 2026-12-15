@@ -40,6 +40,12 @@ var originalTasksBeforeSort = null;
 
 function handleBack() {
     // Check modals priority
+    const mediaInfoModal = document.getElementById('mediaInfoModal');
+    if (mediaInfoModal && mediaInfoModal.style.display === 'flex') {
+        closeMediaInfoModal();
+        return true;
+    }
+
     const mediaViewer = document.getElementById('fullScreenMediaViewer');
     if (mediaViewer && mediaViewer.style.display === 'flex') {
         closeMediaViewer();

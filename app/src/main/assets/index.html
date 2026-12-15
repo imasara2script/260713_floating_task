@@ -469,8 +469,11 @@
     <!-- Full-Screen Media Viewer -->
     <div id="fullScreenMediaViewer" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.95); flex-direction: column; align-items: center; justify-content: space-between; padding: 16px; box-sizing: border-box; touch-action: none;">
         <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; color: white; padding: 8px 0;">
-            <div id="mediaViewerInfo" style="font-size: 13px; opacity: 0.8;"></div>
-            <button onclick="closeMediaViewer()" style="background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 0 8px;">✕</button>
+            <div id="mediaViewerInfo" style="font-size: 13px; opacity: 0.8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-grow: 1; margin-right: 8px;"></div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <button onclick="openMediaInfoModal()" style="background: none; border: none; color: white; font-size: 20px; cursor: pointer; padding: 4px 8px;" title="情報表示">ℹ️</button>
+                <button onclick="closeMediaViewer()" style="background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 0 8px;">✕</button>
+            </div>
         </div>
         <div id="mediaViewerContentContainer" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; width: 100%; max-height: calc(100vh - 120px); position: relative;">
             <!-- Rendered image or video -->
@@ -478,6 +481,21 @@
         <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; color: white; padding: 8px 0; font-size: 12px; opacity: 0.7; text-align: center;">
             <span>◀ 左右スワイプ: メディア切替</span>
             <span>上下スワイプ: 前後履歴ジャンプ ▶</span>
+        </div>
+    </div>
+
+    <!-- Media Info Modal -->
+    <div id="mediaInfoModal" class="modal-overlay" style="display: none; z-index: 10000;" onclick="closeMediaInfoModalOnBackdrop(event)">
+        <div class="modal-content" style="max-width: 320px; width: 90%;">
+            <div class="modal-title" style="margin-bottom: 12px; font-weight: bold; border-bottom: 1px solid #eee; padding-bottom: 8px;" data-i18n="title_media_info_modal">メディア詳細情報</div>
+            <div id="mediaInfoDetails" style="font-size: 13px; color: #333; line-height: 1.6; margin-bottom: 16px;">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+                <button class="btn btn-secondary" onclick="shareCurrentMedia()" style="padding: 6px 14px; display: flex; align-items: center; gap: 4px;" data-i18n="btn_share">共有</button>
+                <button class="btn btn-secondary" onclick="deleteCurrentMedia()" style="padding: 6px 14px; background: #fff5f5; color: #dc3545; border: 1px solid #ffdada; display: flex; align-items: center; gap: 4px;" data-i18n="btn_delete">削除</button>
+                <button class="btn btn-secondary" onclick="closeMediaInfoModal()" style="padding: 6px 14px;" data-i18n="btn_close">閉じる</button>
+            </div>
         </div>
     </div>
 

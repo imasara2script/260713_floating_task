@@ -184,6 +184,7 @@ function showModal(title, options) {
             else handleCancel();
         }
     };
+    modal.style.zIndex = options.zIndex || '11000';
     modal.style.display = 'flex';
     if (options.showInput || options.showTextarea) {
         setTimeout(function() {
@@ -196,7 +197,10 @@ function showModal(title, options) {
 
 function closeModal() {
     var modal = document.getElementById('customModal');
-    if (modal) modal.style.display = 'none';
+    if (modal) {
+        modal.style.display = 'none';
+        modal.style.zIndex = '';
+    }
     var existingCards = document.getElementById('customChoiceCardsContainer');
     if (existingCards) existingCards.remove();
     var existingEarnLink = document.getElementById('customEarnCoinContainer');
@@ -1284,6 +1288,7 @@ function openMediaViewer(historyId, mediaIndex) {
 window.openMediaViewer = openMediaViewer;
 
 function closeMediaViewer() {
+    closeMediaInfoModal();
     var viewer = document.getElementById('fullScreenMediaViewer');
     if (viewer) {
         viewer.style.display = 'none';
@@ -1299,6 +1304,172 @@ function closeMediaViewer() {
     currentSwipeTarget = null;
 }
 window.closeMediaViewer = closeMediaViewer;
+
+function formatMediaFileSize(bytes) {
+    if (!bytes || isNaN(bytes) || bytes <= 0) return getTranslation('val_unknown');
+    if (bytes >= 1024 * 1024) {
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+    return (bytes / 1024).toFixed(1) + ' KB';
+}
+
+function formatMediaDuration(ms) {
+    if (!ms || isNaN(ms) || ms <= 0) return getTranslation('val_unknown');
+    var totalSeconds = Math.floor(ms / 1000);
+    var minutes = Math.floor(totalSeconds / 60);
+    var seconds = totalSeconds % 60;
+    if (minutes > 0) {
+        return `${minutes}分${seconds < 10 ? '0' : ''}${seconds}秒`;
+    }
+    return `${seconds}秒`;
+}
+
+function openMediaInfoModal() {
+    if (mediaViewerList.length === 0) return;
+    var currentHistory = mediaViewerList[currentViewerHistoryIndex];
+    if (!currentHistory || !currentHistory.media || currentHistory.media.length === 0) return;
+    var mediaItem = currentHistory.media[currentViewerMediaIndex];
+    if (!mediaItem) return;
+
+    var detailsEl = document.getElementById('mediaInfoDetails');
+    var modal = document.getElementById('mediaInfoModal');
+    if (!detailsEl || !modal) return;
+
+    var captureDateStr = new Date(currentHistory.completedAt).toLocaleString();
+    var isVideo = mediaItem.type === 'video' || (mediaItem.url && (mediaItem.url.endsWith('.mp4') || mediaItem.url.endsWith('.mkv') || mediaItem.url.endsWith('.webm')));
+
+    var renderDetailsHtml = function(size, width, height, durationMs) {
+        var sizeText = formatMediaFileSize(size);
+        var resText = (width > 0 && height > 0) ? `${width} × ${height} px` : getTranslation('val_unknown');
+        var html = `
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <div><strong>${getTranslation('label_media_task_name')}:</strong> ${escapeHtml(currentHistory.text || '')}</div>
+                <div><strong>${getTranslation('label_media_capture_date')}:</strong> ${captureDateStr}</div>
+                <div><strong>${getTranslation('label_media_file_size')}:</strong> ${sizeText}</div>
+                <div><strong>${getTranslation('label_media_pixel_size')}:</strong> ${resText}</div>
+                ${isVideo ? `<div><strong>${getTranslation('label_media_duration')}:</strong> ${formatMediaDuration(durationMs)}</div>` : ''}
+            </div>
+        `;
+        detailsEl.innerHTML = html;
+    };
+
+    renderDetailsHtml(0, 0, 0, 0);
+    modal.style.display = 'flex';
+
+    if (typeof Android !== 'undefined' && Android.getMediaFileInfo) {
+        try {
+            var infoJson = Android.getMediaFileInfo(mediaItem.url);
+            var info = JSON.parse(infoJson || '{}');
+            if (info && info.exists) {
+                renderDetailsHtml(info.size || 0, info.width || 0, info.height || 0, info.durationMs || 0);
+                return;
+            }
+        } catch (e) {
+            console.error('Error parsing Android media file info:', e);
+        }
+    }
+
+    if (isVideo) {
+        var videoEl = document.querySelector('#mediaSlideCurrent video');
+        if (videoEl) {
+            var w = videoEl.videoWidth || 0;
+            var h = videoEl.videoHeight || 0;
+            var d = (videoEl.duration && !isNaN(videoEl.duration)) ? Math.round(videoEl.duration * 1000) : 0;
+            renderDetailsHtml(0, w, h, d);
+        }
+    } else {
+        var imgEl = document.querySelector('#mediaSlideCurrent img');
+        if (imgEl) {
+            renderDetailsHtml(0, imgEl.naturalWidth || 0, imgEl.naturalHeight || 0, 0);
+        }
+    }
+}
+window.openMediaInfoModal = openMediaInfoModal;
+
+function closeMediaInfoModal() {
+    var modal = document.getElementById('mediaInfoModal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+window.closeMediaInfoModal = closeMediaInfoModal;
+
+function closeMediaInfoModalOnBackdrop(e) {
+    if (e.target === document.getElementById('mediaInfoModal')) {
+        closeMediaInfoModal();
+    }
+}
+window.closeMediaInfoModalOnBackdrop = closeMediaInfoModalOnBackdrop;
+
+function shareCurrentMedia() {
+    if (mediaViewerList.length === 0) return;
+    var currentHistory = mediaViewerList[currentViewerHistoryIndex];
+    if (!currentHistory || !currentHistory.media || currentHistory.media.length === 0) return;
+    var mediaItem = currentHistory.media[currentViewerMediaIndex];
+    if (!mediaItem) return;
+
+    if (typeof Android !== 'undefined' && Android.shareMedia) {
+        Android.shareMedia(mediaItem.url);
+    } else if (navigator.share) {
+        navigator.share({
+            title: currentHistory.text || 'Task Media',
+            url: mediaItem.url
+        }).catch(err => console.log('Share canceled or error:', err));
+    } else {
+        if (typeof showModal === 'function') {
+            showModal(getTranslation('msg_share_not_supported'), { hideCancel: true, zIndex: 11000 });
+        }
+    }
+}
+window.shareCurrentMedia = shareCurrentMedia;
+
+function deleteCurrentMedia() {
+    if (mediaViewerList.length === 0) return;
+    var currentHistory = mediaViewerList[currentViewerHistoryIndex];
+    if (!currentHistory || !currentHistory.media || currentHistory.media.length === 0) return;
+
+    if (typeof showModal === 'function') {
+        showModal(getTranslation('msg_delete_media_confirm'), {
+            cancelText: getTranslation('btn_cancel'),
+            zIndex: 11000,
+            onConfirm: () => {
+                currentHistory.media.splice(currentViewerMediaIndex, 1);
+
+                if (typeof saveTasks === 'function') {
+                    saveTasks();
+                }
+
+                closeMediaInfoModal();
+
+                if (currentHistory.media.length > 0) {
+                    if (currentViewerMediaIndex >= currentHistory.media.length) {
+                        currentViewerMediaIndex = currentHistory.media.length - 1;
+                    }
+                    renderCurrentViewerMedia();
+                } else {
+                    mediaViewerList = history.filter(h => h.media && h.media.length > 0);
+                    if (mediaViewerList.length === 0) {
+                        closeMediaViewer();
+                    } else {
+                        if (currentViewerHistoryIndex >= mediaViewerList.length) {
+                            currentViewerHistoryIndex = mediaViewerList.length - 1;
+                        }
+                        currentViewerMediaIndex = 0;
+                        renderCurrentViewerMedia();
+                    }
+                }
+
+                if (typeof renderHistory === 'function') {
+                    renderHistory();
+                }
+                if (typeof renderTaskHistory === 'function' && typeof currentCalendarTaskId !== 'undefined' && currentCalendarTaskId) {
+                    renderTaskHistory(currentCalendarTaskId);
+                }
+            }
+        });
+    }
+}
+window.deleteCurrentMedia = deleteCurrentMedia;
 
 function buildMediaElementHtml(mediaItem, autoplayVideo) {
     if (!mediaItem) return '';
