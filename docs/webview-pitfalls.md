@@ -73,3 +73,47 @@ fun setAdStockCount(count: Any?) {
 @JavascriptInterface
 fun setAdStockCount(count: Int) = adCoinHandler.setAdStockCount(count)
 ```
+
+---
+
+## 失敗事例 3: フローティングウィンドウの `setFocusable(true)` 実行時の WindowManager タッチイベントブロックとフォーカス解除漏れ
+
+### 症状（Symptom）
+フローティングウィンドウでタスク追加画面やメモ入力画面を開き、キーボード入力のために `setFocusable(true)` を呼び出すと、それ以降フローティングウィンドウの外側（他アプリやAndroidのホーム画面など）が一切タッチ操作できなくなる。
+
+### 原因（Root Cause）
+1. Android WindowManager の仕様上、`TYPE_APPLICATION_OVERLAY` ウィンドウから `FLAG_NOT_FOCUSABLE` を除去した際、`FLAG_NOT_TOUCH_MODAL` が設定されていないと、OSがそのウィンドウをモーダルウィンドウとみなして画面全体のタッチイベントをブロックしてしまう。
+2. JS側でタスク追加の保存・キャンセル時に `Android.setFocusable(isFloatingExpanded)` を呼び出していたため、展開モード時 (`isFloatingExpanded = true`) は入力完了後も `setFocusable(true)` が解除されず継続していた。
+
+### NG例（Avoid）
+```kotlin
+// Kotlin 側: FLAG_NOT_TOUCH_MODAL を指定せず FLAG_NOT_FOCUSABLE だけを切り替える
+if (focusable) {
+    params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+}
+```
+```javascript
+// JS側: タスク入力終了時に isFloatingExpanded を渡してしまう
+function cancelFloatingAddTask() {
+    ...
+    if (typeof Android !== 'undefined' && Android.setFocusable) Android.setFocusable(isFloatingExpanded);
+}
+```
+
+### OK例（Do instead）
+```kotlin
+// Kotlin 側: FLAG_NOT_TOUCH_MODAL を常に保持する
+if (focusable) {
+    params.flags = (params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()) or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+} else {
+    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+}
+```
+```javascript
+// JS側: タスク入力終了時は明示的に false を渡してフォーカスを解除する
+function cancelFloatingAddTask() {
+    ...
+    if (typeof Android !== 'undefined' && Android.setFocusable) Android.setFocusable(false);
+}
+```
+

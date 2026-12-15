@@ -93,7 +93,7 @@
         function cancelFloatingAddTask() {
             isAddingFloatingTask = false;
             restoreOriginalHeight();
-            if (typeof Android !== 'undefined' && Android.setFocusable) Android.setFocusable(isFloatingExpanded);
+            if (typeof Android !== 'undefined' && Android.setFocusable) Android.setFocusable(false);
             render();
         }
 
@@ -128,7 +128,7 @@
 
             isAddingFloatingTask = false;
             restoreOriginalHeight();
-            if (typeof Android !== 'undefined' && Android.setFocusable) Android.setFocusable(isFloatingExpanded);
+            if (typeof Android !== 'undefined' && Android.setFocusable) Android.setFocusable(false);
             render();
         }
 

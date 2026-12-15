@@ -449,7 +449,7 @@ class FloatingWindowService : Service() {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         )
 
@@ -1045,12 +1045,12 @@ class FloatingWindowService : Service() {
                 val webView: WebView = view.findViewById(R.id.floatingWebView)
                 
                 if (focusable) {
-                    // FLAG_NOT_FOCUSABLE を除外して入力を可能にする
-                    params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+                    // FLAG_NOT_FOCUSABLE を除外して入力を可能にし、FLAG_NOT_TOUCH_MODAL を付与して画面外の操作を維持する
+                    params.flags = (params.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()) or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                     webView.requestFocus()
                 } else {
-                    // FLAG_NOT_FOCUSABLE を追加して背後の操作を優先する
-                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    // FLAG_NOT_FOCUSABLE を追加して背後の操作を優先し、FLAG_NOT_TOUCH_MODAL を維持する
+                    params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                 }
                 windowManager.updateViewLayout(view, params)
             }
