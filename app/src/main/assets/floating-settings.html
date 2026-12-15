@@ -416,18 +416,14 @@
 
             var titleText = getTranslation('section_collapsed');
             if (!sessionUnlocked) {
-                var cost = (typeof Android !== 'undefined' && Android.getCoinCost) ? Android.getCoinCost('floating_collapsed_unlock') : 50;
-                header.textContent = '▶ ' + titleText + ' (🔒 ' + cost + 'コイン / 広告・1コインで一時利用)';
+                header.innerHTML = titleText + ' 🔒';
                 card.style.display = 'none';
+            } else if (!permanentUnlocked) {
+                header.innerHTML = titleText + ' 🔓';
+                card.style.display = collapsed ? 'none' : 'block';
             } else {
-                var badgeHtml = permanentUnlocked ? '' : (' (<span style="color: #888; font-weight: normal; font-size: 13px;">' + getTranslation('label_session_unlocked_badge') + '</span>)');
-                if (collapsed) {
-                    header.innerHTML = '▶ ' + titleText + badgeHtml;
-                    card.style.display = 'none';
-                } else {
-                    header.innerHTML = '▼ ' + titleText + badgeHtml;
-                    card.style.display = 'block';
-                }
+                header.innerHTML = titleText;
+                card.style.display = collapsed ? 'none' : 'block';
             }
         }
 
