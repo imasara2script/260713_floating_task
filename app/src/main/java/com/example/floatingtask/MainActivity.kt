@@ -949,6 +949,9 @@ class MainActivity : AppCompatActivity(),
         fun shareMedia(url: String) = mediaHandler.shareMedia(url)
 
         @JavascriptInterface
+        fun deleteMediaFile(url: String): Boolean = mediaHandler.deleteMediaFile(url)
+
+        @JavascriptInterface
         fun checkCameraPermissionGranted(): Boolean = permissionHandler.checkCameraPermissionGranted()
 
         @JavascriptInterface

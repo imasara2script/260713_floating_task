@@ -1427,12 +1427,21 @@ function deleteCurrentMedia() {
     if (mediaViewerList.length === 0) return;
     var currentHistory = mediaViewerList[currentViewerHistoryIndex];
     if (!currentHistory || !currentHistory.media || currentHistory.media.length === 0) return;
+    var mediaItem = currentHistory.media[currentViewerMediaIndex];
 
     if (typeof showModal === 'function') {
         showModal(getTranslation('msg_delete_media_confirm'), {
             cancelText: getTranslation('btn_cancel'),
             zIndex: 11000,
             onConfirm: () => {
+                if (mediaItem && mediaItem.url && typeof Android !== 'undefined' && Android.deleteMediaFile) {
+                    try {
+                        Android.deleteMediaFile(mediaItem.url);
+                    } catch (e) {
+                        console.error('Error deleting media file:', e);
+                    }
+                }
+
                 currentHistory.media.splice(currentViewerMediaIndex, 1);
 
                 if (typeof saveTasks === 'function') {

@@ -261,4 +261,23 @@ class WebMediaHandler(
             AppLogger.log(context, "Failed to share media: ${e.message}")
         }
     }
+
+    fun deleteMediaFile(url: String): Boolean {
+        try {
+            var filePath = url
+            if (filePath.startsWith("file://")) {
+                filePath = filePath.substring(7)
+            }
+            val file = File(filePath)
+            val taskMediaDir = File(context.filesDir, "task_media")
+            if (file.exists() && file.canonicalPath.startsWith(taskMediaDir.canonicalPath)) {
+                val deleted = file.delete()
+                AppLogger.log(context, "Deleted media file: $filePath, success: $deleted")
+                return deleted
+            }
+        } catch (e: Exception) {
+            AppLogger.log(context, "Failed to delete media file: ${e.message}")
+        }
+        return false
+    }
 }
