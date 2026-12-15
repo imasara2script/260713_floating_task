@@ -1217,113 +1217,7 @@ function confirmCompleteTaskWithMedia() {
 }
 window.confirmCompleteTaskWithMedia = confirmCompleteTaskWithMedia;
 
-var mediaViewerList = [];
-var currentViewerHistoryIndex = 0;
-var currentViewerMediaIndex = 0;
-var touchStartX = 0;
-var touchStartY = 0;
 
-function openMediaViewer(historyId, mediaIndex) {
-    mediaViewerList = history.filter(h => h.media && h.media.length > 0);
-    var hIndex = mediaViewerList.findIndex(h => h.id === historyId);
-    if (hIndex === -1) return;
-
-    currentViewerHistoryIndex = hIndex;
-    currentViewerMediaIndex = mediaIndex || 0;
-
-    var viewer = document.getElementById('fullScreenMediaViewer');
-    if (viewer) {
-        viewer.style.display = 'flex';
-        renderCurrentViewerMedia();
-        setupViewerGestures();
-    }
-}
-window.openMediaViewer = openMediaViewer;
-
-function closeMediaViewer() {
-    var viewer = document.getElementById('fullScreenMediaViewer');
-    if (viewer) {
-        viewer.style.display = 'none';
-    }
-    mediaViewerList = [];
-}
-window.closeMediaViewer = closeMediaViewer;
-
-function renderCurrentViewerMedia() {
-    if (mediaViewerList.length === 0) return;
-    var currentHistory = mediaViewerList[currentViewerHistoryIndex];
-    if (!currentHistory || !currentHistory.media || currentHistory.media.length === 0) return;
-
-    if (currentViewerMediaIndex >= currentHistory.media.length) {
-        currentViewerMediaIndex = currentHistory.media.length - 1;
-    }
-    if (currentViewerMediaIndex < 0) currentViewerMediaIndex = 0;
-
-    var mediaItem = currentHistory.media[currentViewerMediaIndex];
-    var container = document.getElementById('mediaViewerContentContainer');
-    var infoEl = document.getElementById('mediaViewerInfo');
-    if (!container || !infoEl) return;
-
-    if (mediaItem.type === 'video') {
-        container.innerHTML = `<video src="${mediaItem.url}" controls autoplay playsinline style="max-width:100%; max-height:100%; object-fit:contain;"></video>`;
-    } else {
-        container.innerHTML = `<img src="${mediaItem.url}" style="max-width:100%; max-height:100%; object-fit:contain;">`;
-    }
-
-    infoEl.textContent = `${currentHistory.text} | ${new Date(currentHistory.completedAt).toLocaleString()} (メディア ${currentViewerMediaIndex + 1}/${currentHistory.media.length}, 履歴 ${currentViewerHistoryIndex + 1}/${mediaViewerList.length})`;
-}
-
-function setupViewerGestures() {
-    var viewer = document.getElementById('fullScreenMediaViewer');
-    if (!viewer || viewer.dataset.gestureSetup === 'true') return;
-    viewer.dataset.gestureSetup = 'true';
-
-    viewer.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) {
-            touchStartX = e.touches[0].clientX;
-            touchStartY = e.touches[0].clientY;
-        }
-    }, { passive: true });
-
-    viewer.addEventListener('touchend', (e) => {
-        if (e.changedTouches.length === 1) {
-            var deltaX = e.changedTouches[0].clientX - touchStartX;
-            var deltaY = e.changedTouches[0].clientY - touchStartY;
-            var absX = Math.abs(deltaX);
-            var absY = Math.abs(deltaY);
-            var threshold = 50;
-
-            if (absX > absY && absX > threshold) {
-                var currentHistory = mediaViewerList[currentViewerHistoryIndex];
-                if (deltaX < 0) {
-                    if (currentViewerMediaIndex < currentHistory.media.length - 1) {
-                        currentViewerMediaIndex++;
-                        renderCurrentViewerMedia();
-                    }
-                } else {
-                    if (currentViewerMediaIndex > 0) {
-                        currentViewerMediaIndex--;
-                        renderCurrentViewerMedia();
-                    }
-                }
-            } else if (absY > absX && absY > threshold) {
-                if (deltaY < 0) {
-                    if (currentViewerHistoryIndex < mediaViewerList.length - 1) {
-                        currentViewerHistoryIndex++;
-                        currentViewerMediaIndex = 0;
-                        renderCurrentViewerMedia();
-                    }
-                } else {
-                    if (currentViewerHistoryIndex > 0) {
-                        currentViewerHistoryIndex--;
-                        currentViewerMediaIndex = 0;
-                        renderCurrentViewerMedia();
-                    }
-                }
-            }
-        }
-    }, { passive: true });
-}
 
 function removeHyperlinkItem(id) {
     showModal(getTranslation('msg_confirm_delete_link'), {
@@ -1357,6 +1251,308 @@ function updateHyperlinkData(id, field, value) {
     if (l) l[field] = value;
 }
 window.updateHyperlinkData = updateHyperlinkData;
+
+var mediaViewerList = [];
+var currentViewerHistoryIndex = 0;
+var currentViewerMediaIndex = 0;
+var touchStartX = 0;
+var touchStartY = 0;
+var isDragging = false;
+var isAnimatingSlide = false;
+var dragDirection = null;
+var currentSwipeTarget = null; // { direction: 'next'|'prev'|'nextHistory'|'prevHistory', mediaItem: Object }
+
+function openMediaViewer(historyId, mediaIndex) {
+    mediaViewerList = history.filter(h => h.media && h.media.length > 0);
+    var hIndex = mediaViewerList.findIndex(h => h.id === historyId);
+    if (hIndex === -1) return;
+
+    currentViewerHistoryIndex = hIndex;
+    currentViewerMediaIndex = mediaIndex || 0;
+    isDragging = false;
+    isAnimatingSlide = false;
+    dragDirection = null;
+    currentSwipeTarget = null;
+
+    var viewer = document.getElementById('fullScreenMediaViewer');
+    if (viewer) {
+        viewer.style.display = 'flex';
+        renderCurrentViewerMedia();
+        setupViewerGestures();
+    }
+}
+window.openMediaViewer = openMediaViewer;
+
+function closeMediaViewer() {
+    var viewer = document.getElementById('fullScreenMediaViewer');
+    if (viewer) {
+        viewer.style.display = 'none';
+    }
+    var container = document.getElementById('mediaViewerContentContainer');
+    if (container) {
+        container.innerHTML = '';
+    }
+    mediaViewerList = [];
+    isDragging = false;
+    isAnimatingSlide = false;
+    dragDirection = null;
+    currentSwipeTarget = null;
+}
+window.closeMediaViewer = closeMediaViewer;
+
+function buildMediaElementHtml(mediaItem, autoplayVideo) {
+    if (!mediaItem) return '';
+    if (mediaItem.type === 'video') {
+        var autoplayAttr = autoplayVideo ? 'controls autoplay playsinline' : 'playsinline preload="metadata"';
+        return `<video src="${mediaItem.url}" ${autoplayAttr} style="max-width:100%; max-height:100%; object-fit:contain;"></video>`;
+    }
+    return `<img src="${mediaItem.url}" style="max-width:100%; max-height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none;">`;
+}
+
+function getAdjacentMediaTarget(direction) {
+    if (mediaViewerList.length === 0) return null;
+    var currentHistory = mediaViewerList[currentViewerHistoryIndex];
+    if (!currentHistory) return null;
+
+    if (direction === 'next') {
+        if (currentViewerMediaIndex < currentHistory.media.length - 1) {
+            return {
+                direction: 'next',
+                mediaItem: currentHistory.media[currentViewerMediaIndex + 1]
+            };
+        }
+    } else if (direction === 'prev') {
+        if (currentViewerMediaIndex > 0) {
+            return {
+                direction: 'prev',
+                mediaItem: currentHistory.media[currentViewerMediaIndex - 1]
+            };
+        }
+    } else if (direction === 'nextHistory') {
+        if (currentViewerHistoryIndex < mediaViewerList.length - 1) {
+            var nextHist = mediaViewerList[currentViewerHistoryIndex + 1];
+            if (nextHist && nextHist.media && nextHist.media.length > 0) {
+                return {
+                    direction: 'nextHistory',
+                    mediaItem: nextHist.media[0]
+                };
+            }
+        }
+    } else if (direction === 'prevHistory') {
+        if (currentViewerHistoryIndex > 0) {
+            var prevHist = mediaViewerList[currentViewerHistoryIndex - 1];
+            if (prevHist && prevHist.media && prevHist.media.length > 0) {
+                return {
+                    direction: 'prevHistory',
+                    mediaItem: prevHist.media[0]
+                };
+            }
+        }
+    }
+    return null;
+}
+
+function renderCurrentViewerMedia() {
+    if (mediaViewerList.length === 0) return;
+    var currentHistory = mediaViewerList[currentViewerHistoryIndex];
+    if (!currentHistory || !currentHistory.media || currentHistory.media.length === 0) return;
+
+    if (currentViewerMediaIndex >= currentHistory.media.length) {
+        currentViewerMediaIndex = currentHistory.media.length - 1;
+    }
+    if (currentViewerMediaIndex < 0) currentViewerMediaIndex = 0;
+
+    var mediaItem = currentHistory.media[currentViewerMediaIndex];
+    var container = document.getElementById('mediaViewerContentContainer');
+    var infoEl = document.getElementById('mediaViewerInfo');
+    if (!container || !infoEl) return;
+
+    container.style.overflow = 'hidden';
+    container.innerHTML = `
+        <div id="mediaSlideCurrent" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; will-change: transform; transform: translate3d(0, 0, 0);">
+            ${buildMediaElementHtml(mediaItem, true)}
+        </div>
+        <div id="mediaSlideAdjacent" style="position: absolute; inset: 0; display: none; align-items: center; justify-content: center; will-change: transform;"></div>
+    `;
+
+    currentSwipeTarget = null;
+    infoEl.textContent = `${currentHistory.text} | ${new Date(currentHistory.completedAt).toLocaleString()} (メディア ${currentViewerMediaIndex + 1}/${currentHistory.media.length}, 履歴 ${currentViewerHistoryIndex + 1}/${mediaViewerList.length})`;
+}
+
+function prepareAdjacentSlide(direction) {
+    var adjEl = document.getElementById('mediaSlideAdjacent');
+    if (!adjEl) return null;
+
+    var target = getAdjacentMediaTarget(direction);
+    if (!target) {
+        currentSwipeTarget = null;
+        adjEl.style.display = 'none';
+        adjEl.innerHTML = '';
+        return null;
+    }
+
+    if (!currentSwipeTarget || currentSwipeTarget.direction !== direction) {
+        currentSwipeTarget = target;
+        adjEl.style.transition = 'none';
+        adjEl.innerHTML = buildMediaElementHtml(target.mediaItem, false);
+        adjEl.style.display = 'flex';
+    }
+    return currentSwipeTarget;
+}
+
+function setupViewerGestures() {
+    var viewer = document.getElementById('fullScreenMediaViewer');
+    if (!viewer || viewer.dataset.gestureSetup === 'true') return;
+    viewer.dataset.gestureSetup = 'true';
+
+    viewer.addEventListener('touchstart', (e) => {
+        if (isAnimatingSlide) return;
+        if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            isDragging = true;
+            dragDirection = null;
+            currentSwipeTarget = null;
+
+            var currEl = document.getElementById('mediaSlideCurrent');
+            var adjEl = document.getElementById('mediaSlideAdjacent');
+            if (currEl) currEl.style.transition = 'none';
+            if (adjEl) {
+                adjEl.style.transition = 'none';
+                adjEl.style.display = 'none';
+            }
+        }
+    }, { passive: true });
+
+    viewer.addEventListener('touchmove', (e) => {
+        if (!isDragging || isAnimatingSlide || e.touches.length !== 1) return;
+        var currentX = e.touches[0].clientX;
+        var currentY = e.touches[0].clientY;
+        var deltaX = currentX - touchStartX;
+        var deltaY = currentY - touchStartY;
+
+        if (!dragDirection) {
+            if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+                dragDirection = Math.abs(deltaX) > Math.abs(deltaY) ? 'horizontal' : 'vertical';
+            } else {
+                return;
+            }
+        }
+
+        var currEl = document.getElementById('mediaSlideCurrent');
+        var adjEl = document.getElementById('mediaSlideAdjacent');
+        if (!currEl || !adjEl) return;
+
+        if (dragDirection === 'horizontal') {
+            var dir = deltaX < 0 ? 'next' : 'prev';
+            var target = prepareAdjacentSlide(dir);
+            if (target) {
+                currEl.style.transform = `translate3d(${deltaX}px, 0, 0)`;
+                var offsetPct = dir === 'next' ? '100%' : '-100%';
+                adjEl.style.transform = `translate3d(calc(${offsetPct} + ${deltaX}px), 0, 0)`;
+            } else {
+                // 端に達している場合は抵抗感をつけて少しだけ動かす
+                currEl.style.transform = `translate3d(${deltaX * 0.3}px, 0, 0)`;
+            }
+        } else if (dragDirection === 'vertical') {
+            var vDir = deltaY < 0 ? 'nextHistory' : 'prevHistory';
+            var vTarget = prepareAdjacentSlide(vDir);
+            if (vTarget) {
+                currEl.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+                var vOffsetPct = vDir === 'nextHistory' ? '100%' : '-100%';
+                adjEl.style.transform = `translate3d(0, calc(${vOffsetPct} + ${deltaY}px), 0)`;
+            } else {
+                currEl.style.transform = `translate3d(0, ${deltaY * 0.3}px, 0)`;
+            }
+        }
+    }, { passive: true });
+
+    viewer.addEventListener('touchend', (e) => {
+        if (!isDragging || isAnimatingSlide) return;
+        isDragging = false;
+
+        var currEl = document.getElementById('mediaSlideCurrent');
+        var adjEl = document.getElementById('mediaSlideAdjacent');
+        if (!currEl) return;
+
+        var deltaX = e.changedTouches[0].clientX - touchStartX;
+        var deltaY = e.changedTouches[0].clientY - touchStartY;
+        var threshold = 60;
+        var transitionStyle = 'transform 0.22s cubic-bezier(0.25, 0.8, 0.25, 1)';
+
+        if (dragDirection === 'horizontal' && Math.abs(deltaX) > threshold && currentSwipeTarget) {
+            isAnimatingSlide = true;
+            currEl.style.transition = transitionStyle;
+            if (adjEl) adjEl.style.transition = transitionStyle;
+
+            if (currentSwipeTarget.direction === 'next') {
+                currEl.style.transform = 'translate3d(-100%, 0, 0)';
+                if (adjEl) adjEl.style.transform = 'translate3d(0, 0, 0)';
+                setTimeout(() => {
+                    currentViewerMediaIndex++;
+                    isAnimatingSlide = false;
+                    renderCurrentViewerMedia();
+                }, 220);
+                return;
+            } else if (currentSwipeTarget.direction === 'prev') {
+                currEl.style.transform = 'translate3d(100%, 0, 0)';
+                if (adjEl) adjEl.style.transform = 'translate3d(0, 0, 0)';
+                setTimeout(() => {
+                    currentViewerMediaIndex--;
+                    isAnimatingSlide = false;
+                    renderCurrentViewerMedia();
+                }, 220);
+                return;
+            }
+        } else if (dragDirection === 'vertical' && Math.abs(deltaY) > threshold && currentSwipeTarget) {
+            isAnimatingSlide = true;
+            currEl.style.transition = transitionStyle;
+            if (adjEl) adjEl.style.transition = transitionStyle;
+
+            if (currentSwipeTarget.direction === 'nextHistory') {
+                currEl.style.transform = 'translate3d(0, -100%, 0)';
+                if (adjEl) adjEl.style.transform = 'translate3d(0, 0, 0)';
+                setTimeout(() => {
+                    currentViewerHistoryIndex++;
+                    currentViewerMediaIndex = 0;
+                    isAnimatingSlide = false;
+                    renderCurrentViewerMedia();
+                }, 220);
+                return;
+            } else if (currentSwipeTarget.direction === 'prevHistory') {
+                currEl.style.transform = 'translate3d(0, 100%, 0)';
+                if (adjEl) adjEl.style.transform = 'translate3d(0, 0, 0)';
+                setTimeout(() => {
+                    currentViewerHistoryIndex--;
+                    currentViewerMediaIndex = 0;
+                    isAnimatingSlide = false;
+                    renderCurrentViewerMedia();
+                }, 220);
+                return;
+            }
+        }
+
+        // しきい値未満または端の場合は元の位置へ戻す
+        isAnimatingSlide = true;
+        currEl.style.transition = transitionStyle;
+        currEl.style.transform = 'translate3d(0, 0, 0)';
+        if (adjEl && currentSwipeTarget) {
+            adjEl.style.transition = transitionStyle;
+            if (currentSwipeTarget.direction === 'next') adjEl.style.transform = 'translate3d(100%, 0, 0)';
+            else if (currentSwipeTarget.direction === 'prev') adjEl.style.transform = 'translate3d(-100%, 0, 0)';
+            else if (currentSwipeTarget.direction === 'nextHistory') adjEl.style.transform = 'translate3d(0, 100%, 0)';
+            else if (currentSwipeTarget.direction === 'prevHistory') adjEl.style.transform = 'translate3d(0, -100%, 0)';
+        }
+        setTimeout(() => {
+            if (adjEl) {
+                adjEl.style.display = 'none';
+                adjEl.innerHTML = '';
+            }
+            currentSwipeTarget = null;
+            isAnimatingSlide = false;
+        }, 220);
+    }, { passive: true });
+}
 
 function openMediaAttachmentModalForTaskId(taskId, autoCapture) {
     console.log("[CAM_FLOW] openMediaAttachmentModalForTaskId start: taskId=" + taskId + " (" + typeof taskId + "), autoCapture=" + autoCapture + ", tasksLen=" + (typeof tasks !== 'undefined' && tasks ? tasks.length : -1));
