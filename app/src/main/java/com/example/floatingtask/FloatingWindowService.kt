@@ -1299,6 +1299,7 @@ class FloatingWindowService : Service() {
                 override fun onRestoreData() {}
                 override fun onTakePhoto(uri: Uri, file: java.io.File) {}
                 override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+                override fun onExportMedia() {}
             })
             return handler.getMediaFileInfo(url)
         }
@@ -1311,6 +1312,7 @@ class FloatingWindowService : Service() {
                 override fun onRestoreData() {}
                 override fun onTakePhoto(uri: Uri, file: java.io.File) {}
                 override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+                override fun onExportMedia() {}
             })
             return handler.getMediaStorageSize()
         }
@@ -1323,6 +1325,7 @@ class FloatingWindowService : Service() {
                 override fun onRestoreData() {}
                 override fun onTakePhoto(uri: Uri, file: java.io.File) {}
                 override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+                override fun onExportMedia() {}
             })
             handler.shareMedia(url)
         }
@@ -1335,8 +1338,22 @@ class FloatingWindowService : Service() {
                 override fun onRestoreData() {}
                 override fun onTakePhoto(uri: Uri, file: java.io.File) {}
                 override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+                override fun onExportMedia() {}
             })
             return handler.deleteMediaFile(url)
+        }
+
+        @JavascriptInterface
+        fun deleteAllMediaFiles(): Int {
+            val handler = WebMediaHandler(this@FloatingWindowService, object : WebMediaHandler.MediaActionListener {
+                override fun onPickRingtone(intent: Intent) {}
+                override fun onBackupData(fileName: String, jsonData: String, type: String) {}
+                override fun onRestoreData() {}
+                override fun onTakePhoto(uri: Uri, file: java.io.File) {}
+                override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+                override fun onExportMedia() {}
+            })
+            return handler.deleteAllMediaFiles()
         }
 
         @JavascriptInterface

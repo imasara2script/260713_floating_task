@@ -208,7 +208,13 @@
             <button class="btn-large btn-restore" onclick="startRestore(false)" data-i18n="btn_restore">復元</button>
         </div>
 
-        <div class="section-title" data-i18n="label_storage_usage">ストレージ使用量 (localStorage)</div>
+        <div class="section-title" data-i18n="label_media_management">添付メディア管理</div>
+        <div class="data-card">
+            <button class="btn-large btn-backup" onclick="exportMediaFiles()" data-i18n="btn_export_media" style="background-color: #17a2b8; margin-bottom: 12px;">添付メディアをフォルダに保存</button>
+            <button class="btn-large" onclick="deleteAllMediaFiles()" data-i18n="btn_delete_all_media" style="background-color: #dc3545; color: white;">すべての添付メディアを削除</button>
+        </div>
+
+        <div class="section-title" data-i18n="label_storage_usage">ストレージ使用量</div>
         <div class="data-card">
             <div id="storage-usage-info" class="storage-info">--- KB / --- KB (---%)</div>
             <div class="progress-container">

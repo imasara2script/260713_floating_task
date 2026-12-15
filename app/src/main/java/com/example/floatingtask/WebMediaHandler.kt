@@ -20,6 +20,7 @@ class WebMediaHandler(
         fun onRestoreData()
         fun onTakePhoto(uri: android.net.Uri, file: File)
         fun onRecordVideo(uri: android.net.Uri, file: File)
+        fun onExportMedia()
     }
 
     private val prefs = context.getSharedPreferences("auto_backup_prefs", Context.MODE_PRIVATE)
@@ -122,6 +123,10 @@ class WebMediaHandler(
 
     fun restoreData() {
         listener.onRestoreData()
+    }
+
+    fun exportMedia() {
+        listener.onExportMedia()
     }
 
     fun playMelody(melody: String, looping: Boolean = false, audioAttribute: String = "alarm") {
@@ -296,5 +301,53 @@ class WebMediaHandler(
             AppLogger.log(context, "Failed to delete media file: ${e.message}")
         }
         return false
+    }
+
+    fun deleteAllMediaFiles(): Int {
+        try {
+            val mediaDir = File(context.filesDir, "task_media")
+            if (!mediaDir.exists() || !mediaDir.isDirectory) return 0
+            var count = 0
+            mediaDir.walkTopDown().forEach { file ->
+                if (file.isFile) {
+                    if (file.delete()) {
+                        count++
+                    }
+                }
+            }
+            AppLogger.log(context, "Deleted all media files, count: $count")
+            return count
+        } catch (e: Exception) {
+            AppLogger.log(context, "Failed to delete all media files: ${e.message}")
+            return 0
+        }
+    }
+
+    fun exportMediaToDirectory(treeUri: android.net.Uri): Int {
+        try {
+            val mediaDir = File(context.filesDir, "task_media")
+            if (!mediaDir.exists() || !mediaDir.isDirectory) return 0
+            val targetDoc = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri) ?: return 0
+            var count = 0
+            mediaDir.walkTopDown().forEach { file ->
+                if (file.isFile) {
+                    val mimeType = if (file.name.lowercase(Locale.getDefault()).endsWith(".mp4")) "video/mp4" else "image/jpeg"
+                    val newFile = targetDoc.createFile(mimeType, file.name)
+                    if (newFile != null) {
+                        context.contentResolver.openOutputStream(newFile.uri)?.use { outputStream ->
+                            file.inputStream().use { inputStream ->
+                                inputStream.copyTo(outputStream)
+                            }
+                        }
+                        count++
+                    }
+                }
+            }
+            AppLogger.log(context, "Exported media files to directory, count: $count")
+            return count
+        } catch (e: Exception) {
+            AppLogger.log(context, "Failed to export media files: ${e.message}")
+            return -1
+        }
     }
 }

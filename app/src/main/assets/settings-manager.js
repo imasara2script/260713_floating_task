@@ -53,6 +53,56 @@ function updateStorageUsage() {
     }
 }
 
+function exportMediaFiles() {
+    if (typeof Android !== 'undefined' && typeof Android.exportMedia === 'function') {
+        Android.exportMedia();
+    } else {
+        if (typeof showModal === 'function') {
+            showModal("お使いの環境ではメディアのエクスポートに対応していません。", { hideCancel: true });
+        }
+    }
+}
+
+window.onMediaExported = function(count) {
+    if (typeof updateStorageUsage === 'function') updateStorageUsage();
+    if (typeof showModal === 'function') {
+        if (count >= 0) {
+            var msg = (typeof getTranslation === 'function') ? getTranslation('msg_media_exported', count) : ("添付メディアをフォルダに保存しました（" + count + "件）。");
+            showModal(msg, { hideCancel: true });
+        } else {
+            showModal("エクスポート中にエラーが発生しました。", { hideCancel: true });
+        }
+    }
+};
+
+function deleteAllMediaFiles() {
+    var confirmMsg = (typeof getTranslation === 'function') ? getTranslation('msg_delete_all_media_confirm') : "すべての添付メディア（写真・動画）を削除してもよろしいですか？この操作は元に戻せません。";
+    if (typeof showModal === 'function') {
+        showModal(confirmMsg, {
+            onConfirm: function() {
+                if (typeof Android !== 'undefined' && typeof Android.deleteAllMediaFiles === 'function') {
+                    var deletedCount = Android.deleteAllMediaFiles();
+                    if (typeof updateStorageUsage === 'function') updateStorageUsage();
+                    var doneMsg = (typeof getTranslation === 'function') ? getTranslation('msg_media_deleted', deletedCount) : ("添付メディアを削除しました（" + deletedCount + "件）。");
+                    showModal(doneMsg, { hideCancel: true });
+                }
+            }
+        });
+    } else {
+        if (confirm(confirmMsg)) {
+            if (typeof Android !== 'undefined' && typeof Android.deleteAllMediaFiles === 'function') {
+                var deletedCount = Android.deleteAllMediaFiles();
+                if (typeof updateStorageUsage === 'function') updateStorageUsage();
+                var doneMsg = (typeof getTranslation === 'function') ? getTranslation('msg_media_deleted', deletedCount) : ("添付メディアを削除しました（" + deletedCount + "件）。");
+                alert(doneMsg);
+            }
+        }
+    }
+}
+
+window.exportMediaFiles = exportMediaFiles;
+window.deleteAllMediaFiles = deleteAllMediaFiles;
+
 function openFloatingSettings() {
     location.href = 'floating-settings.html';
 }

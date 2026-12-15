@@ -191,6 +191,22 @@ class MainActivity : AppCompatActivity(),
         }
     }
 
+    private val openDocumentTreeLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        uri?.let { treeUri ->
+            val count = mediaHandler.exportMediaToDirectory(treeUri)
+            val webView: WebView = findViewById(R.id.webView)
+            webView.evaluateJavascript("onMediaExported($count);", null)
+        }
+    }
+
+    override fun onExportMedia() {
+        runOnUiThread {
+            openDocumentTreeLauncher.launch(null)
+        }
+    }
+
     private val ringtonePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -953,6 +969,12 @@ class MainActivity : AppCompatActivity(),
 
         @JavascriptInterface
         fun deleteMediaFile(url: String): Boolean = mediaHandler.deleteMediaFile(url)
+
+        @JavascriptInterface
+        fun deleteAllMediaFiles(): Int = mediaHandler.deleteAllMediaFiles()
+
+        @JavascriptInterface
+        fun exportMedia() = mediaHandler.exportMedia()
 
         @JavascriptInterface
         fun checkCameraPermissionGranted(): Boolean = permissionHandler.checkCameraPermissionGranted()
