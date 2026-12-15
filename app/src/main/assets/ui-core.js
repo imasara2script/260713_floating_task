@@ -40,6 +40,18 @@ var originalTasksBeforeSort = null;
 
 function handleBack() {
     // Check modals priority
+    const mediaViewer = document.getElementById('fullScreenMediaViewer');
+    if (mediaViewer && mediaViewer.style.display === 'flex') {
+        closeMediaViewer();
+        return true;
+    }
+
+    const attachMediaModal = document.getElementById('attachMediaModal');
+    if (attachMediaModal && attachMediaModal.style.display === 'flex') {
+        closeMediaAttachmentModal();
+        return true;
+    }
+
     const customModal = document.getElementById('customModal');
     if (customModal && customModal.style.display === 'flex') {
         const cancelBtn = document.getElementById('modalCancelBtn');

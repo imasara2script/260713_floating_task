@@ -1378,5 +1378,15 @@ class FloatingWindowService : Service() {
                 dialog.show()
             }
         }
+
+        @JavascriptInterface
+        fun openMainActivityForTask(taskId: Long) {
+            AppLogger.log(this@FloatingWindowService, "[CAM_FLOW] FloatingWebAppInterface.openMainActivityForTask taskId=$taskId")
+            val intent = Intent(this@FloatingWindowService, MainActivity::class.java).apply {
+                putExtra("open_camera_for_task_id", taskId)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            }
+            this@FloatingWindowService.startActivity(intent)
+        }
     }
 }

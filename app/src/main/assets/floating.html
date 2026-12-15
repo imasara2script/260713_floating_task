@@ -471,6 +471,30 @@
 
         function toggleTask(id) {
             toggleTaskCore(id, (task) => {
+                if (task.attachMediaOnCheck) {
+                    window.nativeConfirm("このタスクは写真添付が必須です。撮影を開始しますか？", (ok) => {
+                        console.log("[CAM_FLOW] floating confirm ok=" + ok + ", taskId=" + id);
+                        if (ok) {
+                            if (typeof Android !== 'undefined' && Android.openMainActivityForTask) {
+                                console.log("[CAM_FLOW] calling Android.openMainActivityForTask(" + id + ")");
+                                Android.openMainActivityForTask(id);
+                            } else if (typeof Android !== 'undefined' && Android.openMainActivity) {
+                                console.log("[CAM_FLOW] fallback Android.openMainActivity()");
+                                Android.openMainActivity();
+                            } else {
+                                console.warn("[CAM_FLOW] Android interface or openMainActivityForTask not found");
+                            }
+                        } else {
+                            task.completed = false;
+                            if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
+                                Android.updateTaskCompletionState(task.id, false);
+                            }
+                            saveTasks();
+                            render();
+                        }
+                    });
+                    return;
+                }
                 inputtingCommentForTaskId = id;
                 if (typeof Android !== 'undefined') {
                     if (Android.requestHeight) Android.requestHeight(150);

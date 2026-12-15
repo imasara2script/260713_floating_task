@@ -45,3 +45,31 @@ try {
     Android.setTimerAlarm(id, text, dur, melody, mode, attr);
 }
 ```
+
+---
+
+## 失敗事例 2: Android `@JavascriptInterface` メソッドの引数型に `Any?` (`Object`) を使用した場合の `null` 渡し
+
+### 症状（Symptom）
+JavaScript 側から `Android.setAdStockCount(2)` や `Android.setAdStockCount(3)` のように数値（`2` や `3`）を渡して呼び出したにもかかわらず、`Error invoking setAdStockCount: Java exception was raised during method invocation` が発生し、設定値が反映されない。
+
+### 原因（Root Cause）
+Android WebView の `@JavascriptInterface` ブリッジは、JavaScript から Java/Kotlin メソッドを呼び出す際のリフレクションによる引数型変換を行う。Kotlin 側で引数の型を `Any?` や `Any`（Java における `java.lang.Object`）に指定すると、WebView ブリッジが数値型の適切なマッピングを行えず、値を `null` として渡そうとして例外を発生させる。
+
+### NG例（Avoid）
+```kotlin
+// Kotlin 側: 引数型を Any? や Any にする
+@JavascriptInterface
+fun setAdStockCount(count: Any?) {
+    val intCount = (count as? Number)?.toInt() ?: 1
+    adCoinHandler.setAdStockCount(intCount)
+}
+```
+
+### OK例（Do instead）
+`@JavascriptInterface` メソッドの引数には、曖昧な汎用型（`Any?`, `Object`）を使わず、`Int` などの具象型を明示的に指定する。
+```kotlin
+// Kotlin 側: 具象型 Int を明示的に指定する
+@JavascriptInterface
+fun setAdStockCount(count: Int) = adCoinHandler.setAdStockCount(count)
+```

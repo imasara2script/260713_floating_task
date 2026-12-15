@@ -44,6 +44,7 @@ class MainActivity : AppCompatActivity(),
 
     private var pendingTaskCount = 0
     private var isPageLoaded = false
+    private var pendingOpenCameraTaskId: Long = -1L
     private lateinit var adCoinHandler: WebAdCoinHandler
     private lateinit var taskActionHandler: WebTaskActionHandler
     private lateinit var settingsHandler: WebSettingsHandler
@@ -262,6 +263,11 @@ class MainActivity : AppCompatActivity(),
                     webView.evaluateJavascript("checkDailyReset();", null)
                 }
                 checkTriggerUnlockLimitAd()
+                if (pendingOpenCameraTaskId != -1L) {
+                    val tid = pendingOpenCameraTaskId
+                    pendingOpenCameraTaskId = -1L
+                    webView.evaluateJavascript("if (typeof openMediaAttachmentModalForTaskId === 'function') openMediaAttachmentModalForTaskId($tid);", null)
+                }
             }
         }
 
@@ -353,6 +359,16 @@ class MainActivity : AppCompatActivity(),
         if (intent?.getBooleanExtra("EXTRA_SHOW_FLOATING", false) == true) {
             AppLogger.log(this, "MainActivity: EXTRA_SHOW_FLOATING received")
             startFloatingService(false)
+        }
+        val tid = intent?.getLongExtra("open_camera_for_task_id", -1L) ?: -1L
+        AppLogger.log(this, "[CAM_FLOW] handleIntent tid=$tid, isPageLoaded=$isPageLoaded")
+        if (tid != -1L) {
+            pendingOpenCameraTaskId = tid
+            if (isPageLoaded) {
+                pendingOpenCameraTaskId = -1L
+                val webView: WebView = findViewById(R.id.webView)
+                webView.evaluateJavascript("if (typeof openMediaAttachmentModalForTaskId === 'function') openMediaAttachmentModalForTaskId($tid);", null)
+            }
         }
     }
 
@@ -541,6 +557,16 @@ class MainActivity : AppCompatActivity(),
         }
 
         @JavascriptInterface
+        fun openMainActivityForTask(taskId: Long) {
+            AppLogger.log(this@MainActivity, "[CAM_FLOW] WebAppInterface.openMainActivityForTask taskId=$taskId")
+            val intent = Intent(mContext, MainActivity::class.java).apply {
+                putExtra("open_camera_for_task_id", taskId)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            }
+            mContext.startActivity(intent)
+        }
+
+        @JavascriptInterface
         fun openHistory() = uiHandler.openHistory()
 
         @JavascriptInterface
@@ -721,14 +747,7 @@ class MainActivity : AppCompatActivity(),
         fun getAdStockCount(): Int = adCoinHandler.getAdStockCount()
 
         @JavascriptInterface
-        fun setAdStockCount(count: Int) {
-            val intCount = when (count) {
-                is Number -> count.toInt()
-                is String -> count.toIntOrNull() ?: 1
-                else -> 1
-            }
-            adCoinHandler.setAdStockCount(intCount)
-        }
+        fun setAdStockCount(count: Int) = adCoinHandler.setAdStockCount(count)
 
         @JavascriptInterface
         fun showRewardedAd() {

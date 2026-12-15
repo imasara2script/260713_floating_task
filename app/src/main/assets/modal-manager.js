@@ -1093,7 +1093,7 @@ window.toggleAttachMediaSubSettings = toggleAttachMediaSubSettings;
 var activeMediaTask = null;
 var currentCapturedMediaList = [];
 
-function openMediaAttachmentModal(task) {
+function openMediaAttachmentModal(task, autoCapture) {
     activeMediaTask = task;
     currentCapturedMediaList = [];
     var modal = document.getElementById('attachMediaModal');
@@ -1119,18 +1119,38 @@ function openMediaAttachmentModal(task) {
     updateMediaProgressUI();
     renderCapturedThumbnails();
     modal.style.display = 'flex';
+    modal.onclick = function(e) {
+        if (e.target === modal) {
+            closeMediaAttachmentModal();
+        }
+    };
+
+    if (autoCapture && task.attachMediaOnCheck) {
+        setTimeout(function() {
+            captureMedia('photo');
+        }, 150);
+    }
 }
 window.openMediaAttachmentModal = openMediaAttachmentModal;
 
 function closeMediaAttachmentModal() {
     var modal = document.getElementById('attachMediaModal');
     if (modal) modal.style.display = 'none';
+    if (activeMediaTask && !activeMediaTask.completed) {
+        activeMediaTask.completed = false;
+        if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
+            Android.updateTaskCompletionState(activeMediaTask.id, false);
+        }
+        if (typeof saveTasks === 'function') saveTasks();
+        if (typeof renderTasks === 'function') renderTasks();
+    }
     activeMediaTask = null;
     currentCapturedMediaList = [];
 }
 window.closeMediaAttachmentModal = closeMediaAttachmentModal;
 
 function captureMedia(type) {
+    console.log("[CAM_FLOW] captureMedia start: type=" + type + ", hasAndroid=" + (typeof Android !== 'undefined') + ", hasTakePhoto=" + (typeof Android !== 'undefined' && !!Android.takePhoto));
     if (typeof Android !== 'undefined') {
         if (type === 'photo' && Android.takePhoto) {
             Android.takePhoto();
@@ -1189,6 +1209,7 @@ function confirmCompleteTaskWithMedia() {
     var memo = commentInput ? commentInput.value.trim() : "";
     var taskId = activeMediaTask.id;
     var mediaList = [...currentCapturedMediaList];
+    activeMediaTask = null;
     closeMediaAttachmentModal();
     if (typeof completeTaskWithMediaAndMemo === 'function') {
         completeTaskWithMediaAndMemo(taskId, memo, mediaList);
@@ -1336,6 +1357,18 @@ function updateHyperlinkData(id, field, value) {
     if (l) l[field] = value;
 }
 window.updateHyperlinkData = updateHyperlinkData;
+
+function openMediaAttachmentModalForTaskId(taskId, autoCapture) {
+    console.log("[CAM_FLOW] openMediaAttachmentModalForTaskId start: taskId=" + taskId + " (" + typeof taskId + "), autoCapture=" + autoCapture + ", tasksLen=" + (typeof tasks !== 'undefined' && tasks ? tasks.length : -1));
+    if (typeof tasks === 'undefined' || !tasks) return;
+    var numericId = Number(taskId);
+    var task = tasks.find(function(t) { return t.id === taskId || t.id === numericId; });
+    console.log("[CAM_FLOW] found task=" + (task ? JSON.stringify({ id: task.id, text: task.text, attachMediaOnCheck: task.attachMediaOnCheck }) : "null"));
+    if (task) {
+        openMediaAttachmentModal(task, !!autoCapture);
+    }
+}
+window.openMediaAttachmentModalForTaskId = openMediaAttachmentModalForTaskId;
 
 window.showModal = showModal;
 window.closeModal = closeModal;
