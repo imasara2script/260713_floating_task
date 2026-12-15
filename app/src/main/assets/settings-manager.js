@@ -24,10 +24,25 @@ function updateStorageUsage() {
     var quotaKB = 5120;
     var percent = Math.min(100, (parseFloat(usedKB) / quotaKB * 100)).toFixed(1);
 
+    var mediaBytes = 0;
+    if (typeof Android !== 'undefined' && typeof Android.getMediaStorageSize === 'function') {
+        try {
+            mediaBytes = Android.getMediaStorageSize();
+        } catch (e) {
+            console.error("Error getting media storage size:", e);
+        }
+    }
+
+    var mediaKB = (mediaBytes / 1024).toFixed(2);
+    var mediaMB = (mediaBytes / (1024 * 1024)).toFixed(2);
+    var mediaDisplay = mediaBytes >= 1024 * 1024 ? (mediaMB + " MB") : (mediaKB + " KB");
+
     try {
-        infoEl.textContent = getTranslation('storage_info', usedKB, quotaKB, percent);
+        var localText = getTranslation('storage_info', usedKB, quotaKB, percent) || (usedKB + " KB / " + quotaKB + " KB (" + percent + "%)");
+        var mediaText = getTranslation('storage_media_info', mediaDisplay) || ("添付メディア (写真・動画): " + mediaDisplay);
+        infoEl.innerHTML = '<div style="margin-bottom: 4px;">LocalStorage: ' + localText + '</div><div>' + mediaText + '</div>';
     } catch (e) {
-        infoEl.textContent = usedKB + " KB / " + quotaKB + " KB (" + percent + "%)";
+        infoEl.innerHTML = '<div style="margin-bottom: 4px;">LocalStorage: ' + usedKB + ' KB / ' + quotaKB + ' KB (' + percent + '%)</div><div>添付メディア (写真・動画): ' + mediaDisplay + '</div>';
     }
 
     if (barEl) {

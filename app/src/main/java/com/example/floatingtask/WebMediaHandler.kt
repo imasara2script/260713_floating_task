@@ -160,6 +160,23 @@ class WebMediaHandler(
         listener.onRecordVideo(uri, file)
     }
 
+    fun getMediaStorageSize(): Long {
+        try {
+            val mediaDir = File(context.filesDir, "task_media")
+            if (!mediaDir.exists() || !mediaDir.isDirectory) return 0L
+            var totalSize = 0L
+            mediaDir.walkTopDown().forEach { file ->
+                if (file.isFile) {
+                    totalSize += file.length()
+                }
+            }
+            return totalSize
+        } catch (e: Exception) {
+            AppLogger.log(context, "Error getting media storage size: ${e.message}")
+            return 0L
+        }
+    }
+
     fun getMediaFileInfo(url: String): String {
         val json = org.json.JSONObject()
         try {

@@ -1304,6 +1304,18 @@ class FloatingWindowService : Service() {
         }
 
         @JavascriptInterface
+        fun getMediaStorageSize(): Long {
+            val handler = WebMediaHandler(this@FloatingWindowService, object : WebMediaHandler.MediaActionListener {
+                override fun onPickRingtone(intent: Intent) {}
+                override fun onBackupData(fileName: String, jsonData: String, type: String) {}
+                override fun onRestoreData() {}
+                override fun onTakePhoto(uri: Uri, file: java.io.File) {}
+                override fun onRecordVideo(uri: Uri, file: java.io.File) {}
+            })
+            return handler.getMediaStorageSize()
+        }
+
+        @JavascriptInterface
         fun shareMedia(url: String) {
             val handler = WebMediaHandler(this@FloatingWindowService, object : WebMediaHandler.MediaActionListener {
                 override fun onPickRingtone(intent: Intent) {}

@@ -946,6 +946,9 @@ class MainActivity : AppCompatActivity(),
         fun getMediaFileInfo(url: String): String = mediaHandler.getMediaFileInfo(url)
 
         @JavascriptInterface
+        fun getMediaStorageSize(): Long = mediaHandler.getMediaStorageSize()
+
+        @JavascriptInterface
         fun shareMedia(url: String) = mediaHandler.shareMedia(url)
 
         @JavascriptInterface
