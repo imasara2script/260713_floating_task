@@ -116,6 +116,68 @@
             font-weight: bold;
             box-sizing: border-box;
         }
+        .volume-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .volume-item {
+            background: #f8fafc;
+            border: 1px solid #edf2f7;
+            padding: 12px 14px;
+            border-radius: 8px;
+        }
+        .volume-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .volume-label {
+            font-size: 13px;
+            color: #475569;
+            font-weight: bold;
+        }
+        .volume-val-text {
+            font-size: 14px;
+            font-weight: bold;
+            color: #1e293b;
+        }
+        .volume-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .vol-btn {
+            background: #e2e8f0;
+            color: #334155;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        .vol-btn:active {
+            background: #cbd5e1;
+        }
+        .vol-slider {
+            flex: 1;
+            height: 6px;
+            accent-color: #3b82f6;
+            cursor: pointer;
+        }
+        #volAlarmRange {
+            accent-color: #8b5cf6;
+        }
+        #volMediaRange {
+            accent-color: #10b981;
+        }
     </style>
 </head>
 <body>
@@ -170,6 +232,74 @@
                     <option value="global" data-i18n="audio_mode_global">すべてのタスクに共通で反映</option>
                     <option value="per_task" data-i18n="audio_mode_per_task">タスク毎に選択できるようにする</option>
                 </select>
+            </div>
+        </div>
+
+        <div class="section-title" data-i18n="label_device_volume">現在の端末音量</div>
+        <div class="settings-card">
+            <div class="setting-item" style="margin-bottom: 16px;">
+                <label class="label-text" for="volumeTestMelodySelect" data-i18n="label_volume_test_melody">音量調整時のテスト再生メロディ:</label>
+                <select id="volumeTestMelodySelect" onchange="updateVolumeTestMelody()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
+                    <option value="none" data-i18n="melody_test_none">テスト再生しない</option>
+                    <option value="default" data-i18n="melody_default">デフォルト</option>
+                    <option value="alarm" data-i18n="melody_alarm">アラーム音</option>
+                    <option value="chime" data-i18n="melody_chime">チャイム</option>
+                </select>
+            </div>
+            <div class="volume-grid" style="border-top: 1px solid #eee; padding-top: 16px;">
+                <div class="volume-item">
+                    <div class="volume-header">
+                        <label class="volume-label" id="lblNotifVol" for="volNotifRange" data-i18n="label_notification_volume">通知音量</label>
+                        <span class="volume-val-text" id="volNotifText">-- / --</span>
+                    </div>
+                    <div class="volume-controls">
+                        <button class="vol-btn" onclick="adjustVolume('notification', -1)" aria-label="通知音量を下げる">-</button>
+                        <input type="range" class="vol-slider" id="volNotifRange" aria-labelledby="lblNotifVol" min="0" max="15" value="0"
+                               oninput="onVolumeSliderInput('notification', this.value)"
+                               onchange="onVolumeSliderChange('notification', this.value)"
+                               onmousedown="window.isUserInteracting = true"
+                               onmouseup="window.isUserInteracting = false"
+                               ontouchstart="window.isUserInteracting = true"
+                               ontouchend="window.isUserInteracting = false">
+                        <button class="vol-btn" onclick="adjustVolume('notification', 1)" aria-label="通知音量を上げる">+</button>
+                    </div>
+                </div>
+
+                <div class="volume-item">
+                    <div class="volume-header">
+                        <label class="volume-label" id="lblAlarmVol" for="volAlarmRange" data-i18n="label_alarm_volume">メロディ/アラーム音量</label>
+                        <span class="volume-val-text" id="volAlarmText">-- / --</span>
+                    </div>
+                    <div class="volume-controls">
+                        <button class="vol-btn" onclick="adjustVolume('alarm', -1)" aria-label="アラーム音量を下げる">-</button>
+                        <input type="range" class="vol-slider" id="volAlarmRange" aria-labelledby="lblAlarmVol" min="0" max="15" value="0"
+                               oninput="onVolumeSliderInput('alarm', this.value)"
+                               onchange="onVolumeSliderChange('alarm', this.value)"
+                               onmousedown="window.isUserInteracting = true"
+                               onmouseup="window.isUserInteracting = false"
+                               ontouchstart="window.isUserInteracting = true"
+                               ontouchend="window.isUserInteracting = false">
+                        <button class="vol-btn" onclick="adjustVolume('alarm', 1)" aria-label="アラーム音量を上げる">+</button>
+                    </div>
+                </div>
+
+                <div class="volume-item">
+                    <div class="volume-header">
+                        <label class="volume-label" id="lblMediaVol" for="volMediaRange" data-i18n="label_media_volume">メディア音量</label>
+                        <span class="volume-val-text" id="volMediaText">-- / --</span>
+                    </div>
+                    <div class="volume-controls">
+                        <button class="vol-btn" onclick="adjustVolume('media', -1)" aria-label="メディア音量を下げる">-</button>
+                        <input type="range" class="vol-slider" id="volMediaRange" aria-labelledby="lblMediaVol" min="0" max="15" value="0"
+                               oninput="onVolumeSliderInput('media', this.value)"
+                               onchange="onVolumeSliderChange('media', this.value)"
+                               onmousedown="window.isUserInteracting = true"
+                               onmouseup="window.isUserInteracting = false"
+                               ontouchstart="window.isUserInteracting = true"
+                               ontouchend="window.isUserInteracting = false">
+                        <button class="vol-btn" onclick="adjustVolume('media', 1)" aria-label="メディア音量を上げる">+</button>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -237,6 +367,11 @@
         document.addEventListener('DOMContentLoaded', () => {
             applyLanguage();
             loadMelodySettings();
+            setInterval(() => {
+                if (typeof updateVolumeDisplay === 'function') {
+                    updateVolumeDisplay();
+                }
+            }, 1000);
         });
     </script>
 </body>

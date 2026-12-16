@@ -366,7 +366,136 @@ function loadMelodySettings() {
     if (typeof Android !== 'undefined' && Android.setMelodyCountPlayStyle) {
         Android.setMelodyCountPlayStyle(countStyle);
     }
+
+    var testMelody = localStorage.getItem('volumeTestMelody') || 'none';
+    var elTestMelody = document.getElementById('volumeTestMelodySelect');
+    if (elTestMelody) elTestMelody.value = testMelody;
+
+    updateVolumeDisplay();
 }
+
+var isUserInteracting = false;
+var currentVolumes = { notification: 0, alarm: 0, media: 0 };
+var maxVolumes = { notification: 15, alarm: 15, media: 15 };
+
+function updateVolumeDisplay() {
+    if (window.isUserInteracting) return;
+    if (typeof Android !== 'undefined' && typeof Android.getAudioVolumeInfo === 'function') {
+        try {
+            var infoJson = Android.getAudioVolumeInfo();
+            var info = JSON.parse(infoJson);
+
+            // Notification
+            currentVolumes.notification = info.notificationVolume ?? 0;
+            maxVolumes.notification = info.notificationMaxVolume ?? 15;
+            var rNotif = document.getElementById('volNotifRange');
+            if (rNotif) {
+                rNotif.max = maxVolumes.notification;
+                rNotif.value = currentVolumes.notification;
+            }
+            var txtNotif = document.getElementById('volNotifText');
+            if (txtNotif) {
+                txtNotif.textContent = currentVolumes.notification + ' / ' + maxVolumes.notification;
+            }
+
+            // Alarm
+            currentVolumes.alarm = info.alarmVolume ?? 0;
+            maxVolumes.alarm = info.alarmMaxVolume ?? 15;
+            var rAlarm = document.getElementById('volAlarmRange');
+            if (rAlarm) {
+                rAlarm.max = maxVolumes.alarm;
+                rAlarm.value = currentVolumes.alarm;
+            }
+            var txtAlarm = document.getElementById('volAlarmText');
+            if (txtAlarm) {
+                txtAlarm.textContent = currentVolumes.alarm + ' / ' + maxVolumes.alarm;
+            }
+
+            // Media
+            currentVolumes.media = info.mediaVolume ?? 0;
+            maxVolumes.media = info.mediaMaxVolume ?? 15;
+            var rMedia = document.getElementById('volMediaRange');
+            if (rMedia) {
+                rMedia.max = maxVolumes.media;
+                rMedia.value = currentVolumes.media;
+            }
+            var txtMedia = document.getElementById('volMediaText');
+            if (txtMedia) {
+                txtMedia.textContent = currentVolumes.media + ' / ' + maxVolumes.media;
+            }
+        } catch (e) {
+            console.error('Error reading volume info:', e);
+        }
+    }
+}
+
+function updateVolumeTestMelody() {
+    var elMelody = document.getElementById('volumeTestMelodySelect');
+    if (!elMelody) return;
+    var val = elMelody.value || 'none';
+    localStorage.setItem('volumeTestMelody', val);
+    if (val === 'none' && typeof Android !== 'undefined' && Android.stopMelody) {
+        Android.stopMelody();
+    }
+}
+
+function playVolumeTestMelody(type) {
+    var elMelody = document.getElementById('volumeTestMelodySelect');
+    var melody = elMelody ? elMelody.value : (localStorage.getItem('volumeTestMelody') || 'none');
+    if (melody && melody !== 'none') {
+        if (typeof Android !== 'undefined' && typeof Android.playMelody === 'function') {
+            try {
+                Android.playMelody(melody, false, type);
+            } catch (e) {
+                console.error('Error playing volume test melody:', e);
+            }
+        }
+    }
+}
+
+function onVolumeSliderInput(type, val) {
+    window.isUserInteracting = true;
+    var targetVal = parseInt(val) || 0;
+    currentVolumes[type] = targetVal;
+
+    if (type === 'notification') {
+        var txtNotif = document.getElementById('volNotifText');
+        if (txtNotif) txtNotif.textContent = targetVal + ' / ' + maxVolumes.notification;
+    } else if (type === 'alarm') {
+        var txtAlarm = document.getElementById('volAlarmText');
+        if (txtAlarm) txtAlarm.textContent = targetVal + ' / ' + maxVolumes.alarm;
+    } else if (type === 'media') {
+        var txtMedia = document.getElementById('volMediaText');
+        if (txtMedia) txtMedia.textContent = targetVal + ' / ' + maxVolumes.media;
+    }
+
+    if (typeof Android !== 'undefined' && typeof Android.setAudioVolume === 'function') {
+        Android.setAudioVolume(type, targetVal);
+    }
+}
+
+function onVolumeSliderChange(type, val) {
+    onVolumeSliderInput(type, val);
+    playVolumeTestMelody(type);
+    setTimeout(function() { window.isUserInteracting = false; }, 300);
+}
+
+function adjustVolume(type, delta) {
+    var current = currentVolumes[type] ?? 0;
+    var max = maxVolumes[type] ?? 15;
+    var nextVal = Math.max(0, Math.min(max, current + delta));
+    onVolumeSliderInput(type, nextVal);
+    playVolumeTestMelody(type);
+    setTimeout(function() { window.isUserInteracting = false; }, 300);
+}
+
+window.isUserInteracting = isUserInteracting;
+window.updateVolumeDisplay = updateVolumeDisplay;
+window.updateVolumeTestMelody = updateVolumeTestMelody;
+window.playVolumeTestMelody = playVolumeTestMelody;
+window.onVolumeSliderInput = onVolumeSliderInput;
+window.onVolumeSliderChange = onVolumeSliderChange;
+window.adjustVolume = adjustVolume;
 
 function updateMelodyCountPlayStyle() {
     var elStyle = document.getElementById('countPlayStyleSelect');
