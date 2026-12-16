@@ -170,14 +170,19 @@ class AlarmReceiver : BroadcastReceiver() {
 
             showNotification(context, context.getString(R.string.timer_expired), messageWithTime, melody, melodyMode, taskId, taskText, audioAttribute, melodyCount, melodyDurationSec)
 
-            if ((melodyMode == "loop" || melodyMode == "time") && !WebPermissionHandler(context).checkNotificationPermissionGranted()) {
-                val actIntent = Intent(context, MainActivity::class.java).apply {
-                    this.action = "ACTION_SHOW_STOP_MELODY"
+            val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+            if (keyguardManager?.isKeyguardLocked == true) {
+                val alertIntent = Intent(context, MelodyAlertActivity::class.java).apply {
                     putExtra("EXTRA_TASK_ID", taskId)
                     putExtra("EXTRA_TASK_TEXT", taskText)
+                    putExtra("EXTRA_MELODY", melody)
+                    putExtra("EXTRA_MELODY_MODE", melodyMode)
+                    putExtra("EXTRA_MELODY_COUNT", melodyCount)
+                    putExtra("EXTRA_MELODY_DURATION", melodyDurationSec)
+                    putExtra("EXTRA_AUDIO_ATTRIBUTE", audioAttribute)
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 }
-                context.startActivity(actIntent)
+                context.startActivity(alertIntent)
             }
         } else if (action == "ACTION_NOON_CHECK" || action == "ACTION_INTERVAL_CHECK") {
             // 正午またはインターバルチェック: 未完了タスクがある場合のみ表示
@@ -310,14 +315,21 @@ class AlarmReceiver : BroadcastReceiver() {
                 AppLogger.log(context, "AlarmReceiver: Showing reminder notification for taskId=$taskId ($taskText)")
                 showReminderNotification(context, taskText, message, melody, melodyMode, taskId, melodyCount, melodyDurationSec)
                 addPendingHistory(context, taskId, taskText + if (message.isNotEmpty()) " ($message)" else "", "リピート", "reminder")
-                if ((melodyMode == "loop" || melodyMode == "time") && !WebPermissionHandler(context).checkNotificationPermissionGranted()) {
-                    val actIntent = Intent(context, MainActivity::class.java).apply {
-                        this.action = "ACTION_SHOW_STOP_MELODY"
+
+                val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+                if (keyguardManager?.isKeyguardLocked == true) {
+                    val alertIntent = Intent(context, MelodyAlertActivity::class.java).apply {
                         putExtra("EXTRA_TASK_ID", taskId)
                         putExtra("EXTRA_TASK_TEXT", taskText)
+                        putExtra("EXTRA_REMINDER_MSG", message)
+                        putExtra("EXTRA_MELODY", melody)
+                        putExtra("EXTRA_MELODY_MODE", melodyMode)
+                        putExtra("EXTRA_MELODY_COUNT", melodyCount)
+                        putExtra("EXTRA_MELODY_DURATION", melodyDurationSec)
+                        putExtra("EXTRA_AUDIO_ATTRIBUTE", "alarm")
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                     }
-                    context.startActivity(actIntent)
+                    context.startActivity(alertIntent)
                 }
             } else {
                 AppLogger.log(context, "AlarmReceiver: Task $taskId is already completed. Skipping reminder notification.")
