@@ -458,19 +458,27 @@ class AlarmReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
 
-        // フルスクリーンインテント（画面オフ時の通知点灯用）
-        val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
-            action = "ACTION_SHOW_FLOATING"
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("EXTRA_SHOW_FLOATING", true)
+        // フルスクリーンインテント（画面ロック時のアラート表示用）
+        val keyguardManager = context.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager
+        if (keyguardManager?.isKeyguardLocked == true) {
+            val fullScreenIntent = Intent(context, MelodyAlertActivity::class.java).apply {
+                putExtra("EXTRA_TASK_ID", taskId)
+                putExtra("EXTRA_TASK_TEXT", taskName)
+                putExtra("EXTRA_MELODY", melody)
+                putExtra("EXTRA_MELODY_MODE", melodyMode)
+                putExtra("EXTRA_MELODY_COUNT", melodyCount)
+                putExtra("EXTRA_MELODY_DURATION", melodyDurationSec)
+                putExtra("EXTRA_AUDIO_ATTRIBUTE", audioAttribute)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            val fullScreenPendingIntent = android.app.PendingIntent.getActivity(
+                context,
+                notificationId + 10,
+                fullScreenIntent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.setFullScreenIntent(fullScreenPendingIntent, true)
         }
-        val fullScreenPendingIntent = android.app.PendingIntent.getActivity(
-            context,
-            notificationId + 10,
-            fullScreenIntent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
-        )
-        builder.setFullScreenIntent(fullScreenPendingIntent, true)
 
         // MelodyPlayerで再生開始
         MelodyPlayer.play(

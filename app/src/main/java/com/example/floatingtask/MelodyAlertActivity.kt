@@ -1,6 +1,9 @@
 package com.example.floatingtask
 
-import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -29,7 +32,26 @@ class MelodyAlertActivity : AppCompatActivity() {
         override fun run() {
             secondsElapsed++
             updateTimerDisplay()
+
+            // 3秒経過後、メロディ再生が終了している場合は閉じる
+            if (secondsElapsed > 3 && !MelodyPlayer.isPlaying()) {
+                if (!isFinishing && !isDestroyed) {
+                    finishAndRemoveTask()
+                    return
+                }
+            }
+
             handler.postDelayed(this, 1000L)
+        }
+    }
+
+    private val userPresentReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_USER_PRESENT) {
+                if (!isFinishing && !isDestroyed) {
+                    finishAndRemoveTask()
+                }
+            }
         }
     }
 
@@ -40,12 +62,10 @@ class MelodyAlertActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 画面ロック上に表示し、画面を点灯させる設定
+        // 画面ロック上に表示し、画面を点灯させる設定（requestDismissKeyguardは行わない）
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
-            val keyguardManager = getSystemService(KEYGUARD_SERVICE) as? KeyguardManager
-            keyguardManager?.requestDismissKeyguard(this, null)
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(
@@ -56,6 +76,14 @@ class MelodyAlertActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_melody_alert)
+
+        // 画面ロック解除検知レシーバーの登録
+        val filter = IntentFilter(Intent.ACTION_USER_PRESENT)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(userPresentReceiver, filter, RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(userPresentReceiver, filter)
+        }
 
         taskId = intent.getLongExtra("EXTRA_TASK_ID", -1L)
         taskText = intent.getStringExtra("EXTRA_TASK_TEXT") ?: getString(R.string.timer_expired)
@@ -93,10 +121,10 @@ class MelodyAlertActivity : AppCompatActivity() {
         // 経過時間タイマー開始
         handler.post(timerRunnable)
 
-        // ストップ・スヌーズ操作がない場合に自動で閉じる (デフォルト値設定ファイルを参照)
+        // 一定時間（AppDefaultsで定義）操作がない場合に自動で閉じる
         handler.postDelayed({
             if (!isFinishing && !isDestroyed) {
-                finish()
+                finishAndRemoveTask()
             }
         }, AppDefaults.MelodyAlert.AUTO_DISMISS_TIMEOUT_MS)
 
@@ -124,7 +152,7 @@ class MelodyAlertActivity : AppCompatActivity() {
         if (taskId != -1L) {
             PendingHistoryManager.addPendingHistory(this, taskId, taskText, "ストップ", "stop")
         }
-        finish()
+        finishAndRemoveTask()
     }
 
     private fun snoozeAlarm(snoozeMinutes: Int) {
@@ -140,11 +168,14 @@ class MelodyAlertActivity : AppCompatActivity() {
             AlarmReceiver.showSnoozeStatusNotification(this, taskId, taskText, triggerAt)
             PendingHistoryManager.addPendingHistory(this, taskId, taskText, "スヌーズ(${snoozeMinutes}分)", "snooze")
         }
-        finish()
+        finishAndRemoveTask()
     }
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        try {
+            unregisterReceiver(userPresentReceiver)
+        } catch (_: Exception) {}
         super.onDestroy()
     }
 }
