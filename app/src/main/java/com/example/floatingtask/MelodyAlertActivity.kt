@@ -93,6 +93,13 @@ class MelodyAlertActivity : AppCompatActivity() {
         // 経過時間タイマー開始
         handler.post(timerRunnable)
 
+        // ストップ・スヌーズ操作がない場合に自動で閉じる (デフォルト値設定ファイルを参照)
+        handler.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                finish()
+            }
+        }, AppDefaults.MelodyAlert.AUTO_DISMISS_TIMEOUT_MS)
+
         // バックボタンで閉じられないように無効化
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -108,7 +115,7 @@ class MelodyAlertActivity : AppCompatActivity() {
     }
 
     private fun stopAlarm() {
-        handler.removeCallbacks(timerRunnable)
+        handler.removeCallbacksAndMessages(null)
         MelodyPlayer.stop()
 
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
@@ -121,7 +128,7 @@ class MelodyAlertActivity : AppCompatActivity() {
     }
 
     private fun snoozeAlarm(snoozeMinutes: Int) {
-        handler.removeCallbacks(timerRunnable)
+        handler.removeCallbacksAndMessages(null)
         MelodyPlayer.stop()
 
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
@@ -137,7 +144,7 @@ class MelodyAlertActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(timerRunnable)
+        handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 }
