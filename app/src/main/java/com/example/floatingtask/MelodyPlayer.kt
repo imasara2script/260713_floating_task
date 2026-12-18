@@ -68,6 +68,11 @@ object MelodyPlayer {
         taskText: String = "",
         audioAttribute: String = "alarm"
     ) {
+        if (melody == "none") {
+            stop("melody is none")
+            return
+        }
+
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val alarmVol = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
         val alarmMax = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)

@@ -752,6 +752,43 @@ function toggleShowAllInFloating() {
 }
 window.toggleShowAllInFloating = toggleShowAllInFloating;
 
+function shouldAutoResetTask(t, now, lastResetDateStr) {
+    if (!t.completed) return false;
+    const resetMethod = t.resetMethod || 'auto';
+    if (resetMethod !== 'auto') return false;
+
+    const interval = t.autoResetInterval || 'daily';
+    const lastTaskResetStr = t.lastAutoResetDate || lastResetDateStr;
+
+    if (!lastTaskResetStr) return true;
+
+    const lastReset = new Date(lastTaskResetStr);
+    if (isNaN(lastReset.getTime())) return true;
+
+    if (interval === 'daily') {
+        return now.toDateString() !== lastReset.toDateString() && now > lastReset;
+    } else if (interval === 'weekly') {
+        const getMonday = (d) => {
+            const date = new Date(d);
+            const day = date.getDay();
+            const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+            date.setDate(diff);
+            date.setHours(0, 0, 0, 0);
+            return date;
+        };
+        const currentMonday = getMonday(now);
+        const lastMonday = getMonday(lastReset);
+        return currentMonday.getTime() > lastMonday.getTime();
+    } else if (interval === 'monthly') {
+        const currentMonthKey = `${now.getFullYear()}-${now.getMonth()}`;
+        const lastMonthKey = `${lastReset.getFullYear()}-${lastReset.getMonth()}`;
+        return currentMonthKey !== lastMonthKey && now > lastReset;
+    } else if (interval === 'yearly') {
+        return now.getFullYear() > lastReset.getFullYear() && now > lastReset;
+    }
+    return false;
+}
+
 let isCheckingDailyReset = false;
 function checkDailyReset() {
     if (isCheckingDailyReset) return;
@@ -760,22 +797,49 @@ function checkDailyReset() {
         initHistorySettingsDefaults();
         tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
         const lastReset = localStorage.getItem('lastResetDate');
-        const today = new Date().toDateString();
+        const now = new Date();
+        const today = now.toDateString();
+        let tasksUpdated = false;
 
-        if (lastReset !== today) {
-            tasks = tasks.map(t => {
-                const isDailyTask = (!t.type || t.type === 'none');
-
-                if (!isDailyTask) return t;
-
-                const updatedTask = { ...t, completed: false };
-
-                if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
-                    Android.updateTaskCompletionState(t.id, false);
+        tasks = tasks.map(t => {
+            const resetMethod = t.resetMethod || 'auto';
+            let tObj = t;
+            if (resetMethod === 'auto') {
+                if (shouldAutoResetTask(t, now, lastReset)) {
+                    tasksUpdated = true;
+                    tObj = { ...tObj, completed: false, lastAutoResetDate: now.toISOString() };
+                    if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
+                        Android.updateTaskCompletionState(t.id, false);
+                    }
                 }
+            } else if (!t.type || t.type === 'none') {
+                // 既存互換：リセット方法が指定されておらず、タイプがなしの場合
+                if (lastReset !== today && t.completed) {
+                    tasksUpdated = true;
+                    tObj = { ...tObj, completed: false, lastAutoResetDate: now.toISOString() };
+                    if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
+                        Android.updateTaskCompletionState(t.id, false);
+                    }
+                }
+            }
 
-                return updatedTask;
-            });
+            if (tObj.resetMethod === 'auto' && tObj.autoResetInterval === 'daily' && tObj.autoResetTime && tObj.autoResetTime !== '--:--' && !tObj.completed) {
+                const [hours, minutes] = tObj.autoResetTime.split(':').map(Number);
+                const target = new Date(now);
+                target.setHours(hours, minutes, 0, 0);
+                if (target <= now) {
+                    target.setDate(target.getDate() + 1);
+                }
+                const newDuration = target.getTime() - now.getTime();
+                if (tObj.durationMs !== newDuration || !tObj.startTime) {
+                    tasksUpdated = true;
+                    tObj = { ...tObj, durationMs: newDuration, startTime: now.getTime(), targetTime: tObj.autoResetTime };
+                }
+            }
+            return tObj;
+        });
+
+        if (lastReset !== today || tasksUpdated) {
             window.tasks = tasks;
             localStorage.setItem('lastResetDate', today);
             saveTasks();
@@ -1115,11 +1179,32 @@ window.checkAndWarnNotificationPermission = checkAndWarnNotificationPermission;
  */
 function repeatTimerCore(taskId) {
     const task = tasks.find(t => t.id === taskId);
-    if (!task || !task.durationMs) return;
+    if (!task) return;
 
     checkAndWarnNotificationPermission();
 
-    if (task.type === 'duration' && task.durationMs) {
+    if (task.resetMethod === 'manual') {
+        const parts = task.manualResetParts || { y: 0, m: 0, w: 0, d: 0, h: 0, min: 0, s: 0 };
+        let baseDate;
+        if (task.referenceDate) {
+            const parsed = new Date(task.referenceDate.replace(' ', 'T'));
+            baseDate = isNaN(parsed.getTime()) ? new Date() : parsed;
+        } else {
+            baseDate = new Date();
+        }
+
+        if (parts.y) baseDate.setFullYear(baseDate.getFullYear() + (parseInt(parts.y) || 0));
+        if (parts.m) baseDate.setMonth(baseDate.getMonth() + (parseInt(parts.m) || 0));
+
+        const extraDays = ((parseInt(parts.w) || 0) * 7) + (parseInt(parts.d) || 0);
+        if (extraDays) baseDate.setDate(baseDate.getDate() + extraDays);
+        if (parts.h) baseDate.setHours(baseDate.getHours() + (parseInt(parts.h) || 0));
+        if (parts.min) baseDate.setMinutes(baseDate.getMinutes() + (parseInt(parts.min) || 0));
+        if (parts.s) baseDate.setSeconds(baseDate.getSeconds() + (parseInt(parts.s) || 0));
+
+        task.referenceDate = typeof formatLocalDateTime === 'function' ? formatLocalDateTime(baseDate.getTime()) : baseDate.toISOString();
+        task.startTime = baseDate.getTime();
+    } else if (task.type === 'duration' && task.durationMs) {
         task.startTime = Date.now();
         task.referenceDate = formatLocalDateTime(task.startTime);
     } else if (task.type === 'period' || task.periodParts) {
@@ -1137,14 +1222,16 @@ function repeatTimerCore(taskId) {
     }
     task.lastScheduledAt = Date.now();
 
-    const melody = task.melody || 'default';
-    const melodyMode = task.melodyMode || 'once';
-    const alarmDuration = Math.max(0, (task.startTime + task.durationMs) - Date.now());
-    if (typeof Android !== 'undefined' && Android.setTimerAlarm && alarmDuration > 0) {
-        try {
-            Android.setTimerAlarm(task.id, task.text, alarmDuration, melody, melodyMode, getEffectiveAudioAttribute(task), task.melodyCount || 1, task.melodyDurationSec || 300);
-        } catch (e) {
-            Android.setTimerAlarm(task.id, task.text, alarmDuration, melody, melodyMode, getEffectiveAudioAttribute(task));
+    if (task.durationMs) {
+        const melody = task.melody || 'default';
+        const melodyMode = task.melodyMode || 'once';
+        const alarmDuration = Math.max(0, (task.startTime + task.durationMs) - Date.now());
+        if (typeof Android !== 'undefined' && Android.setTimerAlarm && alarmDuration > 0) {
+            try {
+                Android.setTimerAlarm(task.id, task.text, alarmDuration, melody, melodyMode, getEffectiveAudioAttribute(task), task.melodyCount || 1, task.melodyDurationSec || 300);
+            } catch (e) {
+                Android.setTimerAlarm(task.id, task.text, alarmDuration, melody, melodyMode, getEffectiveAudioAttribute(task));
+            }
         }
     }
 

@@ -31,6 +31,12 @@
     <string name="unit_day">day</string>
     <string name="timer_duration_title">Set Duration</string>
     <string name="timer_period_title">Set Period</string>
+    <string name="timer_manual_reset_title">Set Manual Reset Interval</string>
+    <string name="label_melody">Melody:</string>
+    <string name="label_melody_mode">Play Mode:</string>
+    <string name="label_melody_count">Repeat Count:</string>
+    <string name="label_audio_attribute">Audio Attribute:</string>
+    <string name="btn_test_melody">Test</string>
     <string name="btn_done">Done</string>
     <string name="notification_interval_title">You have pending tasks</string>
     <string name="notification_interval_body">Tap to show the floating window</string>

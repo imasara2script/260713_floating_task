@@ -31,6 +31,12 @@
     <string name="unit_day">日</string>
     <string name="timer_duration_title">経過時間を設定</string>
     <string name="timer_period_title">期間を設定</string>
+    <string name="timer_manual_reset_title">手動リセット間隔を設定</string>
+    <string name="label_melody">メロディ：</string>
+    <string name="label_melody_mode">再生方法：</string>
+    <string name="label_melody_count">再生回数：</string>
+    <string name="label_audio_attribute">オーディオ属性：</string>
+    <string name="btn_test_melody">テスト再生</string>
     <string name="btn_done">完了</string>
     <string name="notification_interval_title">未完了タスクがあります</string>
     <string name="notification_interval_body">タップしてフローティングウィンドウを表示します</string>

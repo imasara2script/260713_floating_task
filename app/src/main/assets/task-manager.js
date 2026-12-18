@@ -14,6 +14,36 @@ function addTask() {
     const melodySelect = document.getElementById('melodySelect');
     const melodyModeSelect = document.getElementById('melodyMode');
 
+    const resetMethodSelect = document.getElementById('resetMethod');
+    const resetMethodVal = resetMethodSelect ? resetMethodSelect.value : "auto";
+    const autoResetIntervalSelect = document.getElementById('autoResetInterval');
+    const autoResetIntervalVal = autoResetIntervalSelect ? autoResetIntervalSelect.value : "daily";
+    const autoResetTimeInput = document.getElementById('autoResetTime');
+    const autoResetTimeVal = (resetMethodVal === 'auto' && autoResetIntervalVal === 'daily' && autoResetTimeInput) ? autoResetTimeInput.value.trim() : "";
+
+    const manualParts = (typeof currentManualResetParts !== 'undefined' && currentManualResetParts) ? {
+        y: parseInt(currentManualResetParts.y) || 0,
+        m: parseInt(currentManualResetParts.m) || 0,
+        w: parseInt(currentManualResetParts.w) || 0,
+        d: parseInt(currentManualResetParts.d) || 0,
+        h: parseInt(currentManualResetParts.h) || 0,
+        min: parseInt(currentManualResetParts.min) || 0,
+        s: parseInt(currentManualResetParts.s) || 0
+    } : { y: 0, m: 0, w: 0, d: 0, h: 0, min: 0, s: 0 };
+
+    let manualDurationMs = 0;
+    if (resetMethodVal === 'manual') {
+        const totalDays = (manualParts.y * 365) + (manualParts.m * 30) + (manualParts.w * 7) + manualParts.d;
+        manualDurationMs = (totalDays * 24 * 3600 + manualParts.h * 3600 + manualParts.min * 60 + manualParts.s) * 1000;
+    }
+
+    if ((resetMethodVal === 'manual' && manualDurationMs > 0) && !referenceDate) {
+        referenceDate = typeof formatLocalDateTime === 'function' ? formatLocalDateTime(Date.now()) : '';
+        if (referenceDateInput) {
+            referenceDateInput.value = referenceDate;
+        }
+    }
+
     if (unitSelect && unitSelect.value === 'duration' && !referenceDate) {
         referenceDate = typeof formatLocalDateTime === 'function' ? formatLocalDateTime(Date.now()) : '';
         if (referenceDateInput) {
@@ -41,6 +71,20 @@ function addTask() {
     const mSec = mSecCalc > 0 ? mSecCalc : 300;
     const selectedMelodyMode = melodyModeSelect ? melodyModeSelect.value : "count";
 
+    const manualMelody = (typeof currentManualMelodySettings !== 'undefined' && currentManualMelodySettings) ? currentManualMelodySettings : { melody: 'default', melodyMode: 'count', melodyCount: '1', audioAttribute: 'default' };
+
+    let effectiveMelody = melodySelect ? melodySelect.value : 'default';
+    let effectiveMelodyMode = selectedMelodyMode;
+    let effectiveMelodyCount = mCount;
+    let effectiveAudioAttr = audioAttr;
+
+    if (resetMethodVal === 'manual') {
+        effectiveMelody = manualMelody.melody;
+        effectiveMelodyMode = manualMelody.melodyMode;
+        effectiveMelodyCount = parseInt(manualMelody.melodyCount) || 1;
+        effectiveAudioAttr = manualMelody.audioAttribute;
+    }
+
     let targetTask;
     if (editingTaskId) {
         targetTask = tasks.find(t => t.id === editingTaskId);
@@ -54,12 +98,17 @@ function addTask() {
             targetTask.attachMediaDescription = document.getElementById('attachMediaDescription').value.trim();
             targetTask.attachMediaRequirement = document.getElementById('attachMediaRequirement').value;
             targetTask.attachMediaMinCount = Math.max(1, parseInt(document.getElementById('attachMediaMinCount').value) || 1);
+            targetTask.resetMethod = resetMethodVal;
+            targetTask.autoResetInterval = autoResetIntervalVal;
+            targetTask.autoResetTime = autoResetTimeVal;
+            targetTask.manualResetParts = manualParts;
             targetTask.selectedDays = Array.from(document.querySelectorAll('.reset-day-check:checked')).map(el => parseInt(el.value));
-            targetTask.melodyMode = selectedMelodyMode;
-            targetTask.melodyCount = mCount;
+            targetTask.melodyMode = effectiveMelodyMode;
+            targetTask.melodyCount = effectiveMelodyCount;
             targetTask.melodyDurationParts = mDurParts;
             targetTask.melodyDurationSec = mSec;
-            targetTask.audioAttribute = audioAttr;
+            targetTask.audioAttribute = effectiveAudioAttr;
+            targetTask.melody = effectiveMelody;
         }
     } else {
         const id = Date.now();
@@ -75,12 +124,17 @@ function addTask() {
             attachMediaDescription: document.getElementById('attachMediaDescription').value.trim(),
             attachMediaRequirement: document.getElementById('attachMediaRequirement').value,
             attachMediaMinCount: Math.max(1, parseInt(document.getElementById('attachMediaMinCount').value) || 1),
+            resetMethod: resetMethodVal,
+            autoResetInterval: autoResetIntervalVal,
+            autoResetTime: autoResetTimeVal,
+            manualResetParts: manualParts,
             selectedDays: Array.from(document.querySelectorAll('.reset-day-check:checked')).map(el => parseInt(el.value)),
-            melodyMode: selectedMelodyMode,
-            melodyCount: mCount,
+            melodyMode: effectiveMelodyMode,
+            melodyCount: effectiveMelodyCount,
             melodyDurationParts: mDurParts,
             melodyDurationSec: mSec,
-            audioAttribute: audioAttr
+            audioAttribute: effectiveAudioAttr,
+            melody: effectiveMelody
         };
     }
 
@@ -90,12 +144,29 @@ function addTask() {
     const validLinks = (currentTaskLinks || []).filter(l => l.url).map(l => ({ url: l.url, text: l.text }));
     targetTask.links = validLinks;
 
-    if (unitSelect && unitSelect.value !== 'none') {
+    let autoResetDurationMs = 0;
+    let autoResetTargetTimeStr = null;
+    if (resetMethodVal === 'auto' && autoResetIntervalVal === 'daily' && autoResetTimeVal) {
+        const [hours, minutes] = autoResetTimeVal.split(':').map(Number);
+        const now = new Date();
+        const target = new Date();
+        target.setHours(hours, minutes, 0, 0);
+        if (target <= now) {
+            target.setDate(target.getDate() + 1);
+        }
+        autoResetDurationMs = target.getTime() - now.getTime();
+        autoResetTargetTimeStr = autoResetTimeVal;
+    }
+
+    if ((unitSelect && unitSelect.value !== 'none') || (resetMethodVal === 'manual' && manualDurationMs > 0) || autoResetDurationMs > 0) {
         let durationMs = 0;
         let startTime = Date.now();
         let targetTimeStr = null;
 
-        if (unitSelect.value === 'at') {
+        if (autoResetDurationMs > 0 && (!unitSelect || unitSelect.value === 'none')) {
+            durationMs = autoResetDurationMs;
+            targetTimeStr = autoResetTargetTimeStr;
+        } else if (unitSelect && unitSelect.value === 'at') {
             const timeVal = timeInput ? timeInput.value : "";
             if (!timeVal) {
                 showModal(getTranslation('msg_input_timer_val'), { hideCancel: true });
@@ -111,7 +182,7 @@ function addTask() {
                 target.setDate(target.getDate() + 1);
             }
             durationMs = target.getTime() - now.getTime();
-        } else if (unitSelect.value === 'duration') {
+        } else if (unitSelect && unitSelect.value === 'duration') {
             const h = parseInt(currentDuration.h) || 0;
             const m = parseInt(currentDuration.m) || 0;
             const s = parseInt(currentDuration.s) || 0;
@@ -127,7 +198,7 @@ function addTask() {
                     durationMs = cycle.durationMs;
                 }
             }
-        } else if (unitSelect.value === 'period') {
+        } else if (unitSelect && unitSelect.value === 'period') {
             const y = parseInt(currentPeriod.y) || 0;
             const m = parseInt(currentPeriod.m) || 0;
             const w = parseInt(currentPeriod.w) || 0;
@@ -145,23 +216,31 @@ function addTask() {
                     durationMs = cycle.durationMs;
                 }
             }
+        } else if (resetMethodVal === 'manual') {
+            durationMs = manualDurationMs;
+            if (referenceDate) {
+                const parsed = new Date(referenceDate.replace(' ', 'T'));
+                startTime = isNaN(parsed.getTime()) ? Date.now() : parsed.getTime();
+            } else {
+                startTime = Date.now();
+            }
         }
 
         targetTask.durationMs = durationMs;
         targetTask.startTime = startTime;
         targetTask.lastScheduledAt = Date.now();
         targetTask.targetTime = targetTimeStr;
-        if (unitSelect.value === 'duration') {
+        if (unitSelect && unitSelect.value === 'duration') {
             targetTask.durationParts = { ...currentDuration };
             delete targetTask.periodParts;
-        } else if (unitSelect.value === 'period') {
+        } else if (unitSelect && unitSelect.value === 'period') {
             targetTask.periodParts = { ...currentPeriod };
             delete targetTask.durationParts;
         } else {
             delete targetTask.durationParts;
             delete targetTask.periodParts;
         }
-        targetTask.melody = melodySelect ? melodySelect.value : 'default';
+        targetTask.melody = effectiveMelody;
         if (targetTask.melody === 'custom') {
             targetTask.melody = selectedCustomUri;
             targetTask.melodyName = selectedCustomName;

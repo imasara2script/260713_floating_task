@@ -190,6 +190,7 @@ function unlockPremium() {
 }
 
 function loadNewTaskSettings() {
+    var showResetMethod = localStorage.getItem('showResetMethodOnCreate') === 'true';
     var showTimer = localStorage.getItem('showTimerOnCreate') === 'true';
     var showRemind = localStorage.getItem('showRemindOnCreate') === 'true';
     var showDays = localStorage.getItem('showDaysOnCreate') === 'true';
@@ -200,6 +201,7 @@ function loadNewTaskSettings() {
     var keepDuration = (localStorage.getItem('keepDurationTaskOnReset') !== 'false');
     var taskSortOrder = localStorage.getItem('taskSortOrder') || 'pending_top';
 
+    var chkResetMethod = document.getElementById('showResetMethodOnCreate');
     var chkTimer = document.getElementById('showTimerOnCreate');
     var chkRemind = document.getElementById('showRemindOnCreate');
     var chkDays = document.getElementById('showDaysOnCreate');
@@ -210,6 +212,7 @@ function loadNewTaskSettings() {
     var chkKeepDuration = document.getElementById('keepDurationTaskOnReset');
     var selSort = document.getElementById('taskSortOrder');
 
+    if (chkResetMethod) chkResetMethod.checked = showResetMethod;
     if (chkTimer) chkTimer.checked = showTimer;
     if (chkRemind) chkRemind.checked = showRemind;
     if (chkDays) chkDays.checked = showDays;
@@ -222,6 +225,7 @@ function loadNewTaskSettings() {
 }
 
 function updateNewTaskSettings() {
+    var chkResetMethod = document.getElementById('showResetMethodOnCreate');
     var chkTimer = document.getElementById('showTimerOnCreate');
     var chkRemind = document.getElementById('showRemindOnCreate');
     var chkDays = document.getElementById('showDaysOnCreate');
@@ -232,6 +236,7 @@ function updateNewTaskSettings() {
     var chkKeepDuration = document.getElementById('keepDurationTaskOnReset');
     var selSort = document.getElementById('taskSortOrder');
 
+    var showResetMethod = chkResetMethod ? chkResetMethod.checked : false;
     var showTimer = chkTimer ? chkTimer.checked : false;
     var showRemind = chkRemind ? chkRemind.checked : false;
     var showDays = chkDays ? chkDays.checked : false;
@@ -242,6 +247,7 @@ function updateNewTaskSettings() {
     var keepDuration = chkKeepDuration ? chkKeepDuration.checked : true;
     var taskSortOrder = selSort ? selSort.value : 'pending_top';
 
+    if (chkResetMethod) localStorage.setItem('showResetMethodOnCreate', showResetMethod);
     if (chkTimer) localStorage.setItem('showTimerOnCreate', showTimer);
     if (chkRemind) localStorage.setItem('showRemindOnCreate', showRemind);
     if (chkDays) localStorage.setItem('showDaysOnCreate', showDays);

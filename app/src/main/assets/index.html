@@ -303,6 +303,44 @@
                     <label for="taskInput" style="display:none;" data-i18n="label_task_name">タスク名:</label>
                     <input type="text" id="taskInput" placeholder="タスク名を入力..." onkeydown="if(event.key==='Enter') addTask()" aria-label="新しいタスク名" data-i18n-placeholder="placeholder_task_name">
                 </div>
+                <div id="resetMethodGroup" style="margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 12px;">
+                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_reset_method">リセット方法：</label>
+                    <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+                        <select id="resetMethod" onchange="toggleResetMethodUI()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; flex-grow: 1;">
+                            <option value="auto" data-i18n="reset_method_auto">自動</option>
+                            <option value="manual" data-i18n="reset_method_manual">手動</option>
+                        </select>
+                    </div>
+
+                    <!-- 「自動」選択時のサブ項目 -->
+                    <div id="autoResetIntervalSubGroup" style="display: block; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <label style="color: #666; font-size: 13px; min-width: 90px;" data-i18n="label_auto_reset_interval">自動リセット周期：</label>
+                            <select id="autoResetInterval" onchange="toggleResetMethodUI()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; flex-grow: 1;">
+                                <option value="daily" data-i18n="auto_interval_daily">毎日</option>
+                                <option value="weekly" data-i18n="auto_interval_weekly">毎週</option>
+                                <option value="monthly" data-i18n="auto_interval_monthly">毎月</option>
+                                <option value="yearly" data-i18n="auto_interval_yearly">毎年</option>
+                            </select>
+                        </div>
+                        <div id="autoResetTimeSubGroup" style="display: flex; gap: 8px; align-items: center;">
+                            <label style="color: #666; font-size: 13px; min-width: 90px;" data-i18n="label_auto_reset_time">時刻：</label>
+                            <input type="time" id="autoResetTime" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; flex-grow: 1;" aria-label="時刻">
+                        </div>
+                    </div>
+
+                    <!-- 「手動」選択時のサブ項目 -->
+                    <div id="manualResetPeriodSubGroup" style="display: none; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <label style="color: #666; font-size: 13px; min-width: 90px;" data-i18n="label_manual_reset_period">リセット間隔：</label>
+                            <button id="manualResetPeriodBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 14px; white-space: nowrap; flex-grow: 1;" onclick="requestManualResetPicker()" data-i18n="btn_set_period">期間を設定</button>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <label style="color: #666; font-size: 13px; min-width: 90px;" data-i18n="label_melody">メロディ：</label>
+                            <button id="melodySettingsBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 14px; white-space: nowrap; flex-grow: 1;" onclick="requestMelodySettingsDialog()">メロディを設定</button>
+                        </div>
+                    </div>
+                </div>
                 <div class="timer-group" id="timerGroup" style="margin-bottom: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 8px;">
                     <label style="color: #666; font-size: 14px; display: block; margin-bottom: 4px;" data-i18n="label_timer">タイプ</label>
                     <div style="display: flex; gap: 8px; align-items: center;">

@@ -470,6 +470,31 @@ class MainActivity : AppCompatActivity(),
         webView.evaluateJavascript("onPeriodPickerDismissed();", null)
     }
 
+    override fun onManualResetSelected(y: String, m: String, w: String, d: String, h: String, min: String, s: String) {
+        val webView: WebView = findViewById(R.id.webView)
+        webView.evaluateJavascript("onManualResetSelected('$y', '$m', '$w', '$d', '$h', '$min', '$s');", null)
+    }
+
+    override fun onManualResetPickerDismissed() {
+        val webView: WebView = findViewById(R.id.webView)
+        webView.evaluateJavascript("onManualResetPickerDismissed();", null)
+    }
+
+    override fun onMelodySettingsSelected(melody: String, melodyMode: String, melodyCount: String, audioAttribute: String) {
+        val webView: WebView = findViewById(R.id.webView)
+        webView.evaluateJavascript("onMelodySettingsSelected('$melody', '$melodyMode', '$melodyCount', '$audioAttribute');", null)
+    }
+
+    override fun onMelodySettingsPickerDismissed() {
+        val webView: WebView = findViewById(R.id.webView)
+        webView.evaluateJavascript("onMelodySettingsPickerDismissed();", null)
+    }
+
+    override fun onTestMelodyClicked(melody: String, melodyMode: String, melodyCount: String, audioAttribute: String) {
+        val webView: WebView = findViewById(R.id.webView)
+        webView.evaluateJavascript("onTestMelodyClicked('$melody', '$melodyMode', '$melodyCount', '$audioAttribute');", null)
+    }
+
     override fun onNativeConfirmResult(callbackId: String, result: Boolean) {
         val webView: WebView = findViewById(R.id.webView)
         webView.evaluateJavascript("window.onNativeConfirmResult('$callbackId', $result);", null)
@@ -682,6 +707,14 @@ class MainActivity : AppCompatActivity(),
         @JavascriptInterface
         fun showPeriodPicker(y: String, m: String, w: String, d: String) =
             uiHandler.showPeriodPicker(y, m, w, d)
+
+        @JavascriptInterface
+        fun showManualResetPicker(y: String, m: String, w: String, d: String, h: String, min: String, s: String) =
+            uiHandler.showManualResetPicker(y, m, w, d, h, min, s)
+
+        @JavascriptInterface
+        fun showMelodySettingsDialog(melody: String, melodyMode: String, melodyCount: String, audioAttribute: String) =
+            uiHandler.showMelodySettingsDialog(melody, melodyMode, melodyCount, audioAttribute)
 
         @JavascriptInterface
         fun showConfirmDialog(title: String, message: String, callbackId: String) =

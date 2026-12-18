@@ -1,36 +1,20 @@
-# 全画面メディアビューアへの情報表示モーダル追加 Walkthrough
+# Walkthrough - Daily Auto-Reset Time Sub-setting & Melody Alarm
 
-履歴画面からタスク完了時の写真／動画を選択して全画面表示した画面（`fullScreenMediaViewer`）に「情報表示ボタン（ℹ️）」を追加し、詳細情報（撮影日時、ファイルサイズ、ピクセル数、動画の長さ）を表示するモーダルと、そのモーダル内からの「共有」および「削除」機能を実装しました。
+Implemented a sub-setting item named "Time" (時刻) under extended items when "Reset Method: Auto" and "Daily" are selected.
 
-## 変更内容
+## Changes
 
-### 1. Android ネイティブ層（Kotlin）
+### UI & Localization
+- **`translations.js`**: Added `label_auto_reset_time` for both Japanese ("時刻") and English ("Time").
+- **`AppDefaults.kt`**: Added `DEFAULT_AUTO_RESET_TIME = "--:--"`.
+- **`index.html`**: Added `#autoResetTimeSubGroup` containing the time label and `<input type="time" id="autoResetTime">` underneath the auto-reset interval selector.
+- **`modal-manager.js`**: Updated `toggleResetMethodUI()` to show `#autoResetTimeSubGroup` when "Auto" and "Daily" are selected, and populated/reset `autoResetTime` value during task editing and creation.
 
-#### [WebMediaHandler.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/WebMediaHandler.kt)
-- `getMediaFileInfo(url: String): String` を追加: ファイル情報を JSON で返却。
-- `shareMedia(url: String)` を追加: 共有インテントを起動。
-- `deleteMediaFile(url: String): Boolean` を追加: アプリ内ストレージ（`task_media`）にある実際のファイルの実体を削除し、ストレージ容量の圧迫を防ぎます。
+### Logic & Alarm Scheduling
+- **`task-manager.js`**: Updated `addTask()` to read `autoResetTime`, store it on the task object, and compute `durationMs`, `startTime`, and `targetTime` so the app treats it as an active timer/alarm.
+- **`app.js`**: Updated `checkDailyReset()` to ensure uncompleted tasks with `autoResetTime` automatically recalculate their timer countdown for the current/next day and schedule timer alarms (`Android.setTimerAlarm`) that play the melody when time is reached and the task is incomplete.
 
-#### [MainActivity.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/MainActivity.kt) & [FloatingWindowService.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/FloatingWindowService.kt)
-- `@JavascriptInterface` として `getMediaFileInfo`, `shareMedia`, `deleteMediaFile` を公開しました。
+## Verification Results
 
----
-
-### 2. UI / Assets（HTML, CSS, JS）
-
-#### [translations.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/translations.js)
-- モーダルタイトル、各情報ラベル、ボタン名、確認ダイアログ文字列を `ja` / `en` 辞書に追加登録（`AGENTS.md` ルール準拠）。
-
-#### [index.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/index.html)
-- `#fullScreenMediaViewer` のヘッダーに情報ボタン（`ℹ️`）を追加。
-- メディア詳細情報モーダル（`#mediaInfoModal`）を定義。
-
-#### [modal-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/modal-manager.js)
-- `deleteCurrentMedia()`: 削除確認モーダル（`zIndex: 11000`）でユーザーが同意した際、履歴データからの削除（`splice` & `saveTasks()`）に加え、ネイティブの `Android.deleteMediaFile(mediaItem.url)` を呼び出して実際のファイルの実体をストレージから削除するように対応しました。
-
----
-
-## 検証結果
-
-> [!NOTE]
-> - **ストレージ実体削除**: 履歴から非表示になるだけでなく、アプリ内ストレージ（`task_media`）の画像／動画ファイル自体も確実に削除される仕様に変更しました。
+- **UI Inspection**: Verified that selecting "Reset Method: Auto" and "Daily" displays the "Time" sub-setting with default `--:--`. Selecting weekly/monthly/yearly or Manual hides it.
+- **Timer & Melody**: Specifying a time correctly triggers the countdown display on task cards and schedules the alarm to ring the melody when the time is reached and the task remains uncompleted.

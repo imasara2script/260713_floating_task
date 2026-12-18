@@ -304,6 +304,33 @@ function openTaskModal(taskId) {
         var attachMediaDescription = document.getElementById('attachMediaDescription');
         var attachMediaRequirement = document.getElementById('attachMediaRequirement');
         var attachMediaMinCount = document.getElementById('attachMediaMinCount');
+
+        var resetMethodSelect = document.getElementById('resetMethod');
+        var autoResetIntervalSelect = document.getElementById('autoResetInterval');
+        var autoResetTimeInput = document.getElementById('autoResetTime');
+
+        if (resetMethodSelect) resetMethodSelect.value = task.resetMethod || 'auto';
+        if (autoResetIntervalSelect) autoResetIntervalSelect.value = task.autoResetInterval || 'daily';
+        if (autoResetTimeInput) autoResetTimeInput.value = (task.autoResetTime && task.autoResetTime !== '--:--') ? task.autoResetTime : '';
+        currentManualResetParts = task.manualResetParts ? {
+            y: (task.manualResetParts.y || "0").toString(),
+            m: (task.manualResetParts.m || "0").toString(),
+            w: (task.manualResetParts.w || "0").toString(),
+            d: (task.manualResetParts.d || "0").toString(),
+            h: (task.manualResetParts.h || "0").toString(),
+            min: (task.manualResetParts.min || "0").toString(),
+            s: (task.manualResetParts.s || "0").toString()
+        } : { y: "0", m: "0", w: "0", d: "0", h: "0", min: "0", s: "0" };
+        updateManualResetButtonText();
+        currentManualMelodySettings = {
+            melody: task.melody || 'default',
+            melodyMode: task.melodyMode || 'count',
+            melodyCount: String(task.melodyCount || 1),
+            audioAttribute: task.audioAttribute || 'default'
+        };
+        updateMelodySettingsButtonText();
+        toggleResetMethodUI();
+
         if (taskInput) taskInput.value = task.text;
         if (taskNote) taskNote.value = task.note || '';
         if (referenceDateInput) referenceDateInput.value = task.referenceDate || '';
@@ -486,6 +513,29 @@ function openTaskModal(taskId) {
         var attachMediaDescription = document.getElementById('attachMediaDescription');
         var attachMediaRequirement = document.getElementById('attachMediaRequirement');
         var attachMediaMinCount = document.getElementById('attachMediaMinCount');
+        var resetMethodSelect = document.getElementById('resetMethod');
+        var autoResetIntervalSelect = document.getElementById('autoResetInterval');
+        var autoResetTimeInput = document.getElementById('autoResetTime');
+        var manualY = document.getElementById('manualResetY');
+        var manualM = document.getElementById('manualResetM');
+        var manualW = document.getElementById('manualResetW');
+        var manualD = document.getElementById('manualResetD');
+        var manualH = document.getElementById('manualResetH');
+        var manualMin = document.getElementById('manualResetMin');
+        var manualS = document.getElementById('manualResetS');
+
+        if (resetMethodSelect) resetMethodSelect.value = 'auto';
+        if (autoResetIntervalSelect) autoResetIntervalSelect.value = 'daily';
+        if (autoResetTimeInput) autoResetTimeInput.value = '';
+        if (manualY) manualY.value = 0;
+        if (manualM) manualM.value = 0;
+        if (manualW) manualW.value = 0;
+        if (manualD) manualD.value = 0;
+        if (manualH) manualH.value = 0;
+        if (manualMin) manualMin.value = 0;
+        if (manualS) manualS.value = 0;
+        toggleResetMethodUI();
+
         if (taskInput) taskInput.value = '';
         if (taskNote) taskNote.value = '';
         if (showCommentOnCheck) showCommentOnCheck.checked = false;
@@ -496,6 +546,17 @@ function openTaskModal(taskId) {
         toggleAttachMediaSubSettings();
         if (timerValue) timerValue.value = '';
         if (timerUnit) timerUnit.value = 'none';
+        var resetMethodSelect = document.getElementById('resetMethod');
+        var autoResetIntervalSelect = document.getElementById('autoResetInterval');
+        var autoResetTimeInput = document.getElementById('autoResetTime');
+        if (resetMethodSelect) resetMethodSelect.value = 'auto';
+        if (autoResetIntervalSelect) autoResetIntervalSelect.value = 'daily';
+        if (autoResetTimeInput) autoResetTimeInput.value = '';
+        currentManualResetParts = { y: "0", m: "0", w: "0", d: "0", h: "0", min: "0", s: "0" };
+        updateManualResetButtonText();
+        currentManualMelodySettings = { melody: 'default', melodyMode: 'count', melodyCount: '1', audioAttribute: 'default' };
+        updateMelodySettingsButtonText();
+        toggleResetMethodUI();
         if (melodySelect) melodySelect.value = 'default';
         if (melodyModeSelect) melodyModeSelect.value = 'count';
         currentMelodyDuration = { h: "0", m: "0", s: "10" };
@@ -528,6 +589,7 @@ function openTaskModal(taskId) {
         switchToEditMode();
     }
     if (typeof toggleTimerInput === 'function') toggleTimerInput();
+    if (typeof toggleResetMethodUI === 'function') toggleResetMethodUI();
     var taskNote = document.getElementById('taskNote');
     initialTaskNote = taskNote ? taskNote.value : '';
     var modal = document.getElementById('taskModal');
@@ -575,6 +637,31 @@ function closeTaskModal(force) {
     initialTaskNote = '';
 }
 
+function toggleResetMethodUI() {
+    var select = document.getElementById('resetMethod');
+    var autoGroup = document.getElementById('autoResetIntervalSubGroup');
+    var manualGroup = document.getElementById('manualResetPeriodSubGroup');
+    var autoIntervalSelect = document.getElementById('autoResetInterval');
+    var timeSubGroup = document.getElementById('autoResetTimeSubGroup');
+    if (!select) return;
+    var val = select.value;
+    if (val === 'manual') {
+        if (autoGroup) autoGroup.style.display = 'none';
+        if (manualGroup) manualGroup.style.display = 'block';
+    } else {
+        if (autoGroup) autoGroup.style.display = 'block';
+        if (manualGroup) manualGroup.style.display = 'none';
+        if (autoIntervalSelect && timeSubGroup) {
+            if (autoIntervalSelect.value === 'daily') {
+                timeSubGroup.style.display = 'flex';
+            } else {
+                timeSubGroup.style.display = 'none';
+            }
+        }
+    }
+}
+window.toggleResetMethodUI = toggleResetMethodUI;
+
 function toggleExtendedItems() {
     isExtendedExpanded = !isExtendedExpanded;
     var btn = document.getElementById('btn-toggle-extended');
@@ -589,6 +676,7 @@ function toggleExtendedItems() {
 window.toggleExtendedItems = toggleExtendedItems;
 
 function updateTaskModalVisibility(task) {
+    var showResetMethodSetting = localStorage.getItem('showResetMethodOnCreate') === 'true';
     var showTimerSetting = localStorage.getItem('showTimerOnCreate') === 'true';
     var showRemindSetting = localStorage.getItem('showRemindOnCreate') === 'true';
     var showDaysSetting = localStorage.getItem('showDaysOnCreate') === 'true';
@@ -596,6 +684,7 @@ function updateTaskModalVisibility(task) {
     var showAttachMediaSetting = localStorage.getItem('showAttachMediaOnCreate') === 'true';
     var showNoteSetting = localStorage.getItem('showNoteOnCreate') === 'true';
     var showHyperlinkSetting = localStorage.getItem('showHyperlinkOnCreate') === 'true';
+    var hasResetMethod = task ? (!!task.resetMethod && task.resetMethod !== 'auto') : false;
     var hasTimer = task ? !!task.durationMs : false;
     var hasReminders = task ? (task.reminders && task.reminders.length > 0) : false;
     var hasDays = task ? (task.selectedDays && task.selectedDays.length > 0) : false;
@@ -606,6 +695,7 @@ function updateTaskModalVisibility(task) {
     var isBiweekly = task ? task.type === 'biweekly' : false;
 
     var groups = [
+        { id: 'resetMethodGroup', natural: showResetMethodSetting || hasResetMethod, collapsible: true },
         { id: 'timerGroup', natural: showTimerSetting || hasTimer || isBiweekly, collapsible: true },
         { id: 'reminderGroup', natural: showRemindSetting || hasReminders, collapsible: true },
         { id: 'daysGroup', natural: showDaysSetting || hasDays, collapsible: true },
@@ -677,6 +767,9 @@ function setGroupCollapsed(groupEl, collapsed) {
     }
     if (!collapsed && groupEl.id === 'timerGroup') {
         if (typeof toggleTimerInput === 'function') toggleTimerInput(false);
+    }
+    if (!collapsed && groupEl.id === 'resetMethodGroup') {
+        if (typeof toggleResetMethodUI === 'function') toggleResetMethodUI();
     }
 }
 
@@ -968,6 +1061,10 @@ function toggleMelodyTest(targetId) {
 window.toggleMelodyTest = toggleMelodyTest;
 
 function startMelodyTest(melody, targetId, looping, mode, count, durSec) {
+    if (!melody || melody === 'none') {
+        if (typeof stopMelodyTest === 'function') stopMelodyTest();
+        return;
+    }
     if (looping === undefined) looping = false;
     var audioAttr = (typeof getEffectiveAudioAttribute === 'function') ? getEffectiveAudioAttribute(editingTaskId ? tasks.find(function(t) { return t.id === editingTaskId; }) : null) : (localStorage.getItem('melodyAudioAttribute') || 'alarm');
     if (targetId === 'main' && document.getElementById('taskAudioAttribute') && localStorage.getItem('melodyAudioApplyMode') === 'per_task') {
@@ -1764,3 +1861,133 @@ window.onDurationPickerDismissed = onDurationPickerDismissed;
 window.onDurationSelected = onDurationSelected;
 window.updateMelodyData = updateMelodyData;
 window.startMelodyTest = startMelodyTest;
+
+let currentManualResetParts = { y: "0", m: "0", w: "0", d: "0", h: "0", min: "0", s: "0" };
+let isManualResetPickerRequested = false;
+
+function requestManualResetPicker() {
+    if (isManualResetPickerRequested) return;
+    isManualResetPickerRequested = true;
+    const p = currentManualResetParts || { y: "0", m: "0", w: "0", d: "0", h: "0", min: "0", s: "0" };
+    if (typeof Android !== 'undefined' && Android.showManualResetPicker) {
+        Android.showManualResetPicker(p.y, p.m, p.w, p.d, p.h, p.min, p.s);
+    } else {
+        const y = prompt("年", p.y === "0" ? "" : p.y);
+        const m = prompt("月", p.m === "0" ? "" : p.m);
+        const w = prompt("週", p.w === "0" ? "" : p.w);
+        const d = prompt("日", p.d === "0" ? "" : p.d);
+        const h = prompt("時", p.h === "0" ? "" : p.h);
+        const min = prompt("分", p.min === "0" ? "" : p.min);
+        const s = prompt("秒", p.s === "0" ? "" : p.s);
+        if (y !== null && m !== null && w !== null && d !== null && h !== null && min !== null && s !== null) {
+            onManualResetSelected(y, m, w, d, h, min, s);
+        }
+        onManualResetPickerDismissed();
+    }
+}
+window.requestManualResetPicker = requestManualResetPicker;
+
+function onManualResetPickerDismissed() { isManualResetPickerRequested = false; }
+window.onManualResetPickerDismissed = onManualResetPickerDismissed;
+
+function onManualResetSelected(y, m, w, d, h, min, s) {
+    currentManualResetParts = {
+        y: (y || "0").toString(),
+        m: (m || "0").toString(),
+        w: (w || "0").toString(),
+        d: (d || "0").toString(),
+        h: (h || "0").toString(),
+        min: (min || "0").toString(),
+        s: (s || "0").toString()
+    };
+    updateManualResetButtonText();
+}
+window.onManualResetSelected = onManualResetSelected;
+
+function updateManualResetButtonText() {
+    const btn = document.getElementById('manualResetPeriodBtn');
+    if (!btn) return;
+    let text = "";
+    const y = parseInt(currentManualResetParts.y) || 0;
+    const m = parseInt(currentManualResetParts.m) || 0;
+    const w = parseInt(currentManualResetParts.w) || 0;
+    const d = parseInt(currentManualResetParts.d) || 0;
+    const hr = parseInt(currentManualResetParts.h) || 0;
+    const min = parseInt(currentManualResetParts.min) || 0;
+    const sec = parseInt(currentManualResetParts.s) || 0;
+
+    if (y > 0) text += y + getTranslation('unit_year');
+    if (m > 0) text += m + getTranslation('unit_month');
+    if (w > 0) text += w + getTranslation('unit_week');
+    if (d > 0) text += d + getTranslation('unit_day');
+    if (hr > 0) text += hr + getTranslation('unit_hour');
+    if (min > 0) text += min + getTranslation('unit_min');
+    if (sec > 0) text += sec + getTranslation('unit_sec');
+
+    if (!text) text = getTranslation('btn_set_period');
+    btn.textContent = text;
+}
+window.updateManualResetButtonText = updateManualResetButtonText;
+
+let currentManualMelodySettings = {
+    melody: 'default',
+    melodyMode: 'count',
+    melodyCount: '1',
+    audioAttribute: 'default'
+};
+let isMelodySettingsPickerRequested = false;
+
+function requestMelodySettingsDialog() {
+    if (isMelodySettingsPickerRequested) return;
+    isMelodySettingsPickerRequested = true;
+    const s = currentManualMelodySettings || { melody: 'default', melodyMode: 'count', melodyCount: '1', audioAttribute: 'default' };
+    if (typeof Android !== 'undefined' && Android.showMelodySettingsDialog) {
+        Android.showMelodySettingsDialog(s.melody, s.melodyMode, String(s.melodyCount), s.audioAttribute);
+    } else {
+        const melody = prompt("メロディ (default, alarm, chime, none)", s.melody) || 'default';
+        const mode = prompt("再生方法 (count, time)", s.melodyMode) || 'count';
+        const count = prompt("再生回数", s.melodyCount) || '1';
+        const attr = prompt("オーディオ属性 (default, alarm, notification, media)", s.audioAttribute) || 'default';
+        onMelodySettingsSelected(melody, mode, count, attr);
+        onMelodySettingsPickerDismissed();
+    }
+}
+window.requestMelodySettingsDialog = requestMelodySettingsDialog;
+
+function onMelodySettingsPickerDismissed() { isMelodySettingsPickerRequested = false; }
+window.onMelodySettingsPickerDismissed = onMelodySettingsPickerDismissed;
+
+function onMelodySettingsSelected(melody, melodyMode, melodyCount, audioAttribute) {
+    currentManualMelodySettings = {
+        melody: melody || 'default',
+        melodyMode: melodyMode || 'count',
+        melodyCount: melodyCount || '1',
+        audioAttribute: audioAttribute || 'default'
+    };
+    updateMelodySettingsButtonText();
+}
+window.onMelodySettingsSelected = onMelodySettingsSelected;
+
+function onTestMelodyClicked(melody, melodyMode, melodyCount, audioAttribute) {
+    if (typeof startMelodyTest === 'function') {
+        const count = parseInt(melodyCount) || 1;
+        const durParts = (typeof currentMelodyDuration !== 'undefined' && currentMelodyDuration) ? currentMelodyDuration : { h: "0", m: "0", s: "10" };
+        const durSec = (parseInt(durParts.h) || 0) * 3600 + (parseInt(durParts.m) || 0) * 60 + (parseInt(durParts.s) || 0);
+        startMelodyTest(melody, 'main', melodyMode === 'time', melodyMode, count, durSec > 0 ? durSec : 10);
+    }
+}
+window.onTestMelodyClicked = onTestMelodyClicked;
+
+function updateMelodySettingsButtonText() {
+    const btn = document.getElementById('melodySettingsBtn');
+    if (!btn) return;
+    const s = currentManualMelodySettings;
+    let melodyLabel = s.melody;
+    if (s.melody === 'none') melodyLabel = getTranslation('melody_none');
+    else if (s.melody === 'default') melodyLabel = getTranslation('melody_default');
+    else if (s.melody === 'alarm') melodyLabel = getTranslation('melody_alarm');
+    else if (s.melody === 'chime') melodyLabel = getTranslation('melody_chime');
+
+    btn.textContent = melodyLabel + " (" + (s.melodyMode === 'count' ? (s.melodyCount + getTranslation('unit_times')) : getTranslation('melody_mode_time')) + ")";
+}
+window.updateMelodySettingsButtonText = updateMelodySettingsButtonText;
