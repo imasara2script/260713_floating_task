@@ -764,7 +764,7 @@ function checkDailyReset() {
 
         if (lastReset !== today) {
             tasks = tasks.map(t => {
-                const isDailyTask = (!t.type || t.type === 'none');
+                const isDailyTask = (!t.type || t.type === 'none' || t.type === 'at');
 
                 if (!isDailyTask) return t;
 
@@ -865,7 +865,7 @@ function forceResetDailyTasks() {
 
         let resetCount = 0;
         tasks = tasks.map(t => {
-            const isDailyTask = (!t.type || t.type === 'none');
+            const isDailyTask = (!t.type || t.type === 'none' || t.type === 'at');
 
             if (!isDailyTask) return t;
 

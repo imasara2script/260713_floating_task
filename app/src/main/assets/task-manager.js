@@ -96,6 +96,7 @@ function addTask() {
         let targetTimeStr = null;
 
         if (unitSelect.value === 'at') {
+            const timeInput = document.getElementById('timeValue');
             const timeVal = timeInput ? timeInput.value : "";
             if (!timeVal) {
                 showModal(getTranslation('msg_input_timer_val'), { hideCancel: true });

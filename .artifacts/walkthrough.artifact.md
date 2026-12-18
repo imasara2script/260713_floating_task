@@ -1,36 +1,22 @@
-# 全画面メディアビューアへの情報表示モーダル追加 Walkthrough
+# 周期：時刻タスクの日付変更時チェック解除対応 - ワークスルー
 
-履歴画面からタスク完了時の写真／動画を選択して全画面表示した画面（`fullScreenMediaViewer`）に「情報表示ボタン（ℹ️）」を追加し、詳細情報（撮影日時、ファイルサイズ、ピクセル数、動画の長さ）を表示するモーダルと、そのモーダル内からの「共有」および「削除」機能を実装しました。
+「周期：時刻」（`type === 'at'`）のタスクが、日付変更時（デイリーリセット）や手動強制リセットの際に完了状態のチェックが外れるように修正しました。また、時刻タスク保存時の `timeInput is not defined` エラーを修正しました。
 
 ## 変更内容
 
-### 1. Android ネイティブ層（Kotlin）
+### JavaScript
+#### [app.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/app.js)
+- `checkDailyReset()` および `forceResetDailyTasks()` 内のタスクリセット対象判定に `|| t.type === 'at'` を追加しました。これにより、未設定 (`!t.type`) またはデイリー (`'none'`) に加え、時刻タスク (`'at'`) も日付変更時に自動的に未完了状態（`completed = false`）にリセットされるようになります。
 
-#### [WebMediaHandler.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/WebMediaHandler.kt)
-- `getMediaFileInfo(url: String): String` を追加: ファイル情報を JSON で返却。
-- `shareMedia(url: String)` を追加: 共有インテントを起動。
-- `deleteMediaFile(url: String): Boolean` を追加: アプリ内ストレージ（`task_media`）にある実際のファイルの実体を削除し、ストレージ容量の圧迫を防ぎます。
+```diff
+- const isDailyTask = (!t.type || t.type === 'none');
++ const isDailyTask = (!t.type || t.type === 'none' || t.type === 'at');
+```
 
-#### [MainActivity.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/MainActivity.kt) & [FloatingWindowService.kt](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/java/com/example/floatingtask/FloatingWindowService.kt)
-- `@JavascriptInterface` として `getMediaFileInfo`, `shareMedia`, `deleteMediaFile` を公開しました。
-
----
-
-### 2. UI / Assets（HTML, CSS, JS）
-
-#### [translations.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/translations.js)
-- モーダルタイトル、各情報ラベル、ボタン名、確認ダイアログ文字列を `ja` / `en` 辞書に追加登録（`AGENTS.md` ルール準拠）。
-
-#### [index.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/index.html)
-- `#fullScreenMediaViewer` のヘッダーに情報ボタン（`ℹ️`）を追加。
-- メディア詳細情報モーダル（`#mediaInfoModal`）を定義。
-
-#### [modal-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/modal-manager.js)
-- `deleteCurrentMedia()`: 削除確認モーダル（`zIndex: 11000`）でユーザーが同意した際、履歴データからの削除（`splice` & `saveTasks()`）に加え、ネイティブの `Android.deleteMediaFile(mediaItem.url)` を呼び出して実際のファイルの実体をストレージから削除するように対応しました。
-
----
+#### [task-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/task-manager.js)
+- `addTask()` 内の `unitSelect.value === 'at'` 処理において、未定義だった `timeInput` を `document.getElementById('timeValue')` から正しく取得するように修正しました。
 
 ## 検証結果
 
-> [!NOTE]
-> - **ストレージ実体削除**: 履歴から非表示になるだけでなく、アプリ内ストレージ（`task_media`）の画像／動画ファイル自体も確実に削除される仕様に変更しました。
+- **静的コード確認**: リセット判定ロジックおよび `timeInput` 参照エラーの修正を確認しました。
+- **ビルド・テスト**: Web資産（JS）の変更のみであるため、プロジェクト規約に基づきGradleビルドは実行していません。
