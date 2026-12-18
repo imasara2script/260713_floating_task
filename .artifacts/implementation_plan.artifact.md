@@ -1,23 +1,41 @@
-# 周期：時刻タスクの日付変更時チェック解除対応
+# Move Melody Settings to Custom Modal in Task Edit Screen
 
-## 概要
-現在、日付変更時（デイリーリセット）や手動強制リセットにおいて、完了状態のチェックが外れるのは「周期：デイリー」（`type === 'none'` または未設定）のタスクのみとなっています。
-「周期：時刻」（`type === 'at'`）のタスクも、日付変更時に同様に完了状態のチェックが外れる（未完了に戻る）ように修正します。
+Move the melody setting form located inside the extended item "Cycle/Timer" (`melodyGroup`) in the task editing screen to a new custom modal (`melodySettingsModal`), and display the configured result in the original place (e.g., "デフォルト：1回", "チャイム：10秒").
 
-## 変更予定ファイル
+## User Review Required
 
-### JavaScript 処理
-#### [MODIFY] [app.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/app.js)
-- `checkDailyReset()` 内の判定条件を修正し、`!t.type || t.type === 'none' || t.type === 'at'` のタスクをリセット対象（`completed = false`）とします。
-- `forceResetDailyTasks()` 内の判定条件も同様に修正し、`!t.type || t.type === 'none' || t.type === 'at'` のタスクをリセット対象とします。
+> [!IMPORTANT]
+> - A new custom modal (`melodySettingsModal`) will be added to `index.html`.
+> - It includes support for outside-tap closing, Android back button closing, cancel action mapping, and dirty checking (confirm discard changes if settings are edited).
+> - The task edit modal will show a summary row/button (e.g. "デフォルト：1回") which opens the melody settings custom modal when clicked.
 
-## 検証計画
+## Proposed Changes
 
-### 自動テスト
-- なし（Web資産の変更のため、Gradleビルド・テストは実行せずユーザー側で確認）
+### UI & Modal (`index.html`)
+- **[MODIFY] [index.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/index.html)**
+  - Replace the direct melody form inputs inside `#melodyGroup` with a clickable summary element (e.g., `<div id="taskMelodySummaryContainer" onclick="openMelodySettingsModal()">...</div>`).
+  - Add `<div id="melodySettingsModal" class="modal-overlay">` containing the melody setting form (Melody select, test button, custom melody name, play method, count/duration pickers, audio attribute).
+  - Add action buttons (Cancel with dirty check / Confirm OK).
 
-### 手動確認
-- 「周期：時刻」のタスクを作成し、完了状態（チェック済み）にする。
-- 日付変更処理（または強制リセット / `lastResetDate` の変更による `checkDailyReset()` 実行）を行い、「周期：時刻」タスクのチェックが外れて未完了になることを確認する。
-- 「周期：デイリー」のタスクも従来通りチェックが外れることを確認する。
-- その他のタスク（時間、日週月年など）のチェック状態が意図せず外れないことを確認する。
+### Logic & State Management (`modal-manager.js`, `task-manager.js`, `ui-core.js`)
+- **[MODIFY] [modal-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/modal-manager.js)**
+  - Implement `openMelodySettingsModal()`, `closeMelodySettingsModal(force)`, `saveMelodySettings()`, `updateTaskMelodySummary()`, and helper function `formatTaskMelodySummary()`.
+  - Wire up outside-tap closing and dirty check for `melodySettingsModal`.
+  - Update task modal open/load/reset logic to initialize and save melody settings.
+- **[MODIFY] [task-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/task-manager.js)**
+  - Include melody configuration (`melody`, `melodyMode`, `melodyCount`, `melodyDurationParts`, `melodyDurationSec`, `melodyName`, `audioAttribute`) when saving or adding tasks.
+- **[MODIFY] [ui-core.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/ui-core.js)**
+  - Update `handleBack()` to handle `melodySettingsModal` with highest priority among custom modals.
+
+## Verification Plan
+
+### Automated Tests
+- None (HTML/JS/assets update per AGENTS.md rule: do not run gradle build or build tests for asset changes).
+
+### Manual Verification
+- Open task add/edit modal.
+- Set timer (e.g. Duration or Period).
+- Verify the melody summary is displayed as "デフォルト：1回" or similar.
+- Click the melody summary to open the new custom modal (`melodySettingsModal`).
+- Change melody settings (e.g., Chime, 10 seconds / time mode), click OK, and verify the summary updates to "チャイム：10秒".
+- Test outside-tap closing, Android back button closing, and dirty check confirmation dialog when canceling with unsaved changes.

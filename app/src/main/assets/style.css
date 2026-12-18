@@ -345,6 +345,7 @@ input[type="text"] {
     justify-content: center;
 }
 #taskModal { z-index: 1050; }
+#melodySettingsModal { z-index: 1060; }
 #customModal { z-index: 1100; }
 #tempVisibilityModal { z-index: 1150; }
 .modal-content {

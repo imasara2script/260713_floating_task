@@ -52,6 +52,12 @@ function handleBack() {
         return true;
     }
 
+    const melodySettingsModal = document.getElementById('melodySettingsModal');
+    if (melodySettingsModal && melodySettingsModal.style.display === 'flex') {
+        closeMelodySettingsModal();
+        return true;
+    }
+
     const attachMediaModal = document.getElementById('attachMediaModal');
     if (attachMediaModal && attachMediaModal.style.display === 'flex') {
         closeMediaAttachmentModal();

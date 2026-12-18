@@ -1,4 +1,7 @@
-# タスク進捗
+# Task List - Move Melody Settings to Custom Modal
 
-- `[x]` `app.js` の `checkDailyReset()` および `forceResetDailyTasks()` の判定条件に `t.type === 'at'` を追加する
-- `[x]` 動作確認（ユーザー側での手動確認）
+- [x] Add `melodySettingsModal` and task melody summary UI in `index.html`
+- [x] Implement `openMelodySettingsModal`, `closeMelodySettingsModal`, dirty check, and summary formatting in `modal-manager.js`
+- [x] Update task load / save logic in `modal-manager.js` and `task-manager.js`
+- [x] Update `handleBack()` in `ui-core.js` for `melodySettingsModal`
+- [x] Verification of UI and functionality

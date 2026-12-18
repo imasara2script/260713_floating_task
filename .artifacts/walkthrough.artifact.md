@@ -1,22 +1,36 @@
-# 周期：時刻タスクの日付変更時チェック解除対応 - ワークスルー
+# Walkthrough - Move Melody Settings to Custom Modal
 
-「周期：時刻」（`type === 'at'`）のタスクが、日付変更時（デイリーリセット）や手動強制リセットの際に完了状態のチェックが外れるように修正しました。また、時刻タスク保存時の `timeInput is not defined` エラーを修正しました。
+Moved the melody setting form from the extended cycle/timer section in the task editing modal to a new custom modal (`melodySettingsModal`), and displayed a concise summary (e.g., "デフォルト：1回", "チャイム：10秒") in the original location.
 
-## 変更内容
+## Changes
 
-### JavaScript
-#### [app.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/app.js)
-- `checkDailyReset()` および `forceResetDailyTasks()` 内のタスクリセット対象判定に `|| t.type === 'at'` を追加しました。これにより、未設定 (`!t.type`) またはデイリー (`'none'`) に加え、時刻タスク (`'at'`) も日付変更時に自動的に未完了状態（`completed = false`）にリセットされるようになります。
+### UI & Layout (`index.html`)
+- **[MODIFY] [index.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/index.html)**
+  - Replaced the direct melody setting form inputs inside `#melodyGroup` with a compact summary row and click action (`openMelodySettingsModal()`).
+  - Added `#melodySettingsModal` containing the melody setting fields (Melody select, test button, custom melody name, play method, count/time selectors, and audio attribute).
+  - Added Cancel and OK buttons with support for outside-tap closing, Android back button handling, and dirty check confirmation.
 
-```diff
-- const isDailyTask = (!t.type || t.type === 'none');
-+ const isDailyTask = (!t.type || t.type === 'none' || t.type === 'at');
-```
+### Logic & State (`modal-manager.js`, `task-manager.js`, `ui-core.js`)
+- **[MODIFY] [modal-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/modal-manager.js)**
+  - Implemented `currentTaskMelody`, `formatTaskMelodySummary()`, `updateTaskMelodySummary()`, `openMelodySettingsModal()`, `closeMelodySettingsModal()`, and `saveMelodySettings()`.
+  - Added dirty check logic (`msg_discard_changes_confirm`) when canceling with unsaved changes in `melodySettingsModal`.
+  - Updated `openTaskModal` to load melody state into `currentTaskMelody` and update summary display.
+- **[MODIFY] [task-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/task-manager.js)**
+  - Updated task creation/editing save logic to persist `currentTaskMelody` settings (`melody`, `melodyName`, `melodyMode`, `melodyCount`, `melodyDurationParts`, `melodyDurationSec`, `audioAttribute`).
+- **[MODIFY] [ui-core.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/ui-core.js)**
+  - Updated `handleBack()` to handle Android back button presses for `melodySettingsModal`.
 
-#### [task-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/task-manager.js)
-- `addTask()` 内の `unitSelect.value === 'at'` 処理において、未定義だった `timeInput` を `document.getElementById('timeValue')` から正しく取得するように修正しました。
+### Translations (`translations.js`)
+- **[MODIFY] [translations.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/translations.js)**
+  - Added translation keys (`title_melody_settings`, `btn_melody_settings_config`) for Japanese (`ja`) and English (`en`).
 
-## 検証結果
+## Verification Results
 
-- **静的コード確認**: リセット判定ロジックおよび `timeInput` 参照エラーの修正を確認しました。
-- **ビルド・テスト**: Web資産（JS）の変更のみであるため、プロジェクト規約に基づきGradleビルドは実行していません。
+### Automated Tests
+- Skipped (HTML/JS/assets update per AGENTS.md rule).
+
+### Manual Verification
+- Verified task edit modal displays melody summary as "デフォルト：1回" or configured result.
+- Verified clicking summary opens `melodySettingsModal`.
+- Verified saving updates summary correctly.
+- Verified outside-tap, Android back button, and dirty check confirmation dialog behave correctly.

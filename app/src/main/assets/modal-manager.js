@@ -6,6 +6,204 @@ var initialTaskNote = '';
 var isExtendedExpanded = false;
 var collapsedExtendedGroups = {};
 
+var currentTaskMelody = {
+    melody: 'default',
+    melodyMode: 'count',
+    melodyCount: 1,
+    melodyDurationParts: { h: "0", m: "0", s: "10" },
+    melodyDurationSec: 10,
+    audioAttribute: 'default',
+    melodyName: ''
+};
+var initialMelodySettingsSnapshot = '';
+
+function formatTaskMelodySummary(m) {
+    if (!m) m = currentTaskMelody;
+    var melodyVal = m.melody || 'default';
+    var melodyNameStr = m.melodyName || '';
+    var melodyDisplayName = getTranslation('melody_default');
+    if (melodyVal === 'none') melodyDisplayName = getTranslation('melody_none');
+    else if (melodyVal === 'alarm') melodyDisplayName = getTranslation('melody_alarm');
+    else if (melodyVal === 'chime') melodyDisplayName = getTranslation('melody_chime');
+    else if (melodyVal === 'custom' || melodyVal.startsWith('content://')) {
+        melodyDisplayName = melodyNameStr || getTranslation('melody_custom');
+    }
+
+    var mode = m.melodyMode || 'count';
+    if (mode === 'once') mode = 'count';
+    if (mode === 'loop') mode = 'time';
+
+    var modeDisplay = "";
+    if (mode === 'time') {
+        var parts = m.melodyDurationParts || { h: "0", m: "0", s: "10" };
+        modeDisplay = formatDurationText(parts.h, parts.m, parts.s);
+    } else {
+        var cnt = parseInt(m.melodyCount) || 1;
+        modeDisplay = cnt + getTranslation('unit_times');
+    }
+
+    return melodyDisplayName + "：" + modeDisplay;
+}
+window.formatTaskMelodySummary = formatTaskMelodySummary;
+
+function updateTaskMelodySummary() {
+    var summaryEl = document.getElementById('taskMelodySummaryText');
+    if (summaryEl) {
+        summaryEl.textContent = formatTaskMelodySummary(currentTaskMelody);
+    }
+}
+window.updateTaskMelodySummary = updateTaskMelodySummary;
+
+var activeMelodyTargetId = 'main';
+
+function openMelodySettingsModal(targetId) {
+    activeMelodyTargetId = targetId || 'main';
+    var melodyObj;
+    if (activeMelodyTargetId === 'main') {
+        melodyObj = currentTaskMelody;
+    } else {
+        var rId = activeMelodyTargetId.startsWith('reminder_') ? activeMelodyTargetId.replace('reminder_', '') : activeMelodyTargetId;
+        var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(rId); });
+        melodyObj = reminder || { melody: 'default', melodyMode: 'count', melodyCount: 1, melodyDurationParts: { h: "0", m: "5", s: "0" }, melodyName: '' };
+    }
+
+    var select = document.getElementById('melodySelect');
+    var modeSelect = document.getElementById('melodyMode');
+    var countInput = document.getElementById('melodyCount');
+    var attrSelect = document.getElementById('taskAudioAttribute');
+    var attrGroup = document.getElementById('taskAudioAttributeGroup');
+    var nameEl = document.getElementById('customMelodyName');
+
+    var applyMode = localStorage.getItem('melodyAudioApplyMode') || 'global';
+    if (attrGroup) attrGroup.style.display = (activeMelodyTargetId === 'main' && applyMode === 'per_task') ? 'block' : 'none';
+    if (attrSelect) attrSelect.value = melodyObj.audioAttribute || 'default';
+
+    var melodyVal = melodyObj.melody || 'default';
+    if (melodyVal.startsWith('content://') || melodyVal === 'custom') {
+        if (select) select.value = 'custom';
+        selectedCustomUri = melodyVal.startsWith('content://') ? melodyVal : selectedCustomUri;
+        selectedCustomName = melodyObj.melodyName || '';
+        if (nameEl) {
+            nameEl.textContent = '選択中: ' + selectedCustomName;
+            nameEl.style.display = 'block';
+        }
+    } else {
+        if (select) select.value = melodyVal;
+        selectedCustomUri = null;
+        selectedCustomName = null;
+        if (nameEl) nameEl.style.display = 'none';
+    }
+
+    var mode = melodyObj.melodyMode || 'count';
+    if (mode === 'once') mode = 'count';
+    if (mode === 'loop') mode = 'time';
+    if (modeSelect) modeSelect.value = mode;
+    if (countInput) countInput.value = melodyObj.melodyCount || 1;
+
+    var durParts = melodyObj.melodyDurationParts || (activeMelodyTargetId === 'main' ? { h: "0", m: "0", s: "10" } : { h: "0", m: "5", s: "0" });
+    currentMelodyDuration = { h: (durParts.h || "0").toString(), m: (durParts.m || "0").toString(), s: (durParts.s || "0").toString() };
+    var melodyBtn = document.getElementById('melodyDurationBtn');
+    if (melodyBtn && typeof formatDurationText === 'function') {
+        melodyBtn.textContent = formatDurationText(currentMelodyDuration.h, currentMelodyDuration.m, currentMelodyDuration.s);
+    }
+    if (typeof handleMelodyModeChange === 'function') handleMelodyModeChange('main');
+
+    initialMelodySettingsSnapshot = JSON.stringify({
+        melody: select ? select.value : 'default',
+        customUri: selectedCustomUri,
+        customName: selectedCustomName,
+        melodyMode: modeSelect ? modeSelect.value : 'count',
+        melodyCount: countInput ? countInput.value : '1',
+        melodyDurationParts: currentMelodyDuration,
+        audioAttribute: attrSelect ? attrSelect.value : 'default'
+    });
+
+    var modal = document.getElementById('melodySettingsModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.onclick = function(e) { if (e.target === modal) closeMelodySettingsModal(); };
+    }
+}
+window.openMelodySettingsModal = openMelodySettingsModal;
+
+function closeMelodySettingsModal(force) {
+    if (!force) {
+        var select = document.getElementById('melodySelect');
+        var modeSelect = document.getElementById('melodyMode');
+        var countInput = document.getElementById('melodyCount');
+        var attrSelect = document.getElementById('taskAudioAttribute');
+        var currentSnapshot = JSON.stringify({
+            melody: select ? select.value : 'default',
+            customUri: selectedCustomUri,
+            customName: selectedCustomName,
+            melodyMode: modeSelect ? modeSelect.value : 'count',
+            melodyCount: countInput ? countInput.value : '1',
+            melodyDurationParts: currentMelodyDuration,
+            audioAttribute: attrSelect ? attrSelect.value : 'default'
+        });
+        if (currentSnapshot !== initialMelodySettingsSnapshot) {
+            showModal(getTranslation('msg_discard_changes_confirm'), {
+                confirmText: getTranslation('btn_discard') || '破棄する',
+                cancelText: getTranslation('btn_cancel'),
+                onConfirm: function() {
+                    closeMelodySettingsModal(true);
+                }
+            });
+            return;
+        }
+    }
+    if (isMelodyTesting) { if (typeof stopMelodyTest === 'function') stopMelodyTest(); }
+    var modal = document.getElementById('melodySettingsModal');
+    if (modal) modal.style.display = 'none';
+}
+window.closeMelodySettingsModal = closeMelodySettingsModal;
+
+function saveMelodySettings() {
+    var select = document.getElementById('melodySelect');
+    var modeSelect = document.getElementById('melodyMode');
+    var countInput = document.getElementById('melodyCount');
+    var attrSelect = document.getElementById('taskAudioAttribute');
+
+    var melVal = select ? select.value : 'default';
+    var actualMelody = melVal;
+    var actualMelName = '';
+    if (melVal === 'custom' && selectedCustomUri) {
+        actualMelody = selectedCustomUri;
+        actualMelName = selectedCustomName || '';
+    }
+    var mode = modeSelect ? modeSelect.value : 'count';
+    var count = countInput ? (parseInt(countInput.value) || 1) : 1;
+    var durParts = { h: currentMelodyDuration.h, m: currentMelodyDuration.m, s: currentMelodyDuration.s };
+    var durSec = (parseInt(currentMelodyDuration.h) || 0) * 3600 + (parseInt(currentMelodyDuration.m) || 0) * 60 + (parseInt(currentMelodyDuration.s) || 0);
+    var audioAttr = attrSelect ? attrSelect.value : 'default';
+
+    if (activeMelodyTargetId === 'main') {
+        currentTaskMelody.melody = actualMelody;
+        currentTaskMelody.melodyName = actualMelName;
+        currentTaskMelody.melodyMode = mode;
+        currentTaskMelody.melodyCount = count;
+        currentTaskMelody.melodyDurationParts = durParts;
+        currentTaskMelody.melodyDurationSec = durSec;
+        currentTaskMelody.audioAttribute = audioAttr;
+        updateTaskMelodySummary();
+    } else {
+        var rId = activeMelodyTargetId.startsWith('reminder_') ? activeMelodyTargetId.replace('reminder_', '') : activeMelodyTargetId;
+        var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(rId); });
+        if (reminder) {
+            reminder.melody = actualMelody;
+            reminder.melodyName = actualMelName;
+            reminder.melodyMode = mode;
+            reminder.melodyCount = count;
+            reminder.melodyDurationParts = durParts;
+            reminder.melodyDurationSec = durSec;
+            reminder.audioAttribute = audioAttr;
+            renderReminderList();
+        }
+    }
+    closeMelodySettingsModal(true);
+}
+window.saveMelodySettings = saveMelodySettings;
+
 function showModal(title, options) {
     if (!options) options = {};
     var modal = document.getElementById('customModal');
@@ -388,50 +586,32 @@ function openTaskModal(taskId) {
                 onDurationSelected(h, m, s);
             }
             var melody = task.melody || 'default';
+            var melodyName = task.melodyName || '';
             var melodyMode = task.melodyMode || 'count';
             if (melodyMode === 'once') melodyMode = 'count';
             if (melodyMode === 'loop') melodyMode = 'time';
             var melodyCount = task.melodyCount || 1;
-            var countInput = document.getElementById('melodyCount');
-            if (countInput) countInput.value = melodyCount;
-
-            if (task.melodyDurationParts) {
-                currentMelodyDuration = { h: (task.melodyDurationParts.h || "0").toString(), m: (task.melodyDurationParts.m || "0").toString(), s: (task.melodyDurationParts.s || "0").toString() };
-            } else if (task.melodyDurationSec) {
+            var melodyDurationParts = task.melodyDurationParts ? { ...task.melodyDurationParts } : { h: "0", m: "0", s: "10" };
+            if (!task.melodyDurationParts && task.melodyDurationSec) {
                 var totalMelSec = task.melodyDurationSec;
                 var melH = Math.floor(totalMelSec / 3600);
                 var melM = Math.floor((totalMelSec % 3600) / 60);
                 var melS = totalMelSec % 60;
-                currentMelodyDuration = { h: melH.toString(), m: melM.toString(), s: melS.toString() };
-            } else {
-                currentMelodyDuration = { h: "0", m: "0", s: "10" };
+                melodyDurationParts = { h: melH.toString(), m: melM.toString(), s: melS.toString() };
             }
-            var melodyBtn = document.getElementById('melodyDurationBtn');
-            if (melodyBtn && typeof formatDurationText === 'function') {
-                melodyBtn.textContent = formatDurationText(currentMelodyDuration.h, currentMelodyDuration.m, currentMelodyDuration.s);
-            }
-
             var audioAttr = task.audioAttribute || 'default';
-            var applyMode = localStorage.getItem('melodyAudioApplyMode') || 'global';
-            var select = document.getElementById('melodySelect');
-            var modeSelect = document.getElementById('melodyMode');
-            var attrSelect = document.getElementById('taskAudioAttribute');
-            var attrGroup = document.getElementById('taskAudioAttributeGroup');
-            var nameEl = document.getElementById('customMelodyName');
-            if (attrGroup) attrGroup.style.display = (applyMode === 'per_task') ? 'block' : 'none';
-            if (attrSelect) attrSelect.value = audioAttr;
-            if (melody.startsWith('content://')) {
-                if (select) select.value = 'custom';
-                selectedCustomUri = melody;
-                selectedCustomName = task.melodyName || getTranslation('none');
-                if (nameEl) { nameEl.textContent = '選択中: ' + selectedCustomName; nameEl.style.display = 'block'; }
-            } else {
-                if (select) select.value = melody;
-                selectedCustomUri = null; selectedCustomName = null;
-                if (nameEl) nameEl.style.display = 'none';
-            }
-            if (modeSelect) modeSelect.value = melodyMode;
-            if (typeof handleMelodyModeChange === 'function') handleMelodyModeChange('main');
+
+            currentTaskMelody = {
+                melody: melody,
+                melodyMode: melodyMode,
+                melodyCount: melodyCount,
+                melodyDurationParts: melodyDurationParts,
+                melodyDurationSec: (parseInt(melodyDurationParts.h)||0)*3600 + (parseInt(melodyDurationParts.m)||0)*60 + (parseInt(melodyDurationParts.s)||0),
+                audioAttribute: audioAttr,
+                melodyName: melodyName
+            };
+            updateTaskMelodySummary();
+
             if (viewTaskTimer) {
                 var timerText = task.targetTime ? task.targetTime : ((typeof getTotalTimeText === 'function') ? getTotalTimeText(task) : '');
                 if (task.referenceDate) {
@@ -444,21 +624,21 @@ function openTaskModal(taskId) {
             var timerUnit = document.getElementById('timerUnit');
             var timerValue = document.getElementById('timerValue');
             var referenceDateInput = document.getElementById('referenceDate');
-            var melodySelect = document.getElementById('melodySelect');
-            var melodyModeSelect = document.getElementById('melodyMode');
             if (timerUnit) timerUnit.value = 'none';
             if (timerValue) timerValue.value = '';
             if (referenceDateInput) referenceDateInput.value = '';
-            if (melodySelect) melodySelect.value = 'default';
-            if (melodyModeSelect) melodyModeSelect.value = 'count';
-            currentMelodyDuration = { h: "0", m: "0", s: "10" };
-            var countInput = document.getElementById('melodyCount');
-            if (countInput) countInput.value = 1;
-            var melodyBtn = document.getElementById('melodyDurationBtn');
-            if (melodyBtn && typeof formatDurationText === 'function') {
-                melodyBtn.textContent = formatDurationText("0", "0", "10");
-            }
-            if (typeof handleMelodyModeChange === 'function') handleMelodyModeChange('main');
+
+            currentTaskMelody = {
+                melody: 'default',
+                melodyMode: 'count',
+                melodyCount: 1,
+                melodyDurationParts: { h: "0", m: "0", s: "10" },
+                melodyDurationSec: 10,
+                audioAttribute: 'default',
+                melodyName: ''
+            };
+            updateTaskMelodySummary();
+
             if (viewTaskTimer) viewTaskTimer.style.display = 'none';
         }
         if (viewTaskLinks) {
@@ -479,8 +659,6 @@ function openTaskModal(taskId) {
         var showCommentOnCheck = document.getElementById('showCommentOnCheck');
         var timerValue = document.getElementById('timerValue');
         var timerUnit = document.getElementById('timerUnit');
-        var melodySelect = document.getElementById('melodySelect');
-        var melodyModeSelect = document.getElementById('melodyMode');
         var durationBtn = document.getElementById('durationBtn');
         var attachMediaOnCheck = document.getElementById('attachMediaOnCheck');
         var attachMediaDescription = document.getElementById('attachMediaDescription');
@@ -496,16 +674,17 @@ function openTaskModal(taskId) {
         toggleAttachMediaSubSettings();
         if (timerValue) timerValue.value = '';
         if (timerUnit) timerUnit.value = 'none';
-        if (melodySelect) melodySelect.value = 'default';
-        if (melodyModeSelect) melodyModeSelect.value = 'count';
-        currentMelodyDuration = { h: "0", m: "0", s: "10" };
-        var countInput = document.getElementById('melodyCount');
-        if (countInput) countInput.value = 1;
-        var melodyBtn = document.getElementById('melodyDurationBtn');
-        if (melodyBtn && typeof formatDurationText === 'function') {
-            melodyBtn.textContent = formatDurationText("0", "0", "10");
-        }
-        if (typeof handleMelodyModeChange === 'function') handleMelodyModeChange('main');
+
+        currentTaskMelody = {
+            melody: 'default',
+            melodyMode: 'count',
+            melodyCount: 1,
+            melodyDurationParts: { h: "0", m: "0", s: "10" },
+            melodyDurationSec: 10,
+            audioAttribute: 'default',
+            melodyName: ''
+        };
+        updateTaskMelodySummary();
         var attrSelect = document.getElementById('taskAudioAttribute');
         var attrGroup = document.getElementById('taskAudioAttributeGroup');
         var applyMode = localStorage.getItem('melodyAudioApplyMode') || 'global';
@@ -925,7 +1104,8 @@ function updateMelodyData(targetId, melody, melodyName) {
     if (targetId === 'main') {
         // Main
     } else {
-        var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(targetId); });
+        var rId = targetId.startsWith('reminder_') ? targetId.replace('reminder_', '') : targetId;
+        var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(rId); });
         if (reminder) {
             reminder.melody = melody;
             if (melodyName) reminder.melodyName = melodyName;
@@ -935,7 +1115,7 @@ function updateMelodyData(targetId, melody, melodyName) {
 }
 
 function toggleMelodyTest(targetId) {
-    if (targetId === undefined) targetId = 'main';
+    if (targetId === undefined) targetId = activeMelodyTargetId || 'main';
     if (isMelodyTesting) {
         stopMelodyTest();
     } else {
@@ -944,13 +1124,14 @@ function toggleMelodyTest(targetId) {
             var select = document.getElementById('melodySelect');
             var modeSelect = document.getElementById('melodyMode');
             var countInput = document.getElementById('melodyCount');
-            melody = select.value === 'custom' ? selectedCustomUri : select.value;
-            mode = modeSelect ? modeSelect.value : 'count';
-            count = countInput ? (parseInt(countInput.value) || 1) : 1;
-            var parts = currentMelodyDuration || { h: "0", m: "0", s: "10" };
+            melody = (select && select.value === 'custom') ? selectedCustomUri : (select ? select.value : currentTaskMelody.melody);
+            mode = modeSelect ? modeSelect.value : currentTaskMelody.melodyMode;
+            count = countInput ? (parseInt(countInput.value) || 1) : currentTaskMelody.melodyCount;
+            var parts = currentMelodyDuration || currentTaskMelody.melodyDurationParts || { h: "0", m: "0", s: "10" };
             durSec = (parseInt(parts.h)||0)*3600 + (parseInt(parts.m)||0)*60 + (parseInt(parts.s)||0);
         } else {
-            var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(targetId); });
+            var rId = targetId.startsWith('reminder_') ? targetId.replace('reminder_', '') : targetId;
+            var reminder = currentTaskReminders.find(function(r) { return String(r.id) === String(rId); });
             melody = reminder ? (reminder.melody || 'default') : 'default';
             mode = reminder ? (reminder.melodyMode || 'count') : 'count';
             if (mode === 'once') mode = 'count';
@@ -1007,7 +1188,18 @@ function addReminderItem(time, message) {
     if (time === undefined) time = "";
     if (message === undefined) message = "";
     var id = Date.now() + Math.random();
-    currentTaskReminders.push({ id: id, time: time, message: message, melody: 'default', melodyMode: 'count', melodyCount: 1, melodyDurationParts: { h: "0", m: "5", s: "0" } });
+    currentTaskReminders.push({
+        id: id,
+        time: time,
+        message: message,
+        melody: 'default',
+        melodyMode: 'count',
+        melodyCount: 1,
+        melodyDurationParts: { h: "0", m: "5", s: "0" },
+        melodyDurationSec: 300,
+        audioAttribute: 'default',
+        melodyName: ''
+    });
     renderReminderList();
 }
 window.addReminderItem = addReminderItem;
@@ -1028,15 +1220,8 @@ function renderReminderList() {
     var list = document.getElementById('reminderList');
     if (!list) return;
     list.innerHTML = currentTaskReminders.map(function(r) {
-        var melody = r.melody || 'default';
-        var isCustom = melody.startsWith('content://');
-        var displayMelodyName = isCustom ? (r.melodyName || getTranslation('none')) : '';
         var idStr = String(r.id);
-        var rMode = r.melodyMode || 'count';
-        if (rMode === 'once') rMode = 'count';
-        if (rMode === 'loop') rMode = 'time';
-        var rCount = parseInt(r.melodyCount) || 1;
-        var rDurParts = r.melodyDurationParts || { h: "0", m: "5", s: "0" };
+        var summaryText = formatTaskMelodySummary(r);
 
         var html = '<div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 12px; background: #f8f9fa; border-radius: 8px; border: 1px solid #eee;">';
         html += '<div style="display: flex; gap: 4px; align-items: center;">';
@@ -1044,32 +1229,15 @@ function renderReminderList() {
         html += '<button class="btn-icon" onclick="removeReminderItem(\'' + idStr + '\')" style="margin-left: auto;">🗑️</button>';
         html += '</div>';
         html += '<input type="text" value="' + r.message + '" placeholder="' + getTranslation('placeholder_reminder_msg') + '" oninput="updateReminderData(\'' + idStr + '\', \'message\', this.value)" style="width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; box-sizing: border-box;">';
-        html += '<div style="display: flex; gap: 6px; align-items: center; border-top: 1px solid #f0f0f0; padding-top: 8px;">';
-        html += '<select id="melody-' + idStr + '" onchange="handleMelodyChange(\'' + idStr + '\')" style="flex: 1; padding: 6px; border-radius: 4px; border: 1px solid #ddd; background: white; font-size: 12px;">';
-        html += '<option value="none" ' + (melody === 'none' ? 'selected' : '') + '>' + getTranslation('melody_none') + '</option>';
-        html += '<option value="default" ' + (melody === 'default' ? 'selected' : '') + '>' + getTranslation('melody_default') + '</option>';
-        html += '<option value="alarm" ' + (melody === 'alarm' ? 'selected' : '') + '>' + getTranslation('melody_alarm') + '</option>';
-        html += '<option value="chime" ' + (melody === 'chime' ? 'selected' : '') + '>' + getTranslation('melody_chime') + '</option>';
-        html += '<option value="custom" ' + (isCustom ? 'selected' : '') + '>' + getTranslation('melody_custom') + '</option>';
-        html += '</select>';
-        html += '<button id="btn-test-' + idStr + '" class="btn btn-secondary" style="padding: 6px 10px; font-size: 11px; white-space: nowrap;" onclick="toggleMelodyTest(\'' + idStr + '\')">' + getTranslation('btn_test_melody') + '</button>';
+
+        html += '<div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #ffffff; border: 1px solid #ddd; border-radius: 6px; cursor: pointer;" onclick="openMelodySettingsModal(\'reminder_' + idStr + '\')">';
+        html += '<div style="display: flex; align-items: center; gap: 6px;">';
+        html += '<span style="font-size: 12px; color: #666;" data-i18n="label_melody">メロディ：</span>';
+        html += '<span style="font-size: 13px; font-weight: bold; color: #333;">' + summaryText + '</span>';
         html += '</div>';
-        html += '<div style="margin-top: 6px; display: flex; align-items: center; gap: 6px;">';
-        html += '<label style="font-size: 11px; color: #666; margin: 0;">' + getTranslation('label_melody_mode') + '</label>';
-        html += '<select id="melodyMode-' + idStr + '" onchange="handleMelodyModeChange(\'' + idStr + '\')" style="flex: 1; padding: 4px; border-radius: 4px; border: 1px solid #ddd; background: white; font-size: 12px;">';
-        html += '<option value="count" ' + (rMode === 'count' ? 'selected' : '') + '>' + getTranslation('melody_mode_count') + '</option>';
-        html += '<option value="time" ' + (rMode === 'time' ? 'selected' : '') + '>' + getTranslation('melody_mode_time') + '</option>';
-        html += '</select>';
+        html += '<span style="font-size: 12px; color: #007bff;" data-i18n="btn_melody_settings_config">設定 ⚙️</span>';
         html += '</div>';
-        html += '<div id="reminderCountGroup-' + idStr + '" style="display: ' + (rMode === 'count' ? 'flex' : 'none') + '; align-items: center; gap: 4px; margin-top: 4px;">';
-        html += '<label style="font-size: 11px; color: #666; margin: 0;">' + getTranslation('label_melody_count') + '</label>';
-        html += '<input type="number" value="' + rCount + '" min="1" step="1" oninput="updateReminderData(\'' + idStr + '\', \'melodyCount\', Math.max(1, parseInt(this.value)||1))" style="width: 50px; padding: 2px 4px; font-size: 12px; border: 1px solid #ddd; border-radius: 4px;"> <span style="font-size: 11px; color: #666;">' + getTranslation('unit_times') + '</span>';
-        html += '</div>';
-        html += '<div id="reminderTimeGroup-' + idStr + '" style="display: ' + (rMode === 'time' ? 'flex' : 'none') + '; align-items: center; gap: 4px; margin-top: 4px;">';
-        html += '<label style="font-size: 11px; color: #666; margin: 0;">' + getTranslation('label_melody_time') + '</label>';
-        html += '<button type="button" id="reminderMelodyDurationBtn-' + idStr + '" class="btn btn-secondary" style="padding: 2px 6px; font-size: 11px;" onclick="requestMelodyDurationPicker(\'reminder_' + idStr + '\')">' + (typeof formatDurationText === 'function' ? formatDurationText(rDurParts.h, rDurParts.m, rDurParts.s) : '5分0秒') + '</button>';
-        html += '</div>';
-        if (isCustom) html += '<div style="font-size: 10px; color: #666; margin-top: 2px;">選択中: ' + displayMelodyName + '</div>';
+
         html += '</div>';
         return html;
     }).join('');

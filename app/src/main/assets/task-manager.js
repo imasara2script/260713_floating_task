@@ -29,17 +29,23 @@ function addTask() {
         return;
     }
 
-    const audioAttrSelect = document.getElementById('taskAudioAttribute');
-    const applyMode = localStorage.getItem('melodyAudioApplyMode') || 'global';
-    const defaultAttr = localStorage.getItem('melodyAudioAttribute') || 'alarm';
-    const audioAttr = (applyMode === 'per_task' && audioAttrSelect) ? audioAttrSelect.value : defaultAttr;
-
-    const melodyCountInput = document.getElementById('melodyCount');
-    const mCount = melodyCountInput ? Math.max(1, parseInt(melodyCountInput.value) || 1) : 1;
-    const mDurParts = (typeof currentMelodyDuration !== 'undefined' && currentMelodyDuration) ? { ...currentMelodyDuration } : { h: "0", m: "5", s: "0" };
+    const melodyObj = (typeof currentTaskMelody !== 'undefined' && currentTaskMelody) ? currentTaskMelody : {
+        melody: 'default',
+        melodyMode: 'count',
+        melodyCount: 1,
+        melodyDurationParts: { h: "0", m: "0", s: "10" },
+        melodyDurationSec: 10,
+        audioAttribute: 'default',
+        melodyName: ''
+    };
+    const mCount = melodyObj.melodyCount || 1;
+    const mDurParts = melodyObj.melodyDurationParts || { h: "0", m: "0", s: "10" };
     const mSecCalc = (parseInt(mDurParts.h)||0)*3600 + (parseInt(mDurParts.m)||0)*60 + (parseInt(mDurParts.s)||0);
-    const mSec = mSecCalc > 0 ? mSecCalc : 300;
-    const selectedMelodyMode = melodyModeSelect ? melodyModeSelect.value : "count";
+    const mSec = mSecCalc > 0 ? mSecCalc : 10;
+    const selectedMelodyMode = melodyObj.melodyMode || "count";
+    const audioAttr = melodyObj.audioAttribute || 'default';
+    const melodyVal = melodyObj.melody || 'default';
+    const melodyName = melodyObj.melodyName || '';
 
     let targetTask;
     if (editingTaskId) {
@@ -162,11 +168,13 @@ function addTask() {
             delete targetTask.durationParts;
             delete targetTask.periodParts;
         }
-        targetTask.melody = melodySelect ? melodySelect.value : 'default';
-        if (targetTask.melody === 'custom') {
-            targetTask.melody = selectedCustomUri;
-            targetTask.melodyName = selectedCustomName;
-        }
+        targetTask.melody = melodyVal;
+        targetTask.melodyName = melodyName;
+        targetTask.melodyMode = selectedMelodyMode;
+        targetTask.melodyCount = mCount;
+        targetTask.melodyDurationParts = mDurParts;
+        targetTask.melodyDurationSec = mSec;
+        targetTask.audioAttribute = audioAttr;
 
         if (typeof checkAndWarnNotificationPermission === 'function') {
             checkAndWarnNotificationPermission();
@@ -177,7 +185,7 @@ function addTask() {
             const alarmDuration = Math.max(0, (startTime + durationMs) - Date.now());
             if (alarmDuration > 0) {
                 try {
-                    Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'count', currentAudioAttr, targetTask.melodyCount || 1, targetTask.melodyDurationSec || 300);
+                    Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'count', currentAudioAttr, targetTask.melodyCount || 1, targetTask.melodyDurationSec || 10);
                 } catch (e) {
                     Android.setTimerAlarm(targetTask.id, targetTask.text, alarmDuration, targetTask.melody || 'default', targetTask.melodyMode || 'count', currentAudioAttr);
                 }

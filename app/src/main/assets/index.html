@@ -323,46 +323,12 @@
                             <input type="date" id="referenceDate" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;" aria-label="基準日">
                             <button type="button" id="currentDateTimeBtn" class="btn btn-secondary" style="display: none; padding: 6px 10px; font-size: 12px; white-space: nowrap;" onclick="setReferenceDateCurrentTime()" data-i18n="btn_current_time">現在時刻</button>
                         </div>
-                        <div style="display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px;">
-                            <label for="melodySelect" style="color: #666; font-size: 13px;" data-i18n="label_melody">メロディ：</label>
-                            <select id="melodySelect" onchange="handleMelodyChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
-                                <option value="none" data-i18n="melody_none">なし</option>
-                                <option value="default" data-i18n="melody_default">デフォルト</option>
-                                <option value="alarm" data-i18n="melody_alarm">アラーム音</option>
-                                <option value="chime" data-i18n="melody_chime">チャイム</option>
-                                <option value="custom" data-i18n="melody_custom">端末内から選択...</option>
-                            </select>
-                            <button id="btn-test-melody" class="btn btn-secondary" style="padding: 6px 10px; font-size: 12px; white-space: nowrap;" onclick="toggleMelodyTest()" data-i18n="btn_test_melody">テスト</button>
-                        </div>
-                        <div id="customMelodyName" style="font-size: 11px; color: #666; margin-top: -4px; margin-bottom: 8px; margin-left: 88px; display: none;"></div>
-                        <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
-                            <label for="melodyMode" style="color: #666; font-size: 13px;" data-i18n="label_melody_mode">再生方法：</label>
-                            <select id="melodyMode" onchange="handleMelodyModeChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
-                                <option value="count" data-i18n="melody_mode_count">回数</option>
-                                <option value="time" data-i18n="melody_mode_time">時間</option>
-                            </select>
-                        </div>
-                        <div id="melodyCountGroup" style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
-                            <label for="melodyCount" style="font-size: 13px; color: #666;" data-i18n="label_melody_count">再生回数：</label>
-                            <div style="display: flex; gap: 6px; align-items: center;">
-                                <input type="number" id="melodyCount" value="1" min="1" step="1" style="width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px;" aria-label="再生回数">
-                                <span style="font-size: 13px; color: #666;" data-i18n="unit_times">回</span>
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; cursor: pointer;" onclick="openMelodySettingsModal('main')">
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 13px; color: #666;" data-i18n="label_melody">メロディ：</span>
+                                <span id="taskMelodySummaryText" style="font-size: 14px; font-weight: bold; color: #333;">デフォルト：1回</span>
                             </div>
-                        </div>
-                        <div id="melodyTimeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center; margin-bottom: 8px;">
-                            <label style="font-size: 13px; color: #666;" data-i18n="label_melody_time">再生時間：</label>
-                            <div>
-                                <button type="button" id="melodyDurationBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="requestMelodyDurationPicker('melody')" data-i18n="btn_set_melody_duration">5分0秒</button>
-                            </div>
-                        </div>
-                        <div id="taskAudioAttributeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
-                            <label for="taskAudioAttribute" style="color: #666; font-size: 13px;" data-i18n="label_audio_attribute">オーディオ属性：</label>
-                            <select id="taskAudioAttribute" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
-                                <option value="default" data-i18n="audio_attr_default">デフォルト (設定に従う)</option>
-                                <option value="alarm" data-i18n="audio_attr_alarm">アラーム</option>
-                                <option value="notification" data-i18n="audio_attr_notification">通知</option>
-                                <option value="media" data-i18n="audio_attr_media">メディア</option>
-                            </select>
+                            <span style="font-size: 13px; color: #007bff;" data-i18n="btn_melody_settings_config">設定️</span>
                         </div>
                     </div>
                 </div>
@@ -437,6 +403,60 @@
                 <button id="modalDeleteBtn" class="btn" style="background: none; border: none; font-size: 24px; padding: 0; display: none;" onclick="deleteTaskFromModal()" title="タスクを削除">🗑️</button>
                 <button class="btn btn-secondary" onclick="closeTaskModal()" data-i18n="btn_cancel">キャンセル</button>
                 <button id="taskModalConfirmBtn" class="btn btn-primary" onclick="addTask()" data-i18n="btn_add">追加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Melody Settings Modal -->
+    <div id="melodySettingsModal" class="modal-overlay" style="display: none; align-items: center; justify-content: center;">
+        <div class="modal-content" style="max-width: 400px; width: 90%; max-height: 85vh; overflow-y: auto;">
+            <div class="modal-title" data-i18n="title_melody_settings">メロディ設定</div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div style="display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center;">
+                    <label for="melodySelect" style="color: #666; font-size: 13px;" data-i18n="label_melody">メロディ：</label>
+                    <select id="melodySelect" onchange="handleMelodyChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
+                        <option value="none" data-i18n="melody_none">なし</option>
+                        <option value="default" data-i18n="melody_default">デフォルト</option>
+                        <option value="alarm" data-i18n="melody_alarm">アラーム音</option>
+                        <option value="chime" data-i18n="melody_chime">チャイム</option>
+                        <option value="custom" data-i18n="melody_custom">端末内から選択...</option>
+                    </select>
+                    <button id="btn-test-melody" class="btn btn-secondary" style="padding: 6px 10px; font-size: 12px; white-space: nowrap;" onclick="toggleMelodyTest()" data-i18n="btn_test_melody">テスト</button>
+                </div>
+                <div id="customMelodyName" style="font-size: 11px; color: #666; margin-top: -8px; margin-bottom: 4px; margin-left: 88px; display: none;"></div>
+                <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
+                    <label for="melodyMode" style="color: #666; font-size: 13px;" data-i18n="label_melody_mode">再生方法：</label>
+                    <select id="melodyMode" onchange="handleMelodyModeChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
+                        <option value="count" data-i18n="melody_mode_count">回数</option>
+                        <option value="time" data-i18n="melody_mode_time">時間</option>
+                    </select>
+                </div>
+                <div id="melodyCountGroup" style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
+                    <label for="melodyCount" style="font-size: 13px; color: #666;" data-i18n="label_melody_count">再生回数：</label>
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <input type="number" id="melodyCount" value="1" min="1" step="1" style="width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px;" aria-label="再生回数">
+                        <span style="font-size: 13px; color: #666;" data-i18n="unit_times">回</span>
+                    </div>
+                </div>
+                <div id="melodyTimeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
+                    <label style="font-size: 13px; color: #666;" data-i18n="label_melody_time">再生時間：</label>
+                    <div>
+                        <button type="button" id="melodyDurationBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="requestMelodyDurationPicker('melody')" data-i18n="btn_set_melody_duration">5分0秒</button>
+                    </div>
+                </div>
+                <div id="taskAudioAttributeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
+                    <label for="taskAudioAttribute" style="color: #666; font-size: 13px;" data-i18n="label_audio_attribute">オーディオ属性：</label>
+                    <select id="taskAudioAttribute" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
+                        <option value="default" data-i18n="audio_attr_default">デフォルト (設定に従う)</option>
+                        <option value="alarm" data-i18n="audio_attr_alarm">アラーム</option>
+                        <option value="notification" data-i18n="audio_attr_notification">通知</option>
+                        <option value="media" data-i18n="audio_attr_media">メディア</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-actions" style="margin-top: 16px;">
+                <button class="btn btn-secondary" onclick="closeMelodySettingsModal()" data-i18n="btn_cancel">キャンセル</button>
+                <button class="btn btn-primary" onclick="saveMelodySettings()" data-i18n="btn_ok">OK</button>
             </div>
         </div>
     </div>

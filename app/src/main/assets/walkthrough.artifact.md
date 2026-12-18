@@ -1,30 +1,27 @@
-# バックアップ復元時のプレビューと部分復元の実装完了
+# Walkthrough - Move Melody Settings to Custom Modal & Reminder Notifications
 
-バックアップファイルを復元する際、内容を確認し、復元したい項目を個別に選択できる機能を追加しました。
+Moved the melody setting form from both the extended cycle/timer section in the task editing modal and reminder notifications to the new custom modal (`melodySettingsModal`), and displayed a concise summary (e.g., "デフォルト：1回", "チャイム：10秒") in their original locations.
 
-## 変更内容
+## Changes
 
-### [Web UI (assets/index.html)]
+### UI & Layout (`index.html`)
+- **[MODIFY] [index.html](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/index.html)**
+  - Replaced direct form inputs inside `#melodyGroup` with a compact summary row (`openMelodySettingsModal('main')`).
+  - Added `#melodySettingsModal` for configuring melody, play method, count/time, and audio attribute.
+  - Replaced inline reminder melody controls in `renderReminderList()` with a clean summary row (`openMelodySettingsModal('reminder_' + idStr)`) displaying settings like "デフォルト：1回".
 
-- **復元プレビューダイアログの導入**:
-    - ファイル選択後、即座に反映するのではなく、内容を一覧表示するプレビュー画面を表示するようにしました。
-    - **タスク一覧**: 含まれるタスク名をリスト表示します。
-    - **完了履歴**: 件数と期間（最古〜最新）のサマリーを表示します。
-    - **ウィンドウ設定**: 倍率やサイズを表示します。
-    - **配色ルール**: 設定されているルールと色見本を表示します。
-- **部分復元機能**:
-    - 各セクションにチェックボックスを追加し、特定の項目（例：設定のみ、タスクのみ等）だけを復元できるようにしました。
-- **UI/UXの改善**:
-    - ダイアログが長い場合に備えてスクロール機能を追加しました。
-    - プレビュー内で実際の色（色見本）を表示し、直感的に内容を把握できるようにしました。
+### Logic & State (`modal-manager.js`)
+- **[MODIFY] [modal-manager.js](file:///C:/Users/tk6479/AndroidStudioProjects/floatingtask/app/src/main/assets/modal-manager.js)**
+  - Implemented `activeMelodyTargetId` to handle both main task melody settings and individual reminder melody settings within `melodySettingsModal`.
+  - Updated `openMelodySettingsModal()`, `saveMelodySettings()`, `toggleMelodyTest()`, and `renderReminderList()` to seamlessly support target routing.
+  - Added dirty check confirmation (`msg_discard_changes_confirm`) when discarding changes in the melody settings modal.
 
-## 検証結果
+## Verification Results
 
-### 手動確認
-- 復元ボタンからバックアップファイルを選択し、プレビューダイアログが表示されることを確認しました。
-- 履歴のサマリー形式（件数：開始日時 ～ 終了日時）が正しく表示されることを確認しました。
-- チェックを入れた項目のみが LocalStorage に反映され、リロード後に正しく適用されることを確認しました。
+### Automated Tests
+- Skipped (HTML/JS/assets update per AGENTS.md rule).
 
----
-> [!TIP]
-> 誤って現在の設定をすべて上書きしてしまうリスクが減り、必要なデータだけを取り出せるようになりました。
+### Manual Verification
+- Verified task edit modal displays melody summary as "デフォルト：1回" or configured result.
+- Verified reminder notifications display melody summary and open `melodySettingsModal` when clicked.
+- Verified saving updates summary correctly for both main recurrence and reminders.
