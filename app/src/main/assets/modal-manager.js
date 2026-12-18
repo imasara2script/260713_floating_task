@@ -540,6 +540,7 @@ function openTaskModal(taskId) {
         var viewTaskDays = document.getElementById('viewTaskDays');
         var viewTaskTimer = document.getElementById('viewTaskTimer');
         var viewTaskLinks = document.getElementById('viewTaskLinks');
+        var viewTaskAttachMedia = document.getElementById('viewTaskAttachMedia');
         if (viewTaskText) viewTaskText.textContent = task.text;
         if (viewTaskNote) viewTaskNote.textContent = task.note || getTranslation('none');
         if (viewTaskReminders) {
@@ -650,8 +651,22 @@ function openTaskModal(taskId) {
                 viewTaskLinks.style.display = 'block';
             } else viewTaskLinks.style.display = 'none';
         }
+        if (viewTaskAttachMedia) {
+            if (task.attachMediaOnCheck) {
+                var reqText = task.attachMediaRequirement === 'required' ? getTranslation('option_media_required') : getTranslation('option_media_optional');
+                var minCount = task.attachMediaMinCount || 1;
+                var descPart = task.attachMediaDescription ? '<div style="margin-top: 4px;">' + getTranslation('label_attach_media_desc') + ': ' + task.attachMediaDescription + '</div>' : '';
+                var reqPart = '<div style="margin-top: 4px;">' + getTranslation('label_attach_media_req') + ': ' + reqText + ' (' + getTranslation('label_attach_media_min') + ': ' + minCount + ')</div>';
+                viewTaskAttachMedia.innerHTML = '<div style="font-weight:bold; margin-bottom:4px;">📷 ' + getTranslation('label_attach_media_config') + '</div>' + descPart + reqPart;
+                viewTaskAttachMedia.style.display = 'block';
+            } else {
+                viewTaskAttachMedia.style.display = 'none';
+            }
+        }
         switchToViewMode();
     } else {
+        var viewTaskAttachMediaNew = document.getElementById('viewTaskAttachMedia');
+        if (viewTaskAttachMediaNew) viewTaskAttachMediaNew.style.display = 'none';
         if (titleEl) titleEl.textContent = getTranslation('task_modal_add');
         if (confirmBtn) confirmBtn.textContent = getTranslation('btn_add');
         var taskInput = document.getElementById('taskInput');
