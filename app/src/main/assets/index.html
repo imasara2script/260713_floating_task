@@ -15,15 +15,51 @@
     <script src="settings-manager.js"></script>
     <script src="manager-renderer.js"></script>
     <style>
+        /* =========================================================
+         * Design Tokens (オフホワイト × 白カード × インディゴ)
+         * ========================================================= */
+        :root {
+            --ui-bg: #F6F7F9;
+            --ui-surface: #FFFFFF;
+            --ui-surface-alt: #F1F3F6;
+            --ui-border: #E5E7EB;
+            --ui-border-subtle: #F1F3F5;
+            --ui-text: #1E293B;
+            --ui-text-sub: #64748B;
+            --ui-text-muted: #94A3B8;
+            --ui-primary: #4F46E5;
+            --ui-primary-hover: #4338CA;
+            --ui-primary-soft: #EEF2FF;
+            --ui-danger: #E11D48;
+            --ui-danger-soft: #FFF1F2;
+            --ui-danger-border: #FECDD3;
+            --ui-warn: #B45309;
+            --ui-warn-soft: #FFFBEB;
+            --ui-warn-border: #FDE68A;
+            --ui-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --ui-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+            --ui-shadow-fab: 0 10px 25px -5px rgba(79, 70, 229, 0.45), 0 4px 10px -2px rgba(15, 23, 42, 0.12);
+            --ui-radius-sm: 10px;
+            --ui-radius-md: 14px;
+            --ui-radius-lg: 20px;
+        }
+
         html, body {
             height: 100% !important;
             margin: 0 !important;
             padding: 0 !important;
             overflow: hidden !important;
             width: 100% !important;
-            background-color: #f8f9fa;
-            color: #333;
+            background-color: var(--ui-bg) !important;
+            color: var(--ui-text) !important;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif !important;
+            -webkit-tap-highlight-color: transparent;
         }
+
+        /* =========================================================
+         * スクロール領域 (#manager-view)
+         * ヘッダー分の余白を固定
+         * ========================================================= */
         #manager-view {
             position: absolute;
             top: 0;
@@ -32,141 +68,821 @@
             bottom: 0;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
-            padding-top: 168px;
-            padding-left: 16px;
-            padding-right: 16px;
-            padding-bottom: 40px;
+            padding-top: 112px !important;
+            padding-left: 16px !important;
+            padding-right: 16px !important;
+            padding-bottom: 120px !important; /* FAB用の下部余白 */
             box-sizing: border-box;
         }
+
+        /* =========================================================
+         * 上部固定タブバー (セグメントコントロール化)
+         * ========================================================= */
         .fixed-tab-container {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
-            height: 48px;
-            background: #f8f9fa;
+            height: 56px;
+            background: rgba(246, 247, 249, 0.92);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
             z-index: 1000;
             display: flex;
-            gap: 8px;
+            align-items: center;
+            justify-content: center;
             padding: 8px 16px;
             box-sizing: border-box;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            box-shadow: none !important;
         }
+        .tab-segment-track {
+            display: flex;
+            width: 100%;
+            background: #E9ECEF;
+            border-radius: 12px;
+            padding: 4px;
+            gap: 4px;
+            box-sizing: border-box;
+        }
+        .fixed-tab-container .tab-btn {
+            flex: 1;
+            border: none !important;
+            background: transparent !important;
+            color: var(--ui-text-sub) !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            padding: 7px 0 !important;
+            border-radius: 9px !important;
+            box-shadow: none !important;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            margin: 0 !important;
+        }
+        .fixed-tab-container .tab-btn.active {
+            background: var(--ui-surface) !important;
+            color: var(--ui-primary) !important;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1) !important;
+        }
+
+        /* =========================================================
+         * コンテンツヘッダー
+         * ========================================================= */
         .fixed-content-header {
             position: fixed;
-            top: 48px;
+            top: 56px;
             left: 0;
             width: 100%;
-            height: 52px;
-            background: #ffffff;
+            height: 46px;
+            background: var(--ui-bg);
             z-index: 999;
             display: flex;
             align-items: center;
             justify-content: space-between;
             padding: 0 16px;
             box-sizing: border-box;
-            border-bottom: 1px solid #eee;
+            border-bottom: none !important;
         }
+        .fixed-content-header h1 {
+            margin: 0;
+            font-size: 15px !important;
+            font-weight: 700 !important;
+            color: var(--ui-text) !important;
+            letter-spacing: -0.01em;
+        }
+
+        /* タスク追加トリガーをFAB(右下丸ボタン)化 */
+        #addTaskTrigger {
+            position: fixed !important;
+            top: auto !important;
+            bottom: 72px !important; /* バナー広告の上 */
+            right: 16px !important;
+            left: auto !important;
+            width: auto !important;
+            background: transparent !important;
+            border: none !important;
+            padding: 0 !important;
+            z-index: 1005 !important;
+        }
+        #addTaskTrigger .btn {
+            width: 56px !important;
+            height: 56px !important;
+            border-radius: 18px !important;
+            border: none !important;
+            background: var(--ui-primary) !important;
+            color: #FFFFFF !important;
+            box-shadow: var(--ui-shadow-fab) !important;
+            padding: 0 !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            font-size: 0 !important; /* テキストを隠してSVGアイコンを表示 */
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+        #addTaskTrigger .btn:active {
+            transform: scale(0.93);
+            background: var(--ui-primary-hover) !important;
+        }
+        #addTaskTrigger .btn svg {
+            width: 26px;
+            height: 26px;
+            display: block;
+        }
+
+        /* 固定アクションバー (エクスポート / 履歴フィルター) */
         .fixed-action-bar {
             position: fixed;
-            top: 100px;
+            top: 102px;
             left: 0;
             width: 100%;
             z-index: 998;
-            background: #f8f9fa;
-            padding: 8px 16px;
+            background: var(--ui-bg);
+            padding: 6px 16px 10px 16px;
             box-sizing: border-box;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--ui-border-subtle) !important;
+        }
+        #export-controls {
+            background: var(--ui-primary-soft) !important;
+            border-bottom: 1px solid #C7D2FE !important;
+        }
+        #history-filter {
+            background: var(--ui-surface) !important;
+            border-radius: 0 0 16px 16px;
+            box-shadow: var(--ui-shadow-sm);
+            border-bottom: 1px solid var(--ui-border) !important;
+        }
+        /* 履歴フィルター表示時はスクロール領域の上余白を自動で広げる（CSS :has） */
+        body:has(#history-filter[style*="block"]) #manager-view,
+        body:has(#history-filter[style*="flex"]) #manager-view {
+            padding-top: 224px !important;
+        }
+        body:has(#export-controls[style*="block"]) #manager-view,
+        body:has(#export-controls[style*="flex"]) #manager-view {
+            padding-top: 164px !important;
+        }
+
+        /* =========================================================
+         * カード & 汎用ボタンの現代化
+         * ========================================================= */
+        .card {
+            background: var(--ui-surface) !important;
+            border-radius: var(--ui-radius-md) !important;
+            border: 1px solid var(--ui-border) !important;
+            box-shadow: var(--ui-shadow-sm) !important;
+            padding: 12px !important;
+        }
+        .btn {
+            border-radius: var(--ui-radius-sm) !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.01em;
+            transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+            box-shadow: none !important;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .btn-primary {
+            background: var(--ui-primary) !important;
+            color: #FFFFFF !important;
+            border: none !important;
+        }
+        .btn-primary:hover {
+            background: var(--ui-primary-hover) !important;
+        }
+        .btn-secondary {
+            background: var(--ui-surface-alt) !important;
+            color: var(--ui-text) !important;
+            border: 1px solid var(--ui-border) !important;
+        }
+        #btn-toggle-edit {
+            background: var(--ui-surface) !important;
+            color: var(--ui-text) !important;
+            border: 1px solid var(--ui-border) !important;
+            border-radius: 999px !important;
+            padding: 5px 12px !important;
+            font-size: 12px !important;
+            font-weight: 600 !important;
+            box-shadow: var(--ui-shadow-sm) !important;
+        }
+        .btn-danger {
+            background: var(--ui-danger-soft) !important;
+            color: var(--ui-danger) !important;
+            border: 1px solid var(--ui-danger-border) !important;
+        }
+
+        /* フォーム部品 */
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        input[type="week"],
+        input[type="month"],
+        input[type="time"],
+        select,
+        textarea {
+            border: 1px solid var(--ui-border) !important;
+            border-radius: 10px !important;
+            background: var(--ui-surface) !important;
+            color: var(--ui-text) !important;
+            font-size: 14px !important;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--ui-primary) !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12) !important;
+        }
+
+        /* =========================================================
+         * タスク一覧 (style.cssの上書き)
+         * ========================================================= */
+        .task-list {
+            padding: 0 !important;
+            margin: 0 !important;
+            list-style: none !important;
+        }
+        .task-list li {
+            border-bottom: 1px solid var(--ui-border-subtle) !important;
+            padding: 10px 6px !important;
+            border-radius: 10px !important;
+            margin-bottom: 2px !important;
+        }
+        .task-list li:last-child {
+            border-bottom: none !important;
+        }
+
+        /* 通知・警告バナーのソフト化 */
+        #melodyPlayingBanner {
+            background: var(--ui-danger-soft) !important;
+            color: #9F1239 !important;
+            border: 1px solid var(--ui-danger-border) !important;
+            border-radius: var(--ui-radius-sm) !important;
+        }
+        #permissionWarningBanner {
+            background: var(--ui-warn-soft) !important;
+            color: var(--ui-warn) !important;
+            border: 1px solid var(--ui-warn-border) !important;
+            border-radius: var(--ui-radius-sm) !important;
+        }
+
+        /* =========================================================
+         * 設定グリッド (多色枠線を廃止してニュートラルに統一)
+         * ========================================================= */
+        .settings-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 10px !important;
+            margin-top: 16px !important;
+        }
+        .setting-tile {
+            background: var(--ui-bg) !important;
+            border: 1px solid var(--ui-border) !important;
+            border-radius: 14px !important;
+            padding: 14px 6px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            justify-content: center !important;
+            gap: 8px !important;
+            box-shadow: none !important;
+            color: var(--ui-text) !important;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+        .setting-tile:active {
+            background: #E2E8F0 !important;
+            transform: scale(0.96);
+        }
+        .setting-tile .tile-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: var(--ui-surface);
+            color: var(--ui-primary);
+            border: 1px solid var(--ui-border);
+        }
+        .setting-tile .tile-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+        .setting-tile .tile-label {
+            font-size: 11px !important;
+            font-weight: 600 !important;
+            color: var(--ui-text) !important;
+            line-height: 1.25;
+            text-align: center;
+        }
+
+        /* =========================================================
+         * モーダルのボトムシート化
+         * ========================================================= */
+        .modal-overlay {
+            background: rgba(15, 23, 42, 0.45) !important;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            align-items: flex-end !important;
+            justify-content: center !important;
+            padding: 0 !important;
+        }
+        .modal-content {
+            background: var(--ui-surface) !important;
+            border-radius: 24px 24px 0 0 !important;
+            width: 100% !important;
+            max-width: 480px !important;
+            max-height: 88vh !important;
+            padding: 12px 20px 28px 20px !important;
+            box-sizing: border-box !important;
+            box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.16) !important;
+            margin: 0 !important;
+            border: none !important;
+            overflow-y: auto;
+        }
+        /* シート上部のドラッグハンドル（見た目） */
+        .sheet-handle {
+            width: 36px;
+            height: 4px;
+            border-radius: 999px;
+            background: #CBD5E1;
+            margin: 0 auto 14px auto;
+        }
+        .modal-title {
+            font-size: 16px !important;
+            font-weight: 700 !important;
+            color: var(--ui-text) !important;
+            margin-bottom: 14px !important;
+            text-align: left !important;
+        }
+        .modal-actions {
+            margin-top: 18px !important;
+        }
+
+        /* リスト編集メニューの行ボタン */
+        .menu-sheet-btn {
+            width: 100%;
+            display: flex !important;
+            align-items: center !important;
+            gap: 12px !important;
+            background: var(--ui-bg) !important;
+            color: var(--ui-text) !important;
+            border: 1px solid var(--ui-border) !important;
+            text-align: left !important;
+            padding: 13px 14px !important;
+            border-radius: 12px !important;
+            font-size: 14px !important;
+            font-weight: 600 !important;
+        }
+        .menu-sheet-btn svg {
+            width: 18px;
+            height: 18px;
+            color: var(--ui-text-sub);
+            flex-shrink: 0;
+        }
+        .menu-sheet-btn.danger {
+            background: var(--ui-danger-soft) !important;
+            color: var(--ui-danger) !important;
+            border-color: var(--ui-danger-border) !important;
+        }
+        .menu-sheet-btn.danger svg {
+            color: var(--ui-danger);
+        }
+
+        /* 詳細・編集モーダルのアイコンボタン */
+        .sheet-icon-btn {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 10px !important;
+            background: var(--ui-bg) !important;
+            border: 1px solid var(--ui-border) !important;
+            color: var(--ui-text-sub) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0 !important;
+            font-size: 0 !important;
+            cursor: pointer;
+        }
+        .sheet-icon-btn.danger {
+            color: var(--ui-danger) !important;
+            background: var(--ui-danger-soft) !important;
+            border-color: var(--ui-danger-border) !important;
+        }
+        .sheet-icon-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* 編集画面のセクション見出しをすっきりさせる */
+        #taskEditContainer .edit-section {
+            border-top: 1px solid var(--ui-border-subtle) !important;
+            padding-top: 12px !important;
+            margin-bottom: 12px !important;
+        }
+        #btn-toggle-extended {
+            width: 100%;
+            background: var(--ui-bg) !important;
+            border: 1px solid var(--ui-border) !important;
+            color: var(--ui-text-sub) !important;
+            padding: 10px !important;
+            border-radius: 10px !important;
+            font-size: 13px !important;
+        }
+        .modal-content {
+            overscroll-behavior: contain;
+        }
+        .sheet-handle {
+            touch-action: none;
+        }
+        .task-list .task-item {
+            border-bottom: 1px solid #F1F5F9;
+            border-radius: 10px;
+            padding: 12px 10px;
+            margin-bottom: 6px;
+            gap: 10px;
+        }
+        .task-list .task-item:not([data-color-rule="1"]) {
+            background-color: #FFFFFF;
+        }
+        .task-list .task-item:last-child {
+            border-bottom: none;
+        }
+        .task-list .task-checkbox {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            accent-color: #4F46E5;
+            cursor: pointer;
+        }
+        .task-list .task-repeat-btn,
+        .task-list .task-comment-btn {
+            color: #94A3B8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            border-radius: 8px;
+        }
+        .task-list .task-repeat-btn:active,
+        .task-list .task-comment-btn:active {
+            background: rgba(15, 23, 42, 0.08);
+            color: #475569;
+        }
+        .task-list .drag-handle {
+            color: #94A3B8;
+            padding: 6px;
+        }
+
+        #historyList {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .history-item {
+            background: #FFFFFF;
+            border: 1px solid #EEF2F6;
+            border-bottom: 1px solid #EEF2F6 !important;
+            border-radius: 16px;
+            padding: 14px 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            cursor: pointer;
+        }
+        .history-item:hover {
+            background-color: #FFFFFF;
+        }
+        .history-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .history-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+        .history-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+        .history-title-text {
+            font-size: 15px;
+            font-weight: 600;
+            color: #0F172A;
+            margin-bottom: 4px;
+            word-break: break-word;
+        }
+        .history-date {
+            font-size: 12px;
+            color: #64748B;
+        }
+        .history-media-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            overflow-x: auto;
+        }
+        .history-media-thumb {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #0F172A;
+            flex-shrink: 0;
+        }
+        .history-media-thumb img,
+        .history-media-thumb video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .history-media-play {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            font-size: 16px;
+        }
+
+        /* 「経過時間を設定」モーダルをボトムシート化 */
+        .modal-overlay.duration-sheet-overlay {
+            align-items: flex-end !important;
+            justify-content: center !important;
+            padding: 0 !important;
+            background: rgba(15, 23, 42, 0.45) !important;
+            z-index: 1200 !important;
+        }
+
+        .modal-overlay.duration-sheet-overlay .modal-content {
+            width: 100% !important;
+            max-width: 100% !important;
+            max-height: 82vh !important;
+            margin: 0 !important;
+            border-radius: 24px 24px 0 0 !important;
+            padding: 12px 20px 24px !important;
+            box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.18) !important;
+            animation: durationSheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            overscroll-behavior: contain;
+        }
+
+        /* 上部のドラッグハンドル風インジケータ */
+        .modal-overlay.duration-sheet-overlay .modal-content::before {
+            content: "";
+            display: block;
+            width: 40px;
+            height: 4px;
+            margin: 0 auto 14px;
+            border-radius: 999px;
+            background: #CBD5E1;
+        }
+
+        /* 下部アクション（キャンセル / 完了）をシート下端に揃える */
+        .modal-overlay.duration-sheet-overlay .modal-actions {
+            position: sticky;
+            bottom: 0;
+            background: #FFFFFF;
+            padding-top: 12px;
+            margin-top: 12px;
+            border-top: 1px solid #F1F5F9;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        @keyframes durationSheetSlideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        #webDurationSheetBackdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 2000;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        #webDurationSheetBackdrop.is-open {
+            display: flex;
+        }
+        #webDurationSheet {
+            width: 100%;
+            max-width: 540px;
+            background: #FFFFFF;
+            border-radius: 24px 24px 0 0;
+            padding: 12px 20px 24px;
+            box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.18);
+        }
+        .web-sheet-handle {
+            width: 40px;
+            height: 4px;
+            border-radius: 999px;
+            background: #CBD5E1;
+            margin: 0 auto 14px;
+        }
+        .web-sheet-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0F172A;
+            margin-bottom: 14px;
+        }
+        .duration-fields-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .duration-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .duration-field label {
+            font-size: 12px;
+            color: #64748B;
+            font-weight: 600;
+        }
+        .duration-field input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #CBD5E1;
+            border-radius: 12px;
+            font-size: 18px;
+            text-align: center;
+            color: #0F172A;
+            background: #F8FAFC;
+        }
+        .web-sheet-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .web-sheet-btn {
+            padding: 10px 18px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .web-sheet-btn.cancel {
+            background: #F1F5F9;
+            color: #334155;
+        }
+        .web-sheet-btn.confirm {
+            background: #4F46E5;
+            color: #FFFFFF;
         }
     </style>
 </head>
+<script>
+    (function initTaskModalSwipe() {
+        const modal = document.getElementById('taskModal');
+        if (!modal) return;
+        const sheet = modal.querySelector('.modal-content');
+        const viewContainer = document.getElementById('taskViewContainer');
+        if (!sheet) return;
+
+        let startY = 0;
+        let startScrollTop = 0;
+        let fromHandle = false;
+        let triggered = false;
+
+        sheet.addEventListener('touchstart', (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            startY = e.touches[0].clientY;
+            startScrollTop = sheet.scrollTop;
+            fromHandle = Boolean(e.target.closest('.sheet-handle'));
+            triggered = false;
+        }, { passive: true });
+
+        sheet.addEventListener('touchmove', (e) => {
+            if (triggered || !e.touches || e.touches.length !== 1) return;
+            const deltaY = e.touches[0].clientY - startY;
+            const isViewMode = viewContainer && getComputedStyle(viewContainer).display !== 'none';
+
+            // 上スワイプ（閲覧モード中、かつハンドル発または最上部付近）
+            if (deltaY < -65 && isViewMode && (fromHandle || startScrollTop <= 2)) {
+                triggered = true;
+                if (typeof switchToEditMode === 'function') {
+                    switchToEditMode();
+                }
+            }
+            // 下スワイプ（シートが最上部にあるとき）
+            else if (deltaY > 90 && sheet.scrollTop <= 0) {
+                triggered = true;
+                if (typeof closeTaskModal === 'function') {
+                    closeTaskModal();
+                }
+            }
+        }, { passive: true });
+    })();
+</script>
 <body>
 
-    <!-- 固定タブバー -->
+    <!-- 固定タブバー (セグメントコントロール) -->
     <div class="fixed-tab-container">
-        <button id="tab-tasks" class="tab-btn active" onclick="switchTab('tasks')" data-i18n="tab_tasks">タスク</button>
-        <button id="tab-history" class="tab-btn" onclick="switchTab('history')" data-i18n="tab_history">履歴</button>
-        <button id="tab-settings" class="tab-btn" onclick="switchTab('settings')" data-i18n="tab_settings">設定</button>
+        <div class="tab-segment-track">
+            <button id="tab-tasks" class="tab-btn active" onclick="switchTab('tasks')" data-i18n="tab_tasks">タスク</button>
+            <button id="tab-history" class="tab-btn" onclick="switchTab('history')" data-i18n="tab_history">履歴</button>
+            <button id="tab-settings" class="tab-btn" onclick="switchTab('settings')" data-i18n="tab_settings">設定</button>
+        </div>
     </div>
 
     <!-- 固定コンテンツヘッダー (タスク) -->
     <div id="tasks-header" class="fixed-content-header" style="display: flex;">
-        <h1 style="margin: 0; font-size: 18px;" data-i18n="header_title">デイリータスク管理</h1>
-        <button id="btn-toggle-edit" class="btn btn-secondary" onclick="openEditMenu()" style="padding: 4px 12px; font-size: 14px;" data-i18n="btn_edit_list">リストを編集</button>
+        <h1 data-i18n="header_title">デイリータスク管理</h1>
+        <button id="btn-toggle-edit" class="btn btn-secondary" onclick="openEditMenu()" data-i18n="btn_edit_list">リストを編集</button>
     </div>
 
-    <!-- 固定タスク追加ボタンバー -->
+    <!-- タスク追加ボタン (右下FAB) -->
     <div id="addTaskTrigger" class="fixed-action-bar" style="display: block;">
-        <button class="btn" onclick="openTaskModal()" style="width: 100%; border: 2px dashed #007bff; background: #ffffff; color: #007bff; font-weight: bold; padding: 12px; border-radius: 8px;" data-i18n="btn_add_task">
-            ＋ 新しいタスクを追加
+        <button class="btn" onclick="openTaskModal()" aria-label="新しいタスクを追加" title="新しいタスクを追加">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:26px;height:26px;flex-shrink:0;display:block;">
+                <line x1="12" y1="5" x2="12" y2="19" stroke="#FFFFFF"></line>
+                <line x1="5" y1="12" x2="19" y2="12" stroke="#FFFFFF"></line>
+            </svg>
         </button>
     </div>
 
     <!-- 固定エクスポート操作パネル -->
-    <div id="export-controls" class="fixed-action-bar" style="display: none; background: #e7f3ff; border-bottom: 1px solid #b3d7ff;">
+    <div id="export-controls" class="fixed-action-bar" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
-            <span id="export-panel-title" style="font-size: 14px; font-weight: bold; color: #0056b3;" data-i18n="panel_export_title">エクスポートするタスクを選択</span>
-            <div style="display: flex; gap: 8px;">
-                <button class="btn btn-secondary" onclick="toggleSelectAll()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_select_all">全選択/解除</button>
-                <button class="btn btn-secondary" onclick="cancelBulkMode()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_cancel">キャンセル</button>
-                <button id="btn-execute-action" class="btn btn-primary" onclick="executeExportTasks()" style="padding: 4px 12px; font-size: 13px;" data-i18n="btn_export_exec">エクスポート実行</button>
+            <span id="export-panel-title" style="font-size: 13px; font-weight: 700; color: #4338CA;" data-i18n="panel_export_title">エクスポートするタスクを選択</span>
+            <div style="display: flex; gap: 6px;">
+                <button class="btn btn-secondary" onclick="toggleSelectAll()" style="padding: 5px 10px; font-size: 12px;" data-i18n="btn_select_all">全選択/解除</button>
+                <button class="btn btn-secondary" onclick="cancelBulkMode()" style="padding: 5px 10px; font-size: 12px;" data-i18n="btn_cancel">キャンセル</button>
+                <button id="btn-execute-action" class="btn btn-primary" onclick="executeExportTasks()" style="padding: 5px 10px; font-size: 12px;" data-i18n="btn_export_exec">実行</button>
             </div>
         </div>
     </div>
 
     <!-- 固定コンテンツヘッダー (履歴) -->
     <div id="history-header" class="fixed-content-header" style="display: none;">
-        <h1 id="history-title" style="margin: 0; font-size: 18px;" data-i18n="history_title">完了履歴</h1>
-        <button id="btn-back-history" class="btn btn-secondary" onclick="renderHistory()" style="display: none; padding: 4px 12px; font-size: 14px;" data-i18n="btn_back">戻る</button>
+        <h1 id="history-title" data-i18n="history_title">完了履歴</h1>
+        <button id="btn-back-history" class="btn btn-secondary" onclick="renderHistory()" style="display: none; padding: 5px 12px; font-size: 12px; border-radius: 999px;" data-i18n="btn_back">戻る</button>
     </div>
 
     <!-- 固定履歴フィルターバー -->
-    <div id="history-filter" class="fixed-action-bar" style="display: none; background: #ffffff;">
-        <div style="font-weight: bold; margin-bottom: 6px; font-size: 13px;" data-i18n="filter_title">フィルター</div>
+    <div id="history-filter" class="fixed-action-bar" style="display: none;">
+        <div style="font-weight: 700; margin-bottom: 6px; font-size: 12px; color: #64748B;" data-i18n="filter_title">フィルター</div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
-            <!-- 期間フィルター -->
             <div>
-                <label style="display: block; font-size: 11px; color: #666; margin-bottom: 2px;" data-i18n="filter_period">表示期間</label>
-                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="all" checked onchange="setHistoryPeriodFilter('all')"> <span data-i18n="filter_all">全期間</span></label>
-                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="day" onchange="setHistoryPeriodFilter('day')"> <span data-i18n="filter_day">日</span></label>
-                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="week" onchange="setHistoryPeriodFilter('week')"> <span data-i18n="filter_week">週</span></label>
-                    <label style="font-size: 13px;"><input type="radio" name="filter-period" value="month" onchange="setHistoryPeriodFilter('month')"> <span data-i18n="filter_month">月</span></label>
+                <label style="display: block; font-size: 11px; color: #94A3B8; margin-bottom: 4px;" data-i18n="filter_period">表示期間</label>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px;"><input type="radio" name="filter-period" value="all" checked onchange="setHistoryPeriodFilter('all')"> <span data-i18n="filter_all">全期間</span></label>
+                    <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px;"><input type="radio" name="filter-period" value="day" onchange="setHistoryPeriodFilter('day')"> <span data-i18n="filter_day">日</span></label>
+                    <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px;"><input type="radio" name="filter-period" value="week" onchange="setHistoryPeriodFilter('week')"> <span data-i18n="filter_week">週</span></label>
+                    <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px;"><input type="radio" name="filter-period" value="month" onchange="setHistoryPeriodFilter('month')"> <span data-i18n="filter_month">月</span></label>
 
-                    <input type="date" id="filter-date" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
-                    <input type="week" id="filter-week" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
-                    <input type="month" id="filter-month" style="display: none; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
+                    <input type="date" id="filter-date" style="display: none; padding: 5px 8px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
+                    <input type="week" id="filter-week" style="display: none; padding: 5px 8px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
+                    <input type="month" id="filter-month" style="display: none; padding: 5px 8px; font-size: 12px;" onchange="updateHistoryFilterValue(this.value)">
                 </div>
             </div>
-            <!-- タスク名フィルター -->
             <div>
-                <input type="text" id="filter-task-query" style="width: 100%; padding: 6px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; box-sizing: border-box;" data-i18n-placeholder="placeholder_filter_task" placeholder="タスク名を入力..." oninput="updateHistoryQueryFilter(this.value)">
+                <input type="text" id="filter-task-query" style="width: 100%; padding: 8px 12px; font-size: 13px; box-sizing: border-box;" data-i18n-placeholder="placeholder_filter_task" placeholder="タスク名を入力..." oninput="updateHistoryQueryFilter(this.value)">
             </div>
         </div>
     </div>
 
     <!-- 固定コンテンツヘッダー (設定) -->
     <div id="settings-header" class="fixed-content-header" style="display: none;">
-        <h1 style="margin: 0; font-size: 18px;" data-i18n="settings_title">設定</h1>
+        <h1 data-i18n="settings_title">設定</h1>
         <div></div>
     </div>
 
     <!-- 管理画面 (全画面) -->
     <div id="manager-view">
         <!-- メロディ再生中の停止バナー -->
-        <div id="melodyPlayingBanner" style="display: none; background: #f8d7da; color: #721c24; padding: 10px 16px; border-bottom: 1px solid #f5c6cb; font-size: 13px; align-items: center; justify-content: space-between; box-sizing: border-box; margin-bottom: 12px; border-radius: 6px;">
-            <span>🎵 <span data-i18n="msg_melody_playing">メロディ再生中</span></span>
-            <div style="display: flex; gap: 8px; align-items: center; flex-shrink: 0;">
-                <!-- エンドレス再生時のみ表示するスヌーズボタン -->
-                <button id="snoozeMelodyBtn" class="btn btn-secondary" style="display: none; font-size: 12px; padding: 4px 12px; white-space: nowrap; background: #ffc107; color: #212529; border: none; font-weight: bold; cursor: pointer;" onclick="snoozeMelodyFromBanner()" data-i18n="btn_snooze">スヌーズ</button>
-                <button class="btn btn-secondary" style="font-size: 12px; padding: 4px 12px; white-space: nowrap; background: #dc3545; color: white; border: none; font-weight: bold; cursor: pointer;" onclick="stopMelodyFromBanner()" data-i18n="btn_stop">停止</button>
+        <div id="melodyPlayingBanner" style="display: none; padding: 10px 14px; font-size: 13px; align-items: center; justify-content: space-between; box-sizing: border-box; margin-bottom: 12px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                <span data-i18n="msg_melody_playing">メロディ再生中</span>
+            </span>
+            <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
+                <button id="snoozeMelodyBtn" class="btn btn-secondary" style="display: none; font-size: 12px; padding: 5px 12px; white-space: nowrap; background: #F59E0B !important; color: #FFFFFF !important; border: none !important;" onclick="snoozeMelodyFromBanner()" data-i18n="btn_snooze">スヌーズ</button>
+                <button class="btn btn-secondary" style="font-size: 12px; padding: 5px 12px; white-space: nowrap; background: #E11D48 !important; color: #FFFFFF !important; border: none !important;" onclick="stopMelodyFromBanner()" data-i18n="btn_stop">停止</button>
             </div>
         </div>
 
         <!-- 権限不足時の警告バナー -->
-        <div id="permissionWarningBanner" style="display: none; background: #fff3cd; color: #856404; padding: 10px 16px; border-bottom: 1px solid #ffeeba; font-size: 13px; align-items: center; justify-content: space-between; box-sizing: border-box; margin-bottom: 12px; border-radius: 6px;">
-            <span id="permissionWarningText" data-i18n="msg_permission_warning_banner">⚠️ 権限の一部が未設定のため、フローティング表示等の機能が制限されています。</span>
-            <button class="btn btn-secondary" style="font-size: 12px; padding: 4px 10px; margin-left: 12px; white-space: nowrap; flex-shrink: 0; background: #856404; color: white; border: none;" onclick="location.href='permissions.html?from=settings'" data-i18n="btn_configure_permissions">設定する</button>
+        <div id="permissionWarningBanner" style="display: none; padding: 10px 14px; font-size: 12px; align-items: center; justify-content: space-between; box-sizing: border-box; margin-bottom: 12px; gap: 10px;">
+            <span id="permissionWarningText" data-i18n="msg_permission_warning_banner">権限の一部が未設定のため、フローティング表示等の機能が制限されています。</span>
+            <button class="btn btn-secondary" style="font-size: 12px; padding: 5px 10px; white-space: nowrap; flex-shrink: 0; background: #B45309 !important; color: #FFFFFF !important; border: none !important;" onclick="location.href='permissions.html?from=settings'" data-i18n="btn_configure_permissions">設定する</button>
         </div>
 
         <div id="tasks-content">
@@ -176,18 +892,17 @@
         </div>
 
         <div id="history-content" style="display: none;">
-            <div id="calendar-view" style="display: none; margin-bottom: 20px;"></div>
+            <div id="calendar-view" style="display: none; margin-bottom: 16px;"></div>
 
-            <!-- カレンダーのマーク設定 (カレンダー表示中のみ) -->
-            <div id="calendar-mark-settings" class="card" style="display: none; margin-bottom: 20px;">
-                <label for="calendarMarkInput" style="display: block; margin-bottom: 8px; font-size: 14px;" data-i18n="label_calendar_mark">カレンダーのマーク (記号や絵文字):</label>
-                <input type="text" id="calendarMarkInput" placeholder="例: ⭕, ✔, ⭐" oninput="updateCalendarMark()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd; box-sizing: border-box;">
+            <div id="calendar-mark-settings" class="card" style="display: none; margin-bottom: 16px;">
+                <label for="calendarMarkInput" style="display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #64748B;" data-i18n="label_calendar_mark">カレンダーのマーク (記号や絵文字):</label>
+                <input type="text" id="calendarMarkInput" placeholder="例: ⭕, ✔, ⭐" oninput="updateCalendarMark()" style="width: 100%; padding: 8px 12px; box-sizing: border-box;">
             </div>
 
             <div class="card">
-                <div id="history-summary" style="font-size: 13px; color: #666; margin-bottom: 8px; font-weight: bold;"></div>
+                <div id="history-summary" style="font-size: 12px; color: #64748B; margin-bottom: 10px; font-weight: 700;"></div>
                 <div id="historyList"></div>
-                <button id="btn-clear-history" class="btn btn-danger" style="margin-top: 12px; width: 100%;" onclick="clearHistory()" data-i18n="btn_clear_history">履歴を削除</button>
+                <button id="btn-clear-history" class="btn btn-danger" style="margin-top: 14px; width: 100%; padding: 10px;" onclick="clearHistory()" data-i18n="btn_clear_history">履歴を削除</button>
             </div>
         </div>
 
@@ -196,8 +911,11 @@
                 <div id="settings-main-view">
                     <!-- 1. 言語設定 -->
                     <div>
-                        <label for="languageSelect" style="display: block; font-size: 13px; margin-bottom: 8px;" data-i18n="label_language">🌐 言語設定</label>
-                        <select id="languageSelect" onchange="updateLanguagePreference()" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;">
+                        <label for="languageSelect" style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #64748B; margin-bottom: 8px;" data-i18n="label_language">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                            言語設定
+                        </label>
+                        <select id="languageSelect" onchange="updateLanguagePreference()" style="width: 100%; padding: 10px 12px; box-sizing: border-box;">
                             <option value="system" data-i18n="lang_auto">自動 (システム設定)</option>
                             <option value="ja" data-i18n="lang_ja">日本語</option>
                             <option value="en" data-i18n="lang_en">English</option>
@@ -206,39 +924,57 @@
 
                     <div class="settings-grid">
                         <button class="setting-tile tile-perm" onclick="openPermissionsScreen()">
-                            <span class="tile-icon">⚙️</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            </span>
                             <span class="tile-label" data-i18n="label_system_permissions">システム権限</span>
                         </button>
                         <button class="setting-tile tile-float" onclick="openFloatingSettings()">
-                            <span class="tile-icon">🔲</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><rect x="11" y="11" width="7" height="7" rx="1"></rect></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_floating_settings">ウィンドウ</span>
                         </button>
                         <button class="setting-tile tile-task" onclick="openNewTaskSettings()">
-                            <span class="tile-icon">📋</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_new_task_settings">タスク</span>
                         </button>
                         <button class="setting-tile tile-melody" onclick="openMelodySettings()">
-                            <span class="tile-icon">🎵</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_melody_settings">通知音</span>
                         </button>
                         <button class="setting-tile tile-history" onclick="openHistorySettings()">
-                            <span class="tile-icon">📖</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_history_settings">履歴</span>
                         </button>
                         <button class="setting-tile tile-reward" onclick="openRewardsScreen()">
-                            <span class="tile-icon">🎁</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_rewards">リワード</span>
                         </button>
                         <button class="setting-tile tile-data" onclick="openDataManagementScreen()">
-                            <span class="tile-icon">💾</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_data">データ</span>
                         </button>
                         <button class="setting-tile tile-dev" onclick="openDeveloperSettings()">
-                            <span class="tile-icon">🛠️</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_developer">開発者用</span>
                         </button>
                         <button class="setting-tile tile-troubleshoot" onclick="openTroubleshootingScreen()">
-                            <span class="tile-icon">🔧</span>
+                            <span class="tile-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                            </span>
                             <span class="tile-label" data-i18n="btn_troubleshooting">不具合対応</span>
                         </button>
                     </div>
@@ -247,18 +983,31 @@
         </div>
     </div>
 
-    <!-- Edit Menu Modal -->
+    <!-- Edit Menu Modal (Bottom Sheet) -->
     <div id="editMenuModal" class="modal-overlay">
-        <div class="modal-content" style="max-width: 250px;">
+        <div class="modal-content">
+            <div class="sheet-handle"></div>
             <div class="modal-title" data-i18n="modal_edit_menu_title">リスト編集メニュー</div>
-            <div style="display: flex; flex-direction: column; gap: 12px;">
-                <button class="btn btn-secondary" onclick="startSortMode()" style="width: 100%; background: #f8f9fa; color: #333; border: 1px solid #ddd; text-align: left; padding: 12px;" data-i18n="btn_menu_sort">↕️ 並べ替え</button>
-                <button class="btn btn-secondary" onclick="startExportMode()" style="width: 100%; background: #f8f9fa; color: #333; border: 1px solid #ddd; text-align: left; padding: 12px;" data-i18n="btn_menu_export">📤 タスクをエクスポート</button>
-                <button class="btn btn-secondary" onclick="startRestore(true)" style="width: 100%; background: #f8f9fa; color: #333; border: 1px solid #ddd; text-align: left; padding: 12px;" data-i18n="btn_menu_import">📥 タスクをインポート</button>
-                <button class="btn btn-secondary" onclick="startDeleteMode()" style="width: 100%; background: #fff5f5; color: #dc3545; border: 1px solid #ffdada; text-align: left; padding: 12px;" data-i18n="btn_menu_delete">🗑️ まとめて削除</button>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="btn menu-sheet-btn" onclick="startSortMode()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg>
+                    <span data-i18n="btn_menu_sort">並べ替え</span>
+                </button>
+                <button class="btn menu-sheet-btn" onclick="startExportMode()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    <span data-i18n="btn_menu_export">タスクをエクスポート</span>
+                </button>
+                <button class="btn menu-sheet-btn" onclick="startRestore(true)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                    <span data-i18n="btn_menu_import">タスクをインポート</span>
+                </button>
+                <button class="btn menu-sheet-btn danger" onclick="startDeleteMode()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    <span data-i18n="btn_menu_delete">まとめて削除</span>
+                </button>
             </div>
-            <div class="modal-actions" style="margin-top: 16px;">
-                <button class="btn" onclick="closeEditMenu()" style="width: 100%;" data-i18n="btn_close">閉じる</button>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeEditMenu()" style="width: 100%; padding: 12px;" data-i18n="btn_close">閉じる</button>
             </div>
         </div>
     </div>
@@ -266,6 +1015,7 @@
     <!-- Custom Modal -->
     <div id="customModal" class="modal-overlay">
         <div class="modal-content">
+            <div class="sheet-handle"></div>
             <div id="modalTitle" class="modal-title"></div>
             <label for="modalInput" style="display:none;">Input</label>
             <input type="text" id="modalInput" class="modal-input" style="display: none;" aria-labelledby="modalTitle">
@@ -273,7 +1023,7 @@
             <textarea id="modalTextarea" class="modal-input" style="display: none; height: 150px; resize: vertical;" aria-labelledby="modalTitle"></textarea>
             <div class="modal-actions">
                 <button id="modalNeutralBtn" class="btn btn-secondary" style="display: none;"></button>
-                <button id="modalCancelBtn" class="btn" onclick="closeModal()">キャンセル</button>
+                <button id="modalCancelBtn" class="btn btn-secondary" onclick="closeModal()">キャンセル</button>
                 <button id="modalConfirmBtn" class="btn btn-primary">OK</button>
             </div>
         </div>
@@ -281,20 +1031,21 @@
 
     <!-- Task Modal -->
     <div id="taskModal" class="modal-overlay">
-        <div class="modal-content" style="max-width: 400px; width: 90%;">
+        <div class="modal-content">
+            <div class="sheet-handle"></div>
             <div id="taskModalTitle" class="modal-title" data-i18n="task_modal_add">新しいタスクを追加</div>
 
             <!-- View Mode Container -->
             <div id="taskViewContainer" style="display: none;">
-                <div id="viewTaskText" style="font-size: 18px; font-weight: bold; margin-bottom: 12px; word-break: break-all;"></div>
-                <div id="viewTaskTimer" style="font-size: 14px; color: #666; margin-bottom: 12px; display: none;"></div>
-                <div id="viewTaskDays" style="font-size: 14px; color: #666; margin-bottom: 12px; display: none; background: #f8f9fa; padding: 8px; border-radius: 6px; border: 1px solid #eee;"></div>
-                <div id="viewTaskReminders" style="font-size: 14px; color: #666; margin-bottom: 12px; display: none; background: #f0f7ff; padding: 8px; border-radius: 6px;"></div>
-                <div id="viewTaskLinks" style="font-size: 14px; color: #666; margin-bottom: 12px; display: none; background: #e7f3ff; padding: 8px; border-radius: 6px;"></div>
-                <div id="viewTaskAttachMedia" style="font-size: 14px; color: #666; margin-bottom: 12px; display: none; background: #fff8e1; padding: 8px; border-radius: 6px; border: 1px solid #ffe0b2;"></div>
+                <div id="viewTaskText" style="font-size: 18px; font-weight: 700; margin-bottom: 12px; word-break: break-all; color: #1E293B;"></div>
+                <div id="viewTaskTimer" style="font-size: 13px; color: #4F46E5; margin-bottom: 10px; display: none;"></div>
+                <div id="viewTaskDays" style="font-size: 13px; color: #64748B; margin-bottom: 10px; display: none; background: #F6F7F9; padding: 10px; border-radius: 10px; border: 1px solid #E5E7EB;"></div>
+                <div id="viewTaskReminders" style="font-size: 13px; color: #4338CA; margin-bottom: 10px; display: none; background: #EEF2FF; padding: 10px; border-radius: 10px;"></div>
+                <div id="viewTaskLinks" style="font-size: 13px; color: #4338CA; margin-bottom: 10px; display: none; background: #EEF2FF; padding: 10px; border-radius: 10px;"></div>
+                <div id="viewTaskAttachMedia" style="font-size: 13px; color: #B45309; margin-bottom: 10px; display: none; background: #FFFBEB; padding: 10px; border-radius: 10px; border: 1px solid #FDE68A;"></div>
                 <div id="viewNoteGroup">
-                    <div style="color: #666; font-size: 12px; margin-bottom: 4px;" data-i18n="label_note">補足文章</div>
-                    <div id="viewTaskNote" style="font-size: 14px; background: #f8f9fa; padding: 10px; border-radius: 6px; min-height: 40px; white-space: pre-wrap; margin-bottom: 20px; border: 1px solid #eee; word-break: break-all;"></div>
+                    <div style="color: #64748B; font-size: 12px; font-weight: 600; margin-bottom: 4px;" data-i18n="label_note">補足文章</div>
+                    <div id="viewTaskNote" style="font-size: 14px; background: #F6F7F9; padding: 12px; border-radius: 10px; min-height: 40px; white-space: pre-wrap; margin-bottom: 16px; border: 1px solid #E5E7EB; word-break: break-all;"></div>
                 </div>
             </div>
 
@@ -302,152 +1053,156 @@
             <div id="taskEditContainer">
                 <div class="input-group" style="margin-bottom: 12px;">
                     <label for="taskInput" style="display:none;" data-i18n="label_task_name">タスク名:</label>
-                    <input type="text" id="taskInput" placeholder="タスク名を入力..." onkeydown="if(event.key==='Enter') addTask()" aria-label="新しいタスク名" data-i18n-placeholder="placeholder_task_name">
+                    <input type="text" id="taskInput" placeholder="タスク名を入力..." style="width: 100%; padding: 10px 12px; box-sizing: border-box;" onkeydown="if(event.key==='Enter') addTask()" aria-label="新しいタスク名" data-i18n-placeholder="placeholder_task_name">
                 </div>
                 <div class="timer-group" id="timerGroup" style="margin-bottom: 12px; display: flex; flex-direction: column; align-items: stretch; gap: 8px;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 4px;" data-i18n="label_timer">タイプ</label>
+                    <label style="color: #64748B; font-size: 12px; font-weight: 600; display: block;" data-i18n="label_timer">タイプ</label>
                     <div style="display: flex; gap: 8px; align-items: center;">
-                        <select id="timerUnit" onchange="toggleTimerInput(true)" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; flex-grow: 1;">
+                        <select id="timerUnit" onchange="toggleTimerInput(true)" style="padding: 8px 10px; font-size: 14px; flex-grow: 1;">
                             <option value="none" data-i18n="timer_none">デイリー</option>
                             <option value="duration" data-i18n="timer_duration">時間</option>
                             <option value="period" data-i18n="timer_period">日、週、月、年</option>
                             <option value="at" data-i18n="timer_at">時刻</option>
                         </select>
-                        <input type="number" id="timerValue" class="timer-input" placeholder="数" min="1" style="display: none; padding: 6px; width: 60px; font-size: 14px;" aria-label="時間">
-                        <button id="durationBtn" class="btn btn-secondary" style="display: none; padding: 6px 12px; font-size: 14px; white-space: nowrap;" onclick="requestDurationPicker()" data-i18n="btn_set_duration">時間を設定</button>
-                        <button id="periodBtn" class="btn btn-secondary" style="display: none; padding: 6px 12px; font-size: 14px; white-space: nowrap;" onclick="requestPeriodPicker()" data-i18n="btn_set_period">期間を設定</button>
-                        <input type="time" id="timeValue" style="display: none; padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px;" aria-label="時刻">
+                        <input type="number" id="timerValue" class="timer-input" placeholder="数" min="1" style="display: none; padding: 8px; width: 64px; font-size: 14px;" aria-label="時間">
+                        <button id="durationBtn" class="btn btn-secondary" style="display: none; padding: 8px 12px; font-size: 13px; white-space: nowrap;" onclick="requestDurationPicker()" data-i18n="btn_set_duration">時間を設定</button>
+                        <button id="periodBtn" class="btn btn-secondary" style="display: none; padding: 8px 12px; font-size: 13px; white-space: nowrap;" onclick="requestPeriodPicker()" data-i18n="btn_set_period">期間を設定</button>
+                        <input type="time" id="timeValue" style="display: none; padding: 8px; font-size: 14px;" aria-label="時刻">
                     </div>
-                    <div id="melodyGroup" style="display: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 10px; background: #ffffff;">
-                        <div id="biweeklyGroup" style="display: none; display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px;">
-                            <label for="referenceDate" id="referenceDateLabel" style="color: #666; font-size: 13px;" data-i18n="label_reference_date">基準日：</label>
-                            <input type="date" id="referenceDate" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;" aria-label="基準日">
+                    <div id="melodyGroup" style="display: none; border: 1px solid #E5E7EB; border-radius: 12px; padding: 10px; background: #F6F7F9;">
+                        <div id="biweeklyGroup" style="display: none; grid-template-columns: 72px 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px;">
+                            <label for="referenceDate" id="referenceDateLabel" style="color: #64748B; font-size: 12px;" data-i18n="label_reference_date">基準日：</label>
+                            <input type="date" id="referenceDate" style="padding: 6px 8px; font-size: 13px; width: 100%; box-sizing: border-box;" aria-label="基準日">
                             <button type="button" id="currentDateTimeBtn" class="btn btn-secondary" style="display: none; padding: 6px 10px; font-size: 12px; white-space: nowrap;" onclick="setReferenceDateCurrentTime()" data-i18n="btn_current_time">現在時刻</button>
                         </div>
-                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; cursor: pointer;" onclick="openMelodySettingsModal('main')">
-                            <div style="display: flex; align-items: center; gap: 8px;">
-                                <span style="font-size: 13px; color: #666;" data-i18n="label_melody">メロディ：</span>
-                                <span id="taskMelodySummaryText" style="font-size: 14px; font-weight: bold; color: #333;">デフォルト：1回</span>
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; cursor: pointer;" onclick="openMelodySettingsModal('main')">
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span style="font-size: 12px; color: #64748B;" data-i18n="label_melody">メロディ：</span>
+                                <span id="taskMelodySummaryText" style="font-size: 13px; font-weight: 700; color: #1E293B;">デフォルト：1回</span>
                             </div>
-                            <span style="font-size: 13px; color: #007bff;" data-i18n="btn_melody_settings_config">設定️</span>
+                            <span style="font-size: 12px; font-weight: 600; color: #4F46E5;" data-i18n="btn_melody_settings_config">設定</span>
                         </div>
                     </div>
                 </div>
-                <div id="reminderGroup" style="margin-bottom: 12px; display: none; border-top: 1px solid #eee; padding-top: 12px;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_reminder_notifications">リマインド通知：</label>
+                <div id="reminderGroup" class="edit-section" style="display: none;">
+                    <label style="color: #64748B; font-size: 12px; font-weight: 600; display: block; margin-bottom: 8px;" data-i18n="label_reminder_notifications">リマインド通知：</label>
                     <div id="reminderList"></div>
-                    <button class="btn btn-secondary" onclick="addReminderItem()" style="width: 100%; font-size: 13px; margin-top: 4px;" data-i18n="btn_add_reminder">＋通知を追加</button>
+                    <button class="btn btn-secondary" onclick="addReminderItem()" style="width: 100%; font-size: 13px; padding: 9px; margin-top: 4px;" data-i18n="btn_add_reminder">＋通知を追加</button>
                 </div>
-                <div id="commentConfigGroup" style="margin-bottom: 12px; border-top: 1px solid #eee; padding-top: 12px;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_comment_config">コメント記入欄：</label>
-                    <div>
-                        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer;">
-                            <input type="checkbox" id="showCommentOnCheck">
-                            <span data-i18n="label_show_comment_on_check">チェックを入れた時にコメント記入欄を表示</span>
-                        </label>
+                <div id="commentConfigGroup" class="edit-section">
+                    <label style="color: #64748B; font-size: 12px; font-weight: 600; display: block; margin-bottom: 8px;" data-i18n="label_comment_config">コメント記入欄：</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer;">
+                        <input type="checkbox" id="showCommentOnCheck">
+                        <span data-i18n="label_show_comment_on_check">チェックを入れた時にコメント記入欄を表示</span>
+                    </label>
+                </div>
+                <div id="daysGroup" class="edit-section">
+                    <label style="color: #64748B; font-size: 12px; font-weight: 600; display: block; margin-bottom: 8px;" data-i18n="label_reset_days">曜日：</label>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px;">
+                        <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background: #F6F7F9; border-radius: 8px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="0"> <span data-i18n="calendar_sun">日</span></label>
+                        <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background: #F6F7F9; border-radius: 8px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="1"> <span data-i18n="calendar_mon">月</span></label>
+                        <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background: #F6F7F9; border-radius: 8px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="2"> <span data-i18n="calendar_tue">火</span></label>
+                        <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background: #F6F7F9; border-radius: 8px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="3"> <span data-i18n="calendar_wed">水</span></label>
+                        <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background: #F6F7F9; border-radius: 8px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="4"> <span data-i18n="calendar_thu">木</span></label>
+                        <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background: #F6F7F9; border-radius: 8px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="5"> <span data-i18n="calendar_fri">金</span></label>
+                        <label style="font-size: 13px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 8px; background: #F6F7F9; border-radius: 8px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="6"> <span data-i18n="calendar_sat">土</span></label>
                     </div>
                 </div>
-                <div id="daysGroup" style="margin-bottom: 12px; border-top: 1px solid #eee; padding-top: 12px;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_reset_days">曜日：</label>
-                    <div style="display: flex; flex-wrap: wrap; align-items: center;">
-                        <label style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 6px 4px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="0"> <span data-i18n="calendar_sun">日</span></label>
-                        <label style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 6px 4px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="1"> <span data-i18n="calendar_mon">月</span></label>
-                        <label style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 6px 4px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="2"> <span data-i18n="calendar_tue">火</span></label>
-                        <label style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 6px 4px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="3"> <span data-i18n="calendar_wed">水</span></label>
-                        <label style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 6px 4px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="4"> <span data-i18n="calendar_thu">木</span></label>
-                        <label style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 6px 4px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="5"> <span data-i18n="calendar_fri">金</span></label>
-                        <label style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; margin: 6px 4px; cursor: pointer;"><input type="checkbox" class="reset-day-check" value="6"> <span data-i18n="calendar_sat">土</span></label>
-                    </div>
-                </div>
-                <div id="hyperlinkGroup" style="margin-bottom: 12px; border-top: 1px solid #eee; padding-top: 12px;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_hyperlinks">ハイパーリンク：</label>
+                <div id="hyperlinkGroup" class="edit-section">
+                    <label style="color: #64748B; font-size: 12px; font-weight: 600; display: block; margin-bottom: 8px;" data-i18n="label_hyperlinks">ハイパーリンク：</label>
                     <div id="hyperlinkList"></div>
-                    <button class="btn btn-secondary" onclick="addHyperlinkItem()" style="width: 100%; font-size: 13px; margin-top: 4px;" data-i18n="btn_add_link">＋リンクを追加</button>
+                    <button class="btn btn-secondary" onclick="addHyperlinkItem()" style="width: 100%; font-size: 13px; padding: 9px; margin-top: 4px;" data-i18n="btn_add_link">＋リンクを追加</button>
                 </div>
-                <div id="noteGroup" style="margin-bottom: 20px;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_note">補足文章</label>
-                    <textarea id="taskNote" placeholder="補足情報を入力..." style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; height: 120px; resize: none; box-sizing: border-box;" data-i18n-placeholder="placeholder_note"></textarea>
+                <div id="noteGroup" style="margin-bottom: 16px;">
+                    <label style="color: #64748B; font-size: 12px; font-weight: 600; display: block; margin-bottom: 8px;" data-i18n="label_note">補足文章</label>
+                    <textarea id="taskNote" placeholder="補足情報を入力..." style="width: 100%; padding: 10px 12px; height: 110px; resize: none; box-sizing: border-box;" data-i18n-placeholder="placeholder_note"></textarea>
                 </div>
-                <div id="attachMediaConfigGroup" style="margin-bottom: 12px; border-top: 1px solid #eee; padding-top: 12px; display: none;">
-                    <label style="color: #666; font-size: 14px; display: block; margin-bottom: 8px;" data-i18n="label_attach_media_config">完了時に写真(又は動画)を添付：</label>
-                    <div>
-                        <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; margin-bottom: 8px;">
-                            <input type="checkbox" id="attachMediaOnCheck" onchange="toggleAttachMediaSubSettings()">
-                            <span data-i18n="label_enable_attach_media">完了時に写真(又は動画)を添付する</span>
-                        </label>
-                        <div id="attachMediaSubSettings" style="display: none; padding-left: 24px; margin-top: 8px;">
-                            <div style="margin-bottom: 8px;">
-                                <label style="display: block; font-size: 12px; color: #666; margin-bottom: 4px;" data-i18n="label_attach_media_desc">説明文 (必要な写真/動画の説明):</label>
-                                <input type="text" id="attachMediaDescription" placeholder="例：作業後のデスク周りの写真" style="width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 6px; font-size: 13px; box-sizing: border-box;" data-i18n-placeholder="placeholder_attach_media_desc">
-                            </div>
-                            <div style="margin-bottom: 8px; display: flex; gap: 16px; align-items: center;">
-                                <label style="font-size: 13px; color: #666;" data-i18n="label_attach_media_req">撮影の要否:</label>
-                                <select id="attachMediaRequirement" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px;">
-                                    <option value="optional" data-i18n="option_media_optional">任意</option>
-                                    <option value="required" data-i18n="option_media_required">必須</option>
-                                </select>
-                            </div>
-                            <div style="display: flex; gap: 16px; align-items: center;">
-                                <label style="font-size: 13px; color: #666;" data-i18n="label_attach_media_min">最低枚数:</label>
-                                <input type="number" id="attachMediaMinCount" value="1" min="1" style="width: 60px; padding: 4px 8px; border-radius: 6px; border: 1px solid #ddd; font-size: 13px;">
-                            </div>
+                <div id="attachMediaConfigGroup" class="edit-section" style="display: none;">
+                    <label style="color: #64748B; font-size: 12px; font-weight: 600; display: block; margin-bottom: 8px;" data-i18n="label_attach_media_config">完了時に写真(又は動画)を添付：</label>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; margin-bottom: 8px;">
+                        <input type="checkbox" id="attachMediaOnCheck" onchange="toggleAttachMediaSubSettings()">
+                        <span data-i18n="label_enable_attach_media">完了時に写真(又は動画)を添付する</span>
+                    </label>
+                    <div id="attachMediaSubSettings" style="display: none; padding-left: 24px; margin-top: 8px;">
+                        <div style="margin-bottom: 8px;">
+                            <label style="display: block; font-size: 12px; color: #64748B; margin-bottom: 4px;" data-i18n="label_attach_media_desc">説明文 (必要な写真/動画の説明):</label>
+                            <input type="text" id="attachMediaDescription" placeholder="例：作業後のデスク周りの写真" style="width: 100%; padding: 8px 10px; font-size: 13px; box-sizing: border-box;" data-i18n-placeholder="placeholder_attach_media_desc">
+                        </div>
+                        <div style="margin-bottom: 8px; display: flex; gap: 12px; align-items: center;">
+                            <label style="font-size: 13px; color: #64748B;" data-i18n="label_attach_media_req">撮影の要否:</label>
+                            <select id="attachMediaRequirement" style="padding: 6px 10px; font-size: 13px;">
+                                <option value="optional" data-i18n="option_media_optional">任意</option>
+                                <option value="required" data-i18n="option_media_required">必須</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 12px; align-items: center;">
+                            <label style="font-size: 13px; color: #64748B;" data-i18n="label_attach_media_min">最低枚数:</label>
+                            <input type="number" id="attachMediaMinCount" value="1" min="1" style="width: 64px; padding: 6px 10px; font-size: 13px;">
                         </div>
                     </div>
                 </div>
-                <div style="margin-bottom: 12px; text-align: center;">
-                    <button id="btn-toggle-extended" class="btn btn-secondary" style="font-size: 12px; padding: 4px 12px; background: none; border: 1px solid #ccc; color: #888;" onclick="toggleExtendedItems()" data-i18n="btn_show_extended_items">拡張項目を表示</button>
+                <div style="margin-bottom: 8px; text-align: center;">
+                    <button id="btn-toggle-extended" class="btn btn-secondary" onclick="toggleExtendedItems()" data-i18n="btn_show_extended_items">拡張項目を表示</button>
                 </div>
             </div>
+
             <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
-                <button id="modalEditBtn" class="btn" style="background: none; border: none; font-size: 24px; padding: 0; display: none;" onclick="switchToEditMode()" title="編集">✏️</button>
-                <button id="modalHistoryBtn" class="btn" style="background: none; border: none; font-size: 24px; padding: 0; display: none;" onclick="viewHistoryFromModal()" title="履歴・カレンダーを表示">📅</button>
-                <button id="modalDeleteBtn" class="btn" style="background: none; border: none; font-size: 24px; padding: 0; display: none;" onclick="deleteTaskFromModal()" title="タスクを削除">🗑️</button>
-                <button class="btn btn-secondary" onclick="closeTaskModal()" data-i18n="btn_cancel">キャンセル</button>
-                <button id="taskModalConfirmBtn" class="btn btn-primary" onclick="addTask()" data-i18n="btn_add">追加</button>
+                <button id="modalEditBtn" class="btn sheet-icon-btn" style="display: none;" onclick="switchToEditMode()" title="編集">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                </button>
+                <button id="modalHistoryBtn" class="btn sheet-icon-btn" style="display: none;" onclick="viewHistoryFromModal()" title="履歴・カレンダーを表示">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </button>
+                <button id="modalDeleteBtn" class="btn sheet-icon-btn danger" style="display: none;" onclick="deleteTaskFromModal()" title="タスクを削除">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
+                <button class="btn btn-secondary" style="padding: 10px 16px;" onclick="closeTaskModal()" data-i18n="btn_cancel">キャンセル</button>
+                <button id="taskModalConfirmBtn" class="btn btn-primary" style="padding: 10px 20px;" onclick="addTask()" data-i18n="btn_add">追加</button>
             </div>
         </div>
     </div>
 
     <!-- Melody Settings Modal -->
-    <div id="melodySettingsModal" class="modal-overlay" style="display: none; align-items: center; justify-content: center;">
-        <div class="modal-content" style="max-width: 400px; width: 90%; max-height: 85vh; overflow-y: auto;">
+    <div id="melodySettingsModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="sheet-handle"></div>
             <div class="modal-title" data-i18n="title_melody_settings">メロディ設定</div>
             <div style="display: flex; flex-direction: column; gap: 12px;">
                 <div style="display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: center;">
-                    <label for="melodySelect" style="color: #666; font-size: 13px;" data-i18n="label_melody">メロディ：</label>
-                    <select id="melodySelect" onchange="handleMelodyChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
+                    <label for="melodySelect" style="color: #64748B; font-size: 13px;" data-i18n="label_melody">メロディ：</label>
+                    <select id="melodySelect" onchange="handleMelodyChange()" style="padding: 8px 10px; font-size: 14px; width: 100%; box-sizing: border-box;">
                         <option value="none" data-i18n="melody_none">なし</option>
                         <option value="default" data-i18n="melody_default">デフォルト</option>
                         <option value="alarm" data-i18n="melody_alarm">アラーム音</option>
                         <option value="chime" data-i18n="melody_chime">チャイム</option>
                         <option value="custom" data-i18n="melody_custom">端末内から選択...</option>
                     </select>
-                    <button id="btn-test-melody" class="btn btn-secondary" style="padding: 6px 10px; font-size: 12px; white-space: nowrap;" onclick="toggleMelodyTest()" data-i18n="btn_test_melody">テスト</button>
+                    <button id="btn-test-melody" class="btn btn-secondary" style="padding: 8px 12px; font-size: 12px; white-space: nowrap;" onclick="toggleMelodyTest()" data-i18n="btn_test_melody">テスト</button>
                 </div>
-                <div id="customMelodyName" style="font-size: 11px; color: #666; margin-top: -8px; margin-bottom: 4px; margin-left: 88px; display: none;"></div>
+                <div id="customMelodyName" style="font-size: 11px; color: #64748B; margin-top: -8px; margin-bottom: 4px; margin-left: 88px; display: none;"></div>
                 <div style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
-                    <label for="melodyMode" style="color: #666; font-size: 13px;" data-i18n="label_melody_mode">再生方法：</label>
-                    <select id="melodyMode" onchange="handleMelodyModeChange()" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
+                    <label for="melodyMode" style="color: #64748B; font-size: 13px;" data-i18n="label_melody_mode">再生方法：</label>
+                    <select id="melodyMode" onchange="handleMelodyModeChange()" style="padding: 8px 10px; font-size: 14px; width: 100%; box-sizing: border-box;">
                         <option value="count" data-i18n="melody_mode_count">回数</option>
                         <option value="time" data-i18n="melody_mode_time">時間</option>
                     </select>
                 </div>
                 <div id="melodyCountGroup" style="display: grid; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
-                    <label for="melodyCount" style="font-size: 13px; color: #666;" data-i18n="label_melody_count">再生回数：</label>
+                    <label for="melodyCount" style="font-size: 13px; color: #64748B;" data-i18n="label_melody_count">再生回数：</label>
                     <div style="display: flex; gap: 6px; align-items: center;">
-                        <input type="number" id="melodyCount" value="1" min="1" step="1" style="width: 80px; padding: 6px; border-radius: 6px; border: 1px solid #ddd; font-size: 14px;" aria-label="再生回数">
-                        <span style="font-size: 13px; color: #666;" data-i18n="unit_times">回</span>
+                        <input type="number" id="melodyCount" value="1" min="1" step="1" style="width: 80px; padding: 8px 10px; font-size: 14px;" aria-label="再生回数">
+                        <span style="font-size: 13px; color: #64748B;" data-i18n="unit_times">回</span>
                     </div>
                 </div>
                 <div id="melodyTimeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
-                    <label style="font-size: 13px; color: #666;" data-i18n="label_melody_time">再生時間：</label>
+                    <label style="font-size: 13px; color: #64748B;" data-i18n="label_melody_time">再生時間：</label>
                     <div>
-                        <button type="button" id="melodyDurationBtn" class="btn btn-secondary" style="padding: 6px 12px; font-size: 13px;" onclick="requestMelodyDurationPicker('melody')" data-i18n="btn_set_melody_duration">5分0秒</button>
+                        <button type="button" id="melodyDurationBtn" class="btn btn-secondary" style="padding: 8px 14px; font-size: 13px;" onclick="requestMelodyDurationPicker('melody')" data-i18n="btn_set_melody_duration">5分0秒</button>
                     </div>
                 </div>
                 <div id="taskAudioAttributeGroup" style="display: none; grid-template-columns: 80px 1fr; gap: 8px; align-items: center;">
-                    <label for="taskAudioAttribute" style="color: #666; font-size: 13px;" data-i18n="label_audio_attribute">オーディオ属性：</label>
-                    <select id="taskAudioAttribute" style="padding: 6px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 14px; width: 100%; box-sizing: border-box;">
+                    <label for="taskAudioAttribute" style="color: #64748B; font-size: 13px;" data-i18n="label_audio_attribute">オーディオ属性：</label>
+                    <select id="taskAudioAttribute" style="padding: 8px 10px; font-size: 14px; width: 100%; box-sizing: border-box;">
                         <option value="default" data-i18n="audio_attr_default">デフォルト (設定に従う)</option>
                         <option value="alarm" data-i18n="audio_attr_alarm">アラーム</option>
                         <option value="notification" data-i18n="audio_attr_notification">通知</option>
@@ -455,34 +1210,35 @@
                     </select>
                 </div>
             </div>
-            <div class="modal-actions" style="margin-top: 16px;">
-                <button class="btn btn-secondary" onclick="closeMelodySettingsModal()" data-i18n="btn_cancel">キャンセル</button>
-                <button class="btn btn-primary" onclick="saveMelodySettings()" data-i18n="btn_ok">OK</button>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" style="padding: 10px 16px;" onclick="closeMelodySettingsModal()" data-i18n="btn_cancel">キャンセル</button>
+                <button class="btn btn-primary" style="padding: 10px 20px;" onclick="saveMelodySettings()" data-i18n="btn_ok">OK</button>
             </div>
         </div>
     </div>
 
     <!-- Attach Media Modal (Task Completion) -->
-    <div id="attachMediaModal" class="modal-overlay" style="display: none; align-items: center; justify-content: center;">
-        <div class="modal-content" style="max-width: 450px; width: 90%; max-height: 85vh; overflow-y: auto;">
+    <div id="attachMediaModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="sheet-handle"></div>
             <div id="attachMediaModalTitle" class="modal-title" data-i18n="title_attach_media_modal">タスク完了時の写真/動画添付</div>
-            <div id="attachMediaDescriptionText" style="font-size: 14px; color: #444; margin-bottom: 12px; line-height: 1.5; background: #f8f9fa; padding: 10px; border-radius: 6px; white-space: pre-wrap;"></div>
+            <div id="attachMediaDescriptionText" style="font-size: 14px; color: #334155; margin-bottom: 12px; line-height: 1.5; background: #F6F7F9; padding: 12px; border-radius: 10px; white-space: pre-wrap;"></div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 13px;">
-                <span id="attachMediaProgressStatus" style="font-weight: bold; color: #007bff;">撮影枚数: 0 / 最低 1 枚</span>
-                <span id="attachMediaRequirementBadge" style="padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold;"></span>
+                <span id="attachMediaProgressStatus" style="font-weight: 700; color: #4F46E5;">撮影枚数: 0 / 最低 1 枚</span>
+                <span id="attachMediaRequirementBadge" style="padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;"></span>
             </div>
             <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-                <button type="button" class="btn btn-secondary" onclick="captureMedia('photo')" style="flex: 1;" data-i18n="btn_take_photo">写真を撮影</button>
-                <button type="button" class="btn btn-secondary" onclick="captureMedia('video')" style="flex: 1;" data-i18n="btn_record_video">動画を撮影</button>
+                <button type="button" class="btn btn-secondary" onclick="captureMedia('photo')" style="flex: 1; padding: 10px;" data-i18n="btn_take_photo">写真を撮影</button>
+                <button type="button" class="btn btn-secondary" onclick="captureMedia('video')" style="flex: 1; padding: 10px;" data-i18n="btn_record_video">動画を撮影</button>
             </div>
             <div id="attachMediaThumbnailsGrid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; max-height: 200px; overflow-y: auto;"></div>
             <div id="attachMediaCommentContainer" style="margin-bottom: 16px; display: none;">
-                <label for="attachMediaCommentInput" style="display: block; font-size: 13px; color: #666; margin-bottom: 4px;" data-i18n="label_history_memo">メモ</label>
+                <label for="attachMediaCommentInput" style="display: block; font-size: 13px; color: #64748B; margin-bottom: 4px;" data-i18n="label_history_memo">メモ</label>
                 <textarea id="attachMediaCommentInput" class="modal-input" placeholder="メモを入力してください..." style="height: 80px; resize: none;" aria-labelledby="attachMediaCommentLabel"></textarea>
             </div>
             <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end;">
-                <button class="btn btn-secondary" onclick="closeMediaAttachmentModal()" data-i18n="btn_cancel">キャンセル</button>
-                <button id="attachMediaConfirmBtn" class="btn btn-primary" onclick="confirmCompleteTaskWithMedia()" data-i18n="btn_add">完了</button>
+                <button class="btn btn-secondary" style="padding: 10px 16px;" onclick="closeMediaAttachmentModal()" data-i18n="btn_cancel">キャンセル</button>
+                <button id="attachMediaConfirmBtn" class="btn btn-primary" style="padding: 10px 20px;" onclick="confirmCompleteTaskWithMedia()" data-i18n="btn_add">完了</button>
             </div>
         </div>
     </div>
@@ -496,9 +1252,7 @@
                 <button onclick="closeMediaViewer()" style="background: none; border: none; color: white; font-size: 28px; cursor: pointer; padding: 0 8px;">✕</button>
             </div>
         </div>
-        <div id="mediaViewerContentContainer" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; width: 100%; max-height: calc(100vh - 120px); position: relative;">
-            <!-- Rendered image or video -->
-        </div>
+        <div id="mediaViewerContentContainer" style="flex-grow: 1; display: flex; align-items: center; justify-content: center; width: 100%; max-height: calc(100vh - 120px); position: relative;"></div>
         <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; color: white; padding: 8px 0; font-size: 12px; opacity: 0.7; text-align: center;">
             <span>◀ 左右スワイプ: メディア切替</span>
             <span>上下スワイプ: 前後履歴ジャンプ ▶</span>
@@ -507,23 +1261,44 @@
 
     <!-- Media Info Modal -->
     <div id="mediaInfoModal" class="modal-overlay" style="display: none; z-index: 10000;" onclick="closeMediaInfoModalOnBackdrop(event)">
-        <div class="modal-content" style="max-width: 320px; width: 90%;">
-            <div class="modal-title" style="margin-bottom: 12px; font-weight: bold; border-bottom: 1px solid #eee; padding-bottom: 8px;" data-i18n="title_media_info_modal">メディア詳細情報</div>
-            <div id="mediaInfoDetails" style="font-size: 13px; color: #333; line-height: 1.6; margin-bottom: 16px;">
-                <!-- Populated dynamically -->
-            </div>
+        <div class="modal-content">
+            <div class="sheet-handle"></div>
+            <div class="modal-title" style="border-bottom: 1px solid #F1F3F5; padding-bottom: 10px;" data-i18n="title_media_info_modal">メディア詳細情報</div>
+            <div id="mediaInfoDetails" style="font-size: 13px; color: #334155; line-height: 1.6; margin-bottom: 16px;"></div>
             <div class="modal-actions" style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
-                <button class="btn btn-secondary" onclick="shareCurrentMedia()" style="padding: 6px 14px; display: flex; align-items: center; gap: 4px;" data-i18n="btn_share">共有</button>
-                <button class="btn btn-secondary" onclick="deleteCurrentMedia()" style="padding: 6px 14px; background: #fff5f5; color: #dc3545; border: 1px solid #ffdada; display: flex; align-items: center; gap: 4px;" data-i18n="btn_delete">削除</button>
-                <button class="btn btn-secondary" onclick="closeMediaInfoModal()" style="padding: 6px 14px;" data-i18n="btn_close">閉じる</button>
+                <button class="btn btn-secondary" onclick="shareCurrentMedia()" style="padding: 8px 14px;" data-i18n="btn_share">共有</button>
+                <button class="btn btn-danger" onclick="deleteCurrentMedia()" style="padding: 8px 14px;" data-i18n="btn_delete">削除</button>
+                <button class="btn btn-secondary" onclick="closeMediaInfoModal()" style="padding: 8px 14px;" data-i18n="btn_close">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="webDurationSheetBackdrop" aria-hidden="true">
+        <div id="webDurationSheet" role="dialog" aria-modal="true" aria-labelledby="webDurationSheetTitle">
+            <div class="web-sheet-handle"></div>
+            <div id="webDurationSheetTitle" class="web-sheet-title">経過時間を設定</div>
+            <div class="duration-fields-grid">
+                <div class="duration-field">
+                    <label for="webDurHours">時間</label>
+                    <input id="webDurHours" type="number" min="0" inputmode="numeric" value="0">
+                </div>
+                <div class="duration-field">
+                    <label for="webDurMinutes">分</label>
+                    <input id="webDurMinutes" type="number" min="0" max="59" inputmode="numeric" value="0">
+                </div>
+                <div class="duration-field">
+                    <label for="webDurSeconds">秒</label>
+                    <input id="webDurSeconds" type="number" min="0" max="59" inputmode="numeric" value="0">
+                </div>
+            </div>
+            <div class="web-sheet-actions">
+                <button type="button" class="web-sheet-btn cancel" id="webDurCancel">キャンセル</button>
+                <button type="button" class="web-sheet-btn confirm" id="webDurConfirm">完了</button>
             </div>
         </div>
     </div>
 
     <script>
-        /**
-         * Core Initialization Call
-         */
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', () => {
                 initializeApp();
@@ -535,6 +1310,182 @@
                 if (typeof updateStorageUsage === 'function') updateStorageUsage();
             }, 50);
         }
+    </script>
+    <script>
+        (function ensureFabIcon() {
+            const SVG_HTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:26px;height:26px;flex-shrink:0;display:block;pointer-events:none;"><line x1="12" y1="5" x2="12" y2="19" stroke="#FFFFFF"></line><line x1="5" y1="12" x2="19" y2="12" stroke="#FFFFFF"></line></svg>';
+
+            function restoreFabIcon() {
+                const btn = document.querySelector('#addTaskTrigger button');
+                if (!btn) return;
+                if (!btn.querySelector('svg')) {
+                    btn.innerHTML = SVG_HTML;
+                }
+            }
+
+            restoreFabIcon();
+            setTimeout(restoreFabIcon, 100);
+            setTimeout(restoreFabIcon, 500);
+
+            const target = document.getElementById('addTaskTrigger');
+            if (target && typeof MutationObserver !== 'undefined') {
+                const observer = new MutationObserver(() => restoreFabIcon());
+                observer.observe(target, { childList: true, subtree: true });
+            }
+        })();
+    </script>
+    <script>
+        (function initDurationPickerBottomSheet() {
+            const TARGET_TEXT = '経過時間を設定';
+
+            function applySheetClassToDurationModal() {
+                const overlays = document.querySelectorAll('.modal-overlay');
+                overlays.forEach((overlay) => {
+                    const isVisible = getComputedStyle(overlay).display !== 'none';
+                    if (!isVisible) return;
+
+                    const content = overlay.querySelector('.modal-content');
+                    if (!content) return;
+
+                    const titleEl = content.querySelector('.modal-title') || content;
+                    const hasDurationTitle = (titleEl.textContent || '').includes(TARGET_TEXT);
+                    const hasTimeInputs =
+                        content.querySelector('input[id*="hour" i], input[id*="minute" i], input[id*="second" i]') !== null;
+
+                    if (hasDurationTitle || (hasTimeInputs && overlay.id !== 'taskModal')) {
+                        overlay.classList.add('duration-sheet-overlay');
+                    }
+                });
+            }
+
+            applySheetClassToDurationModal();
+
+            if (typeof MutationObserver !== 'undefined') {
+                const observer = new MutationObserver(() => {
+                    applySheetClassToDurationModal();
+                });
+                observer.observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ['style', 'class']
+                });
+            }
+        })();
+
+        (function initWebDurationSheet() {
+            const backdrop = document.getElementById('webDurationSheetBackdrop');
+            const hInput = document.getElementById('webDurHours');
+            const mInput = document.getElementById('webDurMinutes');
+            const sInput = document.getElementById('webDurSeconds');
+            const cancelBtn = document.getElementById('webDurCancel');
+            const confirmBtn = document.getElementById('webDurConfirm');
+            if (!backdrop || !hInput || !mInput || !sInput) return;
+
+            let activeTrigger = null;
+
+            function parseDurationText(text) {
+                const h = parseInt((text.match(/(\d+)\s*時間/) || [])[1] || '0', 10);
+                const m = parseInt((text.match(/(\d+)\s*分/) || [])[1] || '0', 10);
+                const s = parseInt((text.match(/(\d+)\s*秒/) || [])[1] || '0', 10);
+                return { h, m, s };
+            }
+
+            function formatDurationText(h, m, s) {
+                const parts = [];
+                if (h > 0) parts.push(`${h}時間`);
+                if (m > 0) parts.push(`${m}分`);
+                if (s > 0 || parts.length === 0) parts.push(`${s}秒`);
+                return parts.join('');
+            }
+
+            function openSheet(trigger) {
+                activeTrigger = trigger;
+                const base = (typeof currentDuration === 'object' && currentDuration)
+                    ? currentDuration
+                    : parseDurationText(trigger.textContent || '');
+                hInput.value = parseInt(base.h, 10) || 0;
+                mInput.value = parseInt(base.m, 10) || 0;
+                sInput.value = parseInt(base.s, 10) || 0;
+                backdrop.classList.add('is-open');
+                backdrop.setAttribute('aria-hidden', 'false');
+            }
+
+            function closeSheet() {
+                backdrop.classList.remove('is-open');
+                backdrop.setAttribute('aria-hidden', 'true');
+                activeTrigger = null;
+            }
+
+            // #taskModal 内の「3秒」相当トリガを横取り
+            document.addEventListener('click', (e) => {
+                const taskModal = document.getElementById('taskModal');
+                if (!taskModal || backdrop.contains(e.target)) return;
+                const candidate = e.target.closest('button, [role="button"], .duration-trigger, .timer-duration-btn');
+                if (!candidate || !taskModal.contains(candidate)) return;
+
+                const txt = (candidate.textContent || '').trim();
+                const isDurationTrigger =
+                    candidate.matches('.duration-trigger, .timer-duration-btn, [data-duration-picker]') ||
+                    /^\d+\s*(時間|分|秒)/.test(txt);
+
+                if (isDurationTrigger) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+                    openSheet(candidate);
+                }
+            }, true);
+
+            cancelBtn.addEventListener('click', closeSheet);
+            backdrop.addEventListener('click', (e) => {
+                if (e.target === backdrop) closeSheet();
+            });
+
+            confirmBtn.addEventListener('click', () => {
+                const h = Math.max(0, parseInt(hInput.value, 10) || 0);
+                const m = Math.max(0, Math.min(59, parseInt(mInput.value, 10) || 0));
+                const s = Math.max(0, Math.min(59, parseInt(sInput.value, 10) || 0));
+
+                if (typeof currentDuration === 'object' && currentDuration) {
+                    currentDuration.h = h;
+                    currentDuration.m = m;
+                    currentDuration.s = s;
+                }
+                if (activeTrigger) {
+                    activeTrigger.textContent = formatDurationText(h, m, s);
+                    activeTrigger.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                closeSheet();
+            });
+
+            const durationInputs = [hInput, mInput, sInput];
+
+            function selectInputValue(input) {
+                if (!input || input.value === '') return;
+                try {
+                    input.select();
+                    if (typeof input.setSelectionRange === 'function') {
+                        const len = String(input.value).length;
+                        input.setSelectionRange(0, len);
+                    }
+                } catch (_) {
+                    // type="number" で setSelectionRange 非対応の環境向けフォールバック
+                }
+            }
+
+            durationInputs.forEach((input) => {
+                input.addEventListener('focus', () => {
+                    requestAnimationFrame(() => selectInputValue(input));
+                    setTimeout(() => selectInputValue(input), 60);
+                });
+
+                // すでにフォーカス済みの欄を再タップした際も全選択にする
+                input.addEventListener('click', () => {
+                    setTimeout(() => selectInputValue(input), 20);
+                });
+            });
+        })();
     </script>
 </body>
 </html>

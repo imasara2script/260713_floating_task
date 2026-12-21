@@ -101,23 +101,7 @@ function renderTaskHistory(taskId) {
         return;
     }
 
-    historyList.innerHTML = filteredHistory.map(h => `
-        <div class="history-item" onclick="editHistoryMemo(${h.id})">
-            <div style="font-weight: bold; color: #007bff; margin-bottom: 2px;">${h.eventName || '完了'}</div>
-            <div>${h.text}</div>
-            <div class="history-date">${new Date(h.completedAt).toLocaleString()}</div>
-            ${h.memo ? `<div class="history-memo">${h.memo}</div>` : ''}
-            ${h.media && h.media.length > 0 ? `
-                <div style="display: flex; gap: 6px; margin-top: 8px; overflow-x: auto;">
-                    ${h.media.map((m, mIdx) => `
-                        <div onclick="event.stopPropagation(); openMediaViewer(${h.id}, ${mIdx})" style="position: relative; width: 60px; height: 60px; border-radius: 6px; overflow: hidden; background: #000; flex-shrink: 0; cursor: pointer;">
-                            ${m.type === 'video' ? `<video src="${m.url}" style="width:100%; height:100%; object-fit:cover;"></video><div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:white; font-size:16px;">▶</div>` : `<img src="${m.url}" style="width:100%; height:100%; object-fit:cover;">`}
-                        </div>
-                    `).join('')}
-                </div>
-            ` : ''}
-        </div>
-    `).join('');
+    historyList.innerHTML = filteredHistory.map(renderHistoryItemHtml).join('');
 }
 
 function getISOWeek(date) {
@@ -246,23 +230,7 @@ function renderHistory() {
         return;
     }
 
-    historyList.innerHTML = filtered.map(h => `
-        <div class="history-item" onclick="editHistoryMemo(${h.id})">
-            <div style="font-weight: bold; color: #007bff; margin-bottom: 2px;">${h.eventName || '完了'}</div>
-            <div>${(h.type === 'coin' || h.type === 'coin_ad' || h.type === 'coin_daily') ? '🪙 ' : ''}${h.text}</div>
-            <div class="history-date">${new Date(h.completedAt).toLocaleString()}</div>
-            ${h.memo ? `<div class="history-memo">${h.memo}</div>` : ''}
-            ${h.media && h.media.length > 0 ? `
-                <div style="display: flex; gap: 6px; margin-top: 8px; overflow-x: auto;">
-                    ${h.media.map((m, mIdx) => `
-                        <div onclick="event.stopPropagation(); openMediaViewer(${h.id}, ${mIdx})" style="position: relative; width: 60px; height: 60px; border-radius: 6px; overflow: hidden; background: #000; flex-shrink: 0; cursor: pointer;">
-                            ${m.type === 'video' ? `<video src="${m.url}" style="width:100%; height:100%; object-fit:cover;"></video><div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:white; font-size:16px;">▶</div>` : `<img src="${m.url}" style="width:100%; height:100%; object-fit:cover;">`}
-                        </div>
-                    `).join('')}
-                </div>
-            ` : ''}
-        </div>
-    `).join('');
+    historyList.innerHTML = filtered.map(renderHistoryItemHtml).join('');
 }
 
 function editHistoryMemo(historyId, isInitial = false, taskId = null) {
@@ -329,6 +297,53 @@ function clearHistory() {
             }
         });
     }
+}
+
+function getHistoryBadgeMeta(h) {
+    const label = h.eventName || '完了';
+    const type = h.type || '';
+
+    if (type === 'coin' || type === 'coin_ad' || type === 'coin_daily' || label.includes('コイン')) {
+        return { label, dot: '#F59E0B', bg: '#FEF3C7', color: '#B45309', isCoin: true };
+    }
+    if (label.includes('通知') || label.includes('アラーム') || type === 'alarm' || type === 'notification') {
+        return { label, dot: '#E11D48', bg: '#FFE4E6', color: '#BE123C', isCoin: false };
+    }
+    if (label.includes('リピート') || type === 'repeat') {
+        return { label, dot: '#4F46E5', bg: '#EEF2FF', color: '#4338CA', isCoin: false };
+    }
+    if (label.includes('ストップ') || type === 'stop') {
+        return { label, dot: '#64748B', bg: '#F1F5F9', color: '#334155', isCoin: false };
+    }
+    return { label, dot: '#10B981', bg: '#DCFCE7', color: '#15803D', isCoin: false };
+}
+
+function renderHistoryItemHtml(h) {
+    const meta = getHistoryBadgeMeta(h);
+    const mediaHtml = (h.media && h.media.length > 0) ? `
+        <div class="history-media-row">
+            ${h.media.map((m, mIdx) => `
+                <div class="history-media-thumb" onclick="event.stopPropagation(); openMediaViewer(${h.id}, ${mIdx})">
+                    ${m.type === 'video'
+                        ? `<video src="${m.url}"></video><div class="history-media-play">▶</div>`
+                        : `<img src="${m.url}" alt="">`}
+                </div>
+            `).join('')}
+        </div>
+    ` : '';
+
+    return `
+        <div class="history-item" onclick="editHistoryMemo(${h.id})">
+            <div class="history-meta-row">
+                <span class="history-dot" style="background:${meta.dot};"></span>
+                <span class="history-badge" style="background:${meta.bg}; color:${meta.color};">${meta.label}</span>
+            </div>
+            <div class="history-title-text">${meta.isCoin ? '🪙 ' : ''}${h.text}</div>
+            <div class="history-date">${new Date(h.completedAt).toLocaleString()}</div>
+            ${h.memo ? `<div class="history-memo">${h.memo}</div>` : ''}
+            ${mediaHtml}
+        </div>
+    `;
 }
 
 window.renderCalendar = renderCalendar;

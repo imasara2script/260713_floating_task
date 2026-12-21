@@ -139,7 +139,7 @@ class WebAdCoinHandler(private val activity: Activity, private val webView: WebV
             lastRewardType = type
             val now = System.currentTimeMillis()
             val elapsed = now - lastAdDismissTimestamp
-            val cooldown = 10000L // 10 seconds
+            val cooldown = 1000L // 1 seconds
             if (lastAdDismissTimestamp > 0 && elapsed < cooldown) {
                 val remainingSec = ((cooldown - elapsed) / 1000).toInt().coerceAtLeast(1)
                 AppLogger.log(context, "Ad cooldown active. Remaining: ${remainingSec}s")

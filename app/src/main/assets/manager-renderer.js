@@ -2,6 +2,30 @@
  * Manager View Rendering Logic
  */
 
+const REPEAT_ICON_SVG = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="17 1 21 5 17 9"></polyline>
+        <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline>
+        <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+    </svg>
+`;
+
+const EDIT_SMALL_ICON_SVG = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+    </svg>
+`;
+
+const DRAG_HANDLE_SVG = `
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="4" y1="7" x2="20" y2="7"></line>
+        <line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="20" y2="17"></line>
+    </svg>
+`;
+
 function render() {
     if (typeof draggingElement !== 'undefined' && draggingElement) return;
     if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
@@ -15,17 +39,17 @@ function render() {
         btnToggleEdit.classList.toggle('btn-primary', isEditMode);
     }
 
+    // FABのSVGを壊さないよう、textContentは上書きせず状態属性と色だけ更新
     const addBtn = document.querySelector('#addTaskTrigger button');
     if (addBtn) {
-        if (!isTaskLimitUnlocked && tasks.length >= 3) {
-            addBtn.textContent = getTranslation('btn_add_task_limit');
-            addBtn.style.borderColor = '#dc3545';
-            addBtn.style.color = '#dc3545';
-        } else {
-            addBtn.textContent = getTranslation('btn_add_task');
-            addBtn.style.borderColor = '#007bff';
-            addBtn.style.color = '#007bff';
-        }
+        const isLimitReached = !isTaskLimitUnlocked && tasks.length >= 3;
+        addBtn.dataset.limitReached = isLimitReached ? '1' : '0';
+        const label = getTranslation(isLimitReached ? 'btn_add_task_limit' : 'btn_add_task');
+        addBtn.setAttribute('aria-label', label);
+        addBtn.setAttribute('title', label);
+        addBtn.style.background = isLimitReached ? '#E11D48' : '#4F46E5';
+        addBtn.style.borderColor = isLimitReached ? '#E11D48' : '#4F46E5';
+        addBtn.style.color = '#FFFFFF';
     }
 
     const sortOrder = localStorage.getItem('taskSortOrder') || 'pending_top';
@@ -46,13 +70,12 @@ function render() {
         let html = '';
         if (sortOrder === 'none' && !isEditMode) {
             html += `
-                <li style="list-style: none; position: sticky; top: 0; z-index: 5; margin-bottom: 12px; padding: 10px 14px; background: #e7f3ff; border: 1px solid #bce8f1; border-radius: 8px; font-weight: bold; color: #0056b3; font-size: 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                <li class="pending-summary-banner" style="list-style: none; position: sticky; top: 0; z-index: 5; margin-bottom: 10px; padding: 10px 14px; background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 12px; font-weight: 700; color: #4338CA; font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
                     <span>未完タスク：${pendingTasks.length}件</span>
                 </li>
             `;
         }
         if (isEditMode) {
-            // 並べ替えモード時はグルーピングを解除して表示
             html = managerTasks.map((t) => {
                 const isTimer = !!t.durationMs;
                 const isExpired = isTimer && (t.startTime + t.durationMs <= Date.now());
@@ -61,7 +84,7 @@ function render() {
 
                 return `
                 <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}">
-                    <span class="drag-handle">☰</span>
+                    <span class="drag-handle" aria-label="並べ替え">${DRAG_HANDLE_SVG}</span>
                     ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer;">${timerDisplay}</span>` : ''}
                     <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="editTask(${t.id})">${t.text}</span>
                 </li>
@@ -92,9 +115,8 @@ function render() {
                 if (key !== 'daily' || groupIdx > 0) {
                     const headerText = key === 'daily' ? getTranslation('header_title') : getTaskDaysText(tasksInGroup[0]);
                     html += `
-                        <li class="group-header" style="list-style: none; margin-top: 16px; margin-bottom: 8px;">
-                            <div style="font-weight: bold; font-size: 15px; color: #555;">${headerText}</div>
-                            <hr style="border: 0; border-top: 1px solid #ddd; margin: 4px 0 8px 0;">
+                        <li class="group-header" style="list-style: none; margin-top: 18px; margin-bottom: 6px; padding: 0 6px;">
+                            <div style="font-weight: 700; font-size: 12px; color: #64748B; letter-spacing: 0.02em;">${headerText}</div>
                         </li>
                     `;
                 }
@@ -105,18 +127,24 @@ function render() {
                     const timerDisplay = (isTimer && !t.completed) ?
                         (timerDisplayMode === 'countdown' ? `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}` : getEndTimeText(t)) : '';
 
+                    const leadingControl = isExportMode
+                        ? `<input type="checkbox" class="task-checkbox" ${selectedExportIds.has(t.id) ? 'checked' : ''} onchange="toggleExportSelection(${t.id}); render();">`
+                        : isDeleteMode
+                            ? `<input type="checkbox" class="task-checkbox" ${selectedDeleteIds.has(t.id) ? 'checked' : ''} onchange="toggleDeleteSelection(${t.id}); render();">`
+                            : (t.showCommentOnCheck && !t.completed
+                                ? `<button type="button" class="btn-icon task-comment-btn" onclick="toggleTask(${t.id})" title="コメント">${EDIT_SMALL_ICON_SVG}</button>`
+                                : `<input type="checkbox" class="task-checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id})">`);
+
+                    const repeatBtn = (isTimer && !isExportMode && !isDeleteMode)
+                        ? `<button type="button" class="btn-icon task-repeat-btn" onclick="repeatTimer(${t.id})" title="リピート" aria-label="リピート">${REPEAT_ICON_SVG}</button>`
+                        : '';
+
                     return `
                     <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}">
-                        ${isExportMode ? `<input type="checkbox" ${selectedExportIds.has(t.id) ? 'checked' : ''} onchange="toggleExportSelection(${t.id}); render();">` : ''}
-                        ${isDeleteMode ? `<input type="checkbox" ${selectedDeleteIds.has(t.id) ? 'checked' : ''} onchange="toggleDeleteSelection(${t.id}); render();">` : ''}
-                        ${!isExportMode && !isDeleteMode ? (
-                            t.showCommentOnCheck && !t.completed ?
-                            `<span onclick="toggleTask(${t.id})" style="cursor:pointer; margin-right:8px; font-size:18px; display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px;">✏️</span>` :
-                            `<input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id})">`
-                        ) : ''}
+                        ${leadingControl}
                         ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer;">${timerDisplay}</span>` : ''}
                         <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="${isExportMode ? `toggleExportSelection(${t.id}); render();` : (isDeleteMode ? `toggleDeleteSelection(${t.id}); render();` : `editTask(${t.id})`)}">${t.text}</span>
-                        ${isTimer && !isExportMode && !isDeleteMode ? `<button class="btn-icon" onclick="repeatTimer(${t.id})" title="リピート">🔄</button>` : ''}
+                        ${repeatBtn}
                     </li>
                     `;
                 }).join('');
