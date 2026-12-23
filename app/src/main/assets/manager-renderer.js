@@ -99,8 +99,8 @@ function render() {
                 return `
                 <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}" style="${taskItemStyle}">
                     <span class="drag-handle" aria-label="並べ替え">${DRAG_HANDLE_SVG}</span>
-                    ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer;">${timerDisplay}</span>` : ''}
                     <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="editTask(${t.id})" style="${t.completed ? '' : taskTextStyle}">${t.text}</span>
+                    ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer; flex-shrink:0;">${timerDisplay}</span>` : ''}
                 </li>
                 `;
             }).join('');
@@ -160,8 +160,8 @@ function render() {
                     return `
                     <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}" style="${taskItemStyle}">
                         ${leadingControl}
-                        ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer;">${timerDisplay}</span>` : ''}
                         <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="${isExportMode ? `toggleExportSelection(${t.id}); render();` : (isDeleteMode ? `toggleDeleteSelection(${t.id}); render();` : `editTask(${t.id})`)}" style="${t.completed ? '' : taskTextStyle}">${t.text}</span>
+                        ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer; flex-shrink:0;">${timerDisplay}</span>` : ''}
                         ${repeatBtn}
                     </li>
                     `;
