@@ -80,7 +80,7 @@ function render() {
                 const isTimer = !!t.durationMs;
                 const isExpired = isTimer && (t.startTime + t.durationMs <= Date.now());
                 const timerDisplay = (isTimer && !t.completed) ?
-                    (timerDisplayMode === 'countdown' ? `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}` : getEndTimeText(t)) : '';
+                    (timerDisplayMode === 'countdown' ? (t.type === 'at' ? getRemainingTimeTextDetailed(t) : `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}`) : getEndTimeText(t)) : '';
 
                 return `
                 <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}">
@@ -125,7 +125,7 @@ function render() {
                     const isTimer = !!t.durationMs;
                     const isExpired = isTimer && (t.startTime + t.durationMs <= Date.now());
                     const timerDisplay = (isTimer && !t.completed) ?
-                        (timerDisplayMode === 'countdown' ? `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}` : getEndTimeText(t)) : '';
+                        (timerDisplayMode === 'countdown' ? (t.type === 'at' ? getRemainingTimeTextDetailed(t) : `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}`) : getEndTimeText(t)) : '';
 
                     const leadingControl = isExportMode
                         ? `<input type="checkbox" class="task-checkbox" ${selectedExportIds.has(t.id) ? 'checked' : ''} onchange="toggleExportSelection(${t.id}); render();">`
@@ -135,7 +135,7 @@ function render() {
                                 ? `<button type="button" class="btn-icon task-comment-btn" onclick="toggleTask(${t.id})" title="コメント">${EDIT_SMALL_ICON_SVG}</button>`
                                 : `<input type="checkbox" class="task-checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id})">`);
 
-                    const repeatBtn = (isTimer && !isExportMode && !isDeleteMode)
+                    const repeatBtn = (isTimer && t.type !== 'at' && !isExportMode && !isDeleteMode)
                         ? `<button type="button" class="btn-icon task-repeat-btn" onclick="repeatTimer(${t.id})" title="リピート" aria-label="リピート">${REPEAT_ICON_SVG}</button>`
                         : '';
 
@@ -168,7 +168,7 @@ function updateTimersOnly() {
     tasks.forEach(t => {
         if (t.durationMs && !t.completed) {
             const isExpired = (t.startTime + t.durationMs <= Date.now());
-            const timerDisplay = (timerDisplayMode === 'countdown' ? `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}` : getEndTimeText(t));
+            const timerDisplay = (timerDisplayMode === 'countdown' ? (t.type === 'at' ? getRemainingTimeTextDetailed(t) : `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}`) : getEndTimeText(t));
             document.querySelectorAll(`.manager-timer-badge[data-task-id="${t.id}"]`).forEach(el => {
                 if (el.textContent !== timerDisplay) el.textContent = timerDisplay;
                 el.classList.toggle('timer-expired', isExpired);
