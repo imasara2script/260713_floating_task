@@ -26,6 +26,16 @@ const DRAG_HANDLE_SVG = `
     </svg>
 `;
 
+function getTaskColorRule(t) {
+    if (!t.durationMs || t.completed) return { bgColor: '', textColor: '' };
+    if (typeof bgThresholds === 'undefined' || !Array.isArray(bgThresholds) || bgThresholds.length === 0) return { bgColor: '', textColor: '' };
+    const remainingSec = Math.max(0, (t.startTime + t.durationMs) - Date.now()) / 1000;
+    if (remainingSec <= 0) return { bgColor: '', textColor: '' };
+    const sortedRules = [...bgThresholds].sort((a, b) => a.threshold - b.threshold);
+    const rule = sortedRules.find(r => remainingSec <= r.threshold);
+    return rule ? { bgColor: rule.bgColor, textColor: rule.textColor } : { bgColor: '', textColor: '' };
+}
+
 function render() {
     if (typeof draggingElement !== 'undefined' && draggingElement) return;
     if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
@@ -82,11 +92,15 @@ function render() {
                 const timerDisplay = (isTimer && !t.completed) ?
                     (timerDisplayMode === 'countdown' ? (t.type === 'at' ? getRemainingTimeTextDetailed(t) : `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}`) : getEndTimeText(t)) : '';
 
+                const colorRule = getTaskColorRule(t);
+                const taskItemStyle = colorRule.bgColor ? `background-color: ${colorRule.bgColor}; padding: 4px 6px; border-radius: 6px;` : '';
+                const taskTextStyle = colorRule.textColor ? `color: ${colorRule.textColor};` : '';
+
                 return `
-                <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}">
+                <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}" style="${taskItemStyle}">
                     <span class="drag-handle" aria-label="並べ替え">${DRAG_HANDLE_SVG}</span>
                     ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer;">${timerDisplay}</span>` : ''}
-                    <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="editTask(${t.id})">${t.text}</span>
+                    <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="editTask(${t.id})" style="${t.completed ? '' : taskTextStyle}">${t.text}</span>
                 </li>
                 `;
             }).join('');
@@ -139,11 +153,15 @@ function render() {
                         ? `<button type="button" class="btn-icon task-repeat-btn" onclick="repeatTimer(${t.id})" title="リピート" aria-label="リピート">${REPEAT_ICON_SVG}</button>`
                         : '';
 
+                    const colorRule = getTaskColorRule(t);
+                    const taskItemStyle = colorRule.bgColor ? `background-color: ${colorRule.bgColor}; padding: 4px 6px; border-radius: 6px;` : '';
+                    const taskTextStyle = colorRule.textColor ? `color: ${colorRule.textColor};` : '';
+
                     return `
-                    <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}">
+                    <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}" style="${taskItemStyle}">
                         ${leadingControl}
                         ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer;">${timerDisplay}</span>` : ''}
-                        <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="${isExportMode ? `toggleExportSelection(${t.id}); render();` : (isDeleteMode ? `toggleDeleteSelection(${t.id}); render();` : `editTask(${t.id})`)}">${t.text}</span>
+                        <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="${isExportMode ? `toggleExportSelection(${t.id}); render();` : (isDeleteMode ? `toggleDeleteSelection(${t.id}); render();` : `editTask(${t.id})`)}" style="${t.completed ? '' : taskTextStyle}">${t.text}</span>
                         ${repeatBtn}
                     </li>
                     `;
@@ -173,6 +191,18 @@ function updateTimersOnly() {
                 if (el.textContent !== timerDisplay) el.textContent = timerDisplay;
                 el.classList.toggle('timer-expired', isExpired);
             });
+
+            const colorRule = getTaskColorRule(t);
+            const itemEl = document.querySelector(`.task-item[data-id="${t.id}"]`);
+            if (itemEl) {
+                itemEl.style.backgroundColor = colorRule.bgColor || '';
+                itemEl.style.borderRadius = colorRule.bgColor ? '6px' : '';
+                itemEl.style.padding = colorRule.bgColor ? '4px 6px' : '';
+                const textEl = itemEl.querySelector('.task-text');
+                if (textEl && !t.completed) {
+                    textEl.style.color = colorRule.textColor || '';
+                }
+            }
         }
     });
 }
