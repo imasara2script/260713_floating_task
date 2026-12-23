@@ -137,6 +137,31 @@ class MainActivity : AppCompatActivity(),
         }
     }
 
+    private var filePathCallback: android.webkit.ValueCallback<Array<Uri>>? = null
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val uriList = mutableListOf<Uri>()
+            result.data?.dataString?.let { uriList.add(Uri.parse(it)) }
+            result.data?.data?.let { if (!uriList.contains(it)) uriList.add(it) }
+            result.data?.clipData?.let { clipData ->
+                for (i in 0 until clipData.itemCount) {
+                    val uri = clipData.getItemAt(i).uri
+                    if (!uriList.contains(uri)) uriList.add(uri)
+                }
+            }
+            if (uriList.isNotEmpty()) {
+                filePathCallback?.onReceiveValue(uriList.toTypedArray())
+            } else {
+                filePathCallback?.onReceiveValue(null)
+            }
+        } else {
+            filePathCallback?.onReceiveValue(null)
+        }
+        filePathCallback = null
+    }
+
     private fun getFileName(uri: Uri): String? {
         var result: String? = null
         if (uri.scheme == "content") {
@@ -266,6 +291,34 @@ class MainActivity : AppCompatActivity(),
             override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage?): Boolean {
                 consoleMessage?.let {
                     android.util.Log.d("WebViewConsole", "${it.message()} -- From line ${it.lineNumber()} of ${it.sourceId()}")
+                }
+                return true
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                callback: android.webkit.ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = callback
+                try {
+                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT)
+                    intent.addCategory(Intent.CATEGORY_OPENABLE)
+                    intent.type = "*/*"
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                        "text/html",
+                        "text/css",
+                        "text/plain",
+                        "application/javascript",
+                        "text/javascript",
+                        "application/json",
+                        "*/*"
+                    ))
+                    fileChooserLauncher.launch(intent)
+                } catch (e: Exception) {
+                    filePathCallback = null
+                    return false
                 }
                 return true
             }
@@ -481,6 +534,16 @@ class MainActivity : AppCompatActivity(),
         private val permissionHandler = WebPermissionHandler(mContext)
 
         @JavascriptInterface
+        fun readAssetFile(fileName: String): String {
+            return try {
+                val safeName = fileName.replace("..", "").replace("/", "").replace("\\", "")
+                mContext.assets.open(safeName).bufferedReader().use { it.readText() }
+            } catch (e: Exception) {
+                "Error reading asset: ${e.message}"
+            }
+        }
+
+        @JavascriptInterface
         fun isLoggingEnabled(): Boolean = logHandler.isLoggingEnabled()
 
         @JavascriptInterface
@@ -491,6 +554,19 @@ class MainActivity : AppCompatActivity(),
 
         @JavascriptInterface
         fun shareLog() = logHandler.shareLog()
+
+        @JavascriptInterface
+        fun shareText(title: String, text: String) {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            val chooser = Intent.createChooser(intent, title).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            mContext.startActivity(chooser)
+        }
 
         @JavascriptInterface
         fun clearLog() = logHandler.clearLog()

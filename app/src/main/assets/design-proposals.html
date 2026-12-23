@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Floating Task - デザイン・レイアウト案確認</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="translations.js"></script>
+    <script src="app.js"></script>
+    <script src="ui-core.js"></script>
+    <script src="modal-manager.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -109,6 +114,21 @@
             border-left: 4px solid #2563eb;
             border-radius: 6px;
             line-height: 1.5;
+        }
+        .btn-action {
+            padding: 10px 8px;
+            border: 1px solid #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+        .btn-action:hover {
+            background: #dbeafe;
         }
 
         /* プレビューコンテナ */
@@ -427,8 +447,8 @@
 <body>
 
     <div class="app-header">
-        <button class="btn-back" onclick="goBackToSettings()">← 開発者設定へ戻る</button>
-        <span class="page-title-badge">レイアウト・デザイン検証</span>
+        <button class="btn-back" onclick="goBackToSettings()" data-i18n="btn_back_to_settings">← 開発者設定へ戻る</button>
+        <span class="page-title-badge" data-i18n="title_design_proposals">レイアウト・デザイン検証</span>
     </div>
 
     <!-- デザイン案切り替えコントロール -->
@@ -450,62 +470,36 @@
         <div id="proposalDesc" class="proposal-description">
             <strong>案4 (ボトムナビゲーション＆FAB)</strong>: 上部タブを全廃し、画面下にボトムバーを配置。「リストを編集」は右上の `⋮` メニューへ格納し、右下の `＋` ボタンで直感的にタスクを追加できます。
         </div>
+
+        <!-- プレミアム入力時のみ表示されるコード連携・動作検証セクション -->
+        <div id="codeToolsSection" style="margin-top: 16px; display: none;">
+            <div class="category-title" data-i18n="label_code_tools">🛠️ コード連携・動作検証</div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                <button class="btn-action" onclick="openFileSelectionModal()" data-i18n="btn_output_code">現在のコードを出力</button>
+                <button class="btn-action" onclick="openImportCodeModal()" data-i18n="btn_import_code">コードをインポート</button>
+            </div>
+        </div>
     </div>
 
     <!-- プレビュー枠 -->
     <div class="preview-wrapper">
-
-        <!-- ==========================================================================
-             案 4: ボトムナビゲーション＆FAB (スマートアプリ風)
-             ========================================================================== -->
         <div id="proposal-4" class="proposal-view active m4-container">
             <div class="m4-header">
                 <div class="m4-title">デイリータスク</div>
                 <button class="m4-btn-icon" title="メニュー">⋮</button>
             </div>
-
-            <div class="m4-task-card">
-                <input type="checkbox" class="task-checkbox">
-                <span class="task-text">あ</span>
-            </div>
-            <div class="m4-task-card">
-                <input type="checkbox" class="task-checkbox">
-                <span class="task-text">い</span>
-            </div>
-            <div class="m4-task-card timer">
-                <input type="checkbox" class="task-checkbox">
-                <span class="timer-badge">0秒 / 5秒</span>
-                <span>🔄</span>
-                <span class="task-text">う</span>
-            </div>
-            <div class="m4-task-card timer">
-                <input type="checkbox" class="task-checkbox">
-                <span class="timer-badge">0秒 / 1分</span>
-                <span>🔄</span>
-                <span class="task-text">か</span>
-            </div>
-
+            <div class="m4-task-card"><input type="checkbox" class="task-checkbox"><span class="task-text">あ</span></div>
+            <div class="m4-task-card"><input type="checkbox" class="task-checkbox"><span class="task-text">い</span></div>
+            <div class="m4-task-card timer"><input type="checkbox" class="task-checkbox"><span class="timer-badge">0秒 / 5秒</span><span>🔄</span><span class="task-text">う</span></div>
+            <div class="m4-task-card timer"><input type="checkbox" class="task-checkbox"><span class="timer-badge">0秒 / 1分</span><span>🔄</span><span class="task-text">か</span></div>
             <button class="m4-fab">＋</button>
-
             <div class="m4-bottom-nav">
-                <div class="m4-nav-item active">
-                    <span class="m4-nav-icon">📋</span>
-                    <span>タスク</span>
-                </div>
-                <div class="m4-nav-item">
-                    <span class="m4-nav-icon">📜</span>
-                    <span>履歴</span>
-                </div>
-                <div class="m4-nav-item">
-                    <span class="m4-nav-icon">⚙️</span>
-                    <span>設定</span>
-                </div>
+                <div class="m4-nav-item active"><span class="m4-nav-icon">📋</span><span>タスク</span></div>
+                <div class="m4-nav-item"><span class="m4-nav-icon">📜</span><span>履歴</span></div>
+                <div class="m4-nav-item"><span class="m4-nav-icon">⚙️</span><span>設定</span></div>
             </div>
         </div>
 
-        <!-- ==========================================================================
-             案 5: 初心者最優先シンプル (自然なインライン動線)
-             ========================================================================== -->
         <div id="proposal-5" class="proposal-view m5-container">
             <div class="m5-header">
                 <div class="m5-title">デイリータスク</div>
@@ -514,86 +508,38 @@
                     <button class="m5-nav-btn">⚙️ 設定</button>
                 </div>
             </div>
-
             <div class="m5-task-list">
-                <div class="m5-task-item">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="task-text">あ</span>
-                </div>
-                <div class="m5-task-item">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="task-text">い</span>
-                </div>
-                <div class="m5-task-item">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="timer-badge">0秒 / 5秒</span>
-                    <span>🔄</span>
-                    <span class="task-text">う</span>
-                </div>
-                <div class="m5-task-item">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="timer-badge">0秒 / 1分</span>
-                    <span>🔄</span>
-                    <span class="task-text">か</span>
-                </div>
+                <div class="m5-task-item"><input type="checkbox" class="task-checkbox"><span class="task-text">あ</span></div>
+                <div class="m5-task-item"><input type="checkbox" class="task-checkbox"><span class="task-text">い</span></div>
+                <div class="m5-task-item"><input type="checkbox" class="task-checkbox"><span class="timer-badge">0秒 / 5秒</span><span>🔄</span><span class="task-text">う</span></div>
+                <div class="m5-task-item"><input type="checkbox" class="task-checkbox"><span class="timer-badge">0秒 / 1分</span><span>🔄</span><span class="task-text">か</span></div>
             </div>
-
-            <!-- 自然な順番: タスク一覧 → 「＋ タスクを追加」 → 必要に応じて「✏️ リストを編集」 -->
-            <button class="m5-add-card">
-                <span>＋</span>
-                <span>新しいタスクを追加</span>
-            </button>
-
+            <button class="m5-add-card"><span>＋</span><span>新しいタスクを追加</span></button>
             <button class="m5-btn-edit-subtle">✏️ リストの編集・並べ替え</button>
         </div>
 
-        <!-- ==========================================================================
-             案 6: クイック入力ボックス (スピード入力)
-             ========================================================================== -->
         <div id="proposal-6" class="proposal-view m6-container">
             <div class="m6-tabs">
                 <div class="m6-tab active">タスク</div>
                 <div class="m6-tab">履歴</div>
                 <div class="m6-tab">設定</div>
             </div>
-
             <div class="m6-quick-add">
                 <input type="text" class="m6-input" placeholder="新しいタスクを入力...">
                 <button class="m6-btn-add">追加</button>
             </div>
-
             <div class="m6-sub-header">
                 <span class="m6-count">タスク 4件</span>
                 <button class="m6-btn-edit-link">✏️ リストを編集</button>
             </div>
-
             <div style="display: flex; flex-direction: column; gap: 8px;">
-                <div class="m4-task-card" style="margin-bottom: 0;">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="task-text">あ</span>
-                </div>
-                <div class="m4-task-card" style="margin-bottom: 0;">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="task-text">い</span>
-                </div>
-                <div class="m4-task-card timer" style="margin-bottom: 0;">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="timer-badge">0秒 / 5秒</span>
-                    <span>🔄</span>
-                    <span class="task-text">う</span>
-                </div>
-                <div class="m4-task-card timer" style="margin-bottom: 0;">
-                    <input type="checkbox" class="task-checkbox">
-                    <span class="timer-badge">0秒 / 1分</span>
-                    <span>🔄</span>
-                    <span class="task-text">か</span>
-                </div>
+                <div class="m4-task-card" style="margin-bottom: 0;"><input type="checkbox" class="task-checkbox"><span class="task-text">あ</span></div>
+                <div class="m4-task-card" style="margin-bottom: 0;"><input type="checkbox" class="task-checkbox"><span class="task-text">い</span></div>
+                <div class="m4-task-card timer" style="margin-bottom: 0;"><input type="checkbox" class="task-checkbox"><span class="timer-badge">0秒 / 5秒</span><span>🔄</span><span class="task-text">う</span></div>
+                <div class="m4-task-card timer" style="margin-bottom: 0;"><input type="checkbox" class="task-checkbox"><span class="timer-badge">0秒 / 1分</span><span>🔄</span><span class="task-text">か</span></div>
             </div>
         </div>
 
-        <!-- ==========================================================================
-             案 1: Material Design 3
-             ========================================================================== -->
         <div id="proposal-1" class="proposal-view">
             <div class="m1-tabs">
                 <div class="m1-tab active">タスク</div>
@@ -613,9 +559,6 @@
             </div>
         </div>
 
-        <!-- ==========================================================================
-             案 2: ミニマル＆カード
-             ========================================================================== -->
         <div id="proposal-2" class="proposal-view">
             <div class="m2-tabs">
                 <div class="m2-tab active">タスク</div>
@@ -635,9 +578,6 @@
             </div>
         </div>
 
-        <!-- ==========================================================================
-             案 3: ダッシュボード風
-             ========================================================================== -->
         <div id="proposal-3" class="proposal-view">
             <div class="m3-summary">
                 <div class="m3-summary-title">デイリータスク</div>
@@ -650,7 +590,32 @@
                 <div class="m4-task-card timer" style="margin-bottom: 0;"><input type="checkbox" class="task-checkbox"><span class="timer-badge">0秒 / 1分</span><span>🔄</span><span class="task-text">か</span></div>
             </div>
         </div>
+    </div>
 
+    <!-- モーダルコンテナ -->
+    <div id="customModal" class="modal-overlay">
+        <div class="modal-content">
+            <div id="modalTitle" class="modal-title"></div>
+            <label for="modalInput" style="display:none;">Input</label>
+            <input type="text" id="modalInput" class="modal-input" style="display: none;" aria-labelledby="modalTitle">
+            <label for="modalTextarea" style="display:none;">Textarea</label>
+            <textarea id="modalTextarea" class="modal-input" style="display: none; height: 180px; resize: vertical; font-family: monospace; font-size: 12px;" aria-labelledby="modalTitle"></textarea>
+            <div id="customModalExtraContainer"></div>
+            <div class="modal-actions">
+                <button id="modalNeutralBtn" class="btn btn-secondary" style="display: none;"></button>
+                <button id="modalCancelBtn" class="btn" onclick="closeModal()" data-i18n="btn_cancel">キャンセル</button>
+                <button id="modalConfirmBtn" class="btn btn-primary">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全画面プレビューコンテナ -->
+    <div id="fullscreenPreviewContainer" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: #ffffff; z-index: 99999; overflow: auto;">
+        <div id="fullscreenPreviewHeader" style="position: sticky; top: 0; left: 0; right: 0; height: 48px; background: #1e293b; color: #ffffff; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 100000;">
+            <button class="btn-back" style="background: #334155; color: #ffffff; border: none; font-size: 13px; padding: 6px 12px;" onclick="returnToDesignProposals()" data-i18n="btn_return_from_preview">← UIデザイン案へ戻る</button>
+            <span style="font-size: 12px; font-weight: 700; color: #cbd5e1;">全画面プレビュー</span>
+        </div>
+        <div id="fullscreenPreviewContent" style="width: 100%; min-height: calc(100vh - 48px);"></div>
     </div>
 
     <script>
@@ -663,21 +628,39 @@
             3: "<strong>案3 (ダッシュボード風)</strong>: 上部にタスク進行サマリーカードを配置した生産性アプリ風レイアウトです。"
         };
 
+        const availableFiles = [
+            { name: 'index.html', desc: 'メインタスク画面' },
+            { name: 'style.css', desc: '共通スタイルシート' },
+            { name: 'app.js', desc: 'メインアプリケーションロジック' },
+            { name: 'ui-core.js', desc: 'UIコア＆モーダル統合' },
+            { name: 'task-manager.js', desc: 'タスク管理ロジック' },
+            { name: 'history-manager.js', desc: '履歴管理ロジック' },
+            { name: 'settings-manager.js', desc: '設定管理ロジック' },
+            { name: 'modal-manager.js', desc: 'モーダル管理ロジック' },
+            { name: 'system-handler.js', desc: 'システム・バックアップ処理' },
+            { name: 'manager-renderer.js', desc: 'レンダリング補助' },
+            { name: 'translations.js', desc: '多言語辞書' },
+            { name: 'floating.html', desc: 'フローティングウィンドウ' },
+            { name: 'floating-settings.html', desc: 'フローティング設定' },
+            { name: 'developer-settings.html', desc: '開発者設定' },
+            { name: 'data-management.html', desc: 'データ管理' },
+            { name: 'rewards.html', desc: 'リワード・特典' }
+        ];
+
         function switchProposal(num) {
-            // ボタン状態の切り替え
             document.querySelectorAll('.btn-proposal').forEach((btn) => {
                 btn.classList.remove('active');
             });
-            event.target.classList.add('active');
+            if (event && event.target) {
+                event.target.classList.add('active');
+            }
 
-            // 案ビューの切り替え
             document.querySelectorAll('.proposal-view').forEach((view) => {
                 view.classList.remove('active');
             });
             const targetView = document.getElementById(`proposal-${num}`);
             if (targetView) targetView.classList.add('active');
 
-            // 説明文の切り替え
             const descEl = document.getElementById('proposalDesc');
             if (descEl && descriptions[num]) {
                 descEl.innerHTML = descriptions[num];
@@ -687,6 +670,422 @@
         function goBackToSettings() {
             location.href = 'developer-settings.html';
         }
+
+        function checkPremiumStatus() {
+            const isPremiumActive = (typeof Android !== 'undefined' && Android.isPremium && typeof Android.isPremium === 'function' ? Android.isPremium() : (window.isPremium === true || localStorage.getItem('isPremium') === 'true'));
+            const codeToolsEl = document.getElementById('codeToolsSection');
+            if (codeToolsEl) {
+                codeToolsEl.style.display = isPremiumActive ? 'block' : 'none';
+            }
+        }
+
+        function selectAllOutputFiles(select) {
+            document.querySelectorAll('.output-file-checkbox').forEach(cb => cb.checked = select);
+        }
+        window.selectAllOutputFiles = selectAllOutputFiles;
+
+        function openFileSelectionModal() {
+            const isPremiumActive = (typeof Android !== 'undefined' && Android.isPremium && typeof Android.isPremium === 'function' ? Android.isPremium() : (window.isPremium === true || localStorage.getItem('isPremium') === 'true'));
+            if (!isPremiumActive) return;
+
+            let html = '<div style="max-height: 240px; overflow-y: auto; margin-bottom: 12px; text-align: left; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; background: #f8fafc;">';
+            html += '<div style="display: flex; gap: 8px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0;">';
+            html += '<button type="button" class="btn btn-tiny btn-secondary" onclick="selectAllOutputFiles(true)">' + (typeof getTranslation === 'function' ? getTranslation('btn_select_all_files') : 'すべて選択') + '</button>';
+            html += '<button type="button" class="btn btn-tiny btn-secondary" onclick="selectAllOutputFiles(false)">' + (typeof getTranslation === 'function' ? getTranslation('btn_deselect_all_files') : '選択解除') + '</button>';
+            html += '</div>';
+
+            availableFiles.forEach((f, idx) => {
+                const checked = idx < 3 ? 'checked' : '';
+                html += `<label style="display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; cursor: pointer;">
+                    <input type="checkbox" class="output-file-checkbox" value="${f.name}" ${checked}>
+                    <span style="font-weight: 700; color: #1e293b;">${f.name}</span>
+                    <span style="font-size: 11px; color: #64748b;">(${f.desc})</span>
+                </label>`;
+            });
+            html += '</div>';
+
+            showModal(typeof getTranslation === 'function' ? getTranslation('modal_select_files_title') : "出力するファイルの選択", {
+                useHTML: true,
+                confirmText: typeof getTranslation === 'function' ? getTranslation('btn_output_code') : "出力",
+                cancelText: typeof getTranslation === 'function' ? getTranslation('btn_cancel') : "キャンセル",
+                onConfirm: function() {
+                    const selected = Array.from(document.querySelectorAll('.output-file-checkbox:checked')).map(cb => cb.value);
+                    if (selected.length === 0) {
+                        alert(typeof getTranslation === 'function' ? getTranslation('msg_select_at_least_one_file') : "出力するファイルを1つ以上選択してください");
+                        return;
+                    }
+                    generateCombinedCodeOutput(selected);
+                }
+            });
+
+            const titleEl = document.getElementById('modalTitle');
+            if (titleEl) {
+                const checkContainer = document.createElement('div');
+                checkContainer.id = 'customChoiceCardsContainer';
+                checkContainer.innerHTML = html;
+                titleEl.parentNode.insertBefore(checkContainer, titleEl.nextSibling);
+            }
+        }
+
+        async function generateCombinedCodeOutput(selectedFiles) {
+            const exportObj = {};
+            for (const fileName of selectedFiles) {
+                try {
+                    let text = '';
+                    if (typeof Android !== 'undefined' && Android.readAssetFile) {
+                        text = Android.readAssetFile(fileName);
+                    } else {
+                        const response = await fetch(fileName);
+                        if (response.ok) {
+                            text = await response.text();
+                        } else {
+                            text = `Error: HTTP status ${response.status}`;
+                        }
+                    }
+                    exportObj[fileName] = text;
+                } catch (e) {
+                    exportObj[fileName] = `Error: ${e.message}`;
+                }
+            }
+            const jsonString = JSON.stringify(exportObj, null, 2);
+            showOutputCodeResultModal(jsonString, 'floatingtask_export_code.json');
+        }
+
+        function showOutputCodeResultModal(jsonCode, defaultFilename = 'floatingtask_export_code.json') {
+            showModal(typeof getTranslation === 'function' ? getTranslation('modal_output_code_title') : "出力コード", {
+                showTextarea: true,
+                inputValue: jsonCode,
+                confirmText: typeof getTranslation === 'function' ? getTranslation('btn_copy') : "コピー",
+                neutralText: typeof getTranslation === 'function' ? getTranslation('btn_save_file') : "ファイル保存",
+                cancelText: typeof getTranslation === 'function' ? getTranslation('btn_close') : "閉じる",
+                onConfirm: function(val) {
+                    copyCodeToClipboard(val || jsonCode);
+                },
+                onNeutral: function() {
+                    saveCodeAsFile(jsonCode, defaultFilename);
+                }
+            });
+
+            const actionsEl = document.querySelector('#customModal .modal-actions');
+            if (actionsEl && !document.getElementById('modalShareBtn')) {
+                const shareBtn = document.createElement('button');
+                shareBtn.id = 'modalShareBtn';
+                shareBtn.className = 'btn btn-secondary';
+                shareBtn.style.marginRight = 'auto';
+                shareBtn.textContent = typeof getTranslation === 'function' ? getTranslation('btn_share_file') : "シェア";
+                shareBtn.onclick = function() {
+                    shareCodeContent(defaultFilename, jsonCode);
+                };
+                actionsEl.insertBefore(shareBtn, actionsEl.firstChild);
+            }
+        }
+
+        function copyCodeToClipboard(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert(typeof getTranslation === 'function' ? getTranslation('msg_code_copied') : "コードをクリップボードにコピーしました");
+                }).catch(() => {
+                    fallbackCopy(text);
+                });
+            } else {
+                fallbackCopy(text);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.getElementById('modalTextarea');
+            if (textarea) {
+                textarea.value = text;
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    alert(typeof getTranslation === 'function' ? getTranslation('msg_code_copied') : "コードをクリップボードにコピーしました");
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+        }
+
+        function saveCodeAsFile(text, filename) {
+            if (typeof Android !== 'undefined' && Android.backupData) {
+                Android.backupData(text, "code_export");
+                return;
+            }
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function shareCodeContent(filename, text) {
+            if (typeof Android !== 'undefined' && Android.shareText) {
+                Android.shareText("Floating Task Code Export", text);
+                return;
+            }
+            if (navigator.share) {
+                try {
+                    const file = new File([text], filename, { type: 'text/plain' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ title: filename, files: [file] });
+                        return;
+                    } else {
+                        await navigator.share({ title: filename, text: text });
+                        return;
+                    }
+                } catch (e) {
+                    console.log("Share cancelled/failed:", e);
+                }
+            }
+            saveCodeAsFile(text, filename);
+        }
+
+        function handleModalFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const textarea = document.getElementById('modalTextarea');
+                if (textarea) {
+                    textarea.value = e.target.result;
+                }
+            };
+            reader.readAsText(file);
+        }
+        window.handleModalFileSelect = handleModalFileSelect;
+
+        function parseImportedCode(rawInput) {
+            let parsedData = null;
+            try {
+                parsedData = JSON.parse(rawInput);
+            } catch (e) {
+                return rawInput;
+            }
+
+            let fileMap = {};
+            if (parsedData && typeof parsedData === 'object' && !Array.isArray(parsedData)) {
+                fileMap = parsedData;
+            } else if (Array.isArray(parsedData)) {
+                parsedData.forEach(item => {
+                    const name = item.fileName || item.name || '';
+                    const content = item.content || item.text || '';
+                    if (name) fileMap[name] = content;
+                });
+            } else {
+                return rawInput;
+            }
+
+            let html = fileMap['index.html'] || Object.values(fileMap)[0] || '';
+            if (!html) return rawInput;
+
+            const requiredFiles = [
+                'style.css',
+                'translations.js',
+                'app.js',
+                'ui-core.js',
+                'task-manager.js',
+                'modal-manager.js',
+                'history-manager.js',
+                'system-handler.js',
+                'settings-manager.js',
+                'manager-renderer.js'
+            ];
+
+            requiredFiles.forEach(fileName => {
+                if (!fileMap[fileName]) {
+                    try {
+                        if (typeof Android !== 'undefined' && Android.readAssetFile) {
+                            fileMap[fileName] = Android.readAssetFile(fileName);
+                        }
+                    } catch (e) {
+                        console.log("Could not auto-load missing asset:", fileName, e);
+                    }
+                }
+            });
+
+            let combinedCss = '';
+            Object.keys(fileMap).forEach(name => {
+                if (name.endsWith('.css') && fileMap[name] && !fileMap[name].startsWith('Error')) {
+                    combinedCss += '\n/* ' + name + ' */\n' + fileMap[name];
+                }
+            });
+
+            if (combinedCss) {
+                const linkRegex = /<link\s+[^>]*rel=["']stylesheet["'][^>]*>/gi;
+                if (linkRegex.test(html)) {
+                    html = html.replace(linkRegex, `<style>\n${combinedCss}\n<\/style>`);
+                } else {
+                    if (html.includes('</head>')) {
+                        html = html.replace('</head>', `<style>\n${combinedCss}\n<\/style>\n</head>`);
+                    } else {
+                        html = `<style>\n${combinedCss}\n<\/style>\n` + html;
+                    }
+                }
+            }
+
+            const jsOrder = [
+                'translations.js',
+                'ui-core.js',
+                'modal-manager.js',
+                'task-manager.js',
+                'history-manager.js',
+                'system-handler.js',
+                'settings-manager.js',
+                'manager-renderer.js',
+                'app.js'
+            ];
+
+            let combinedJs = '';
+            jsOrder.forEach(name => {
+                if (fileMap[name] && !fileMap[name].startsWith('Error')) {
+                    combinedJs += `\n/* --- ${name} --- */\n` + fileMap[name] + '\n';
+                }
+            });
+            Object.keys(fileMap).forEach(name => {
+                if (name.endsWith('.js') && !jsOrder.includes(name) && fileMap[name] && !fileMap[name].startsWith('Error')) {
+                    combinedJs += `\n/* --- ${name} --- */\n` + fileMap[name] + '\n';
+                }
+            });
+
+            if (combinedJs) {
+                const scriptRegex = /<script\s+[^>]*src=["'][^"']*\.js["'][^>]*><\/script>/gi;
+                if (scriptRegex.test(html)) {
+                    html = html.replace(scriptRegex, '');
+                }
+                if (html.includes('</body>')) {
+                    html = html.replace('</body>', `<script>\n${combinedJs}\n<\/script>\n</body>`);
+                } else {
+                    html = html + `\n<script>\n${combinedJs}\n<\/script>`;
+                }
+            }
+
+            return html;
+        }
+
+        function openImportCodeModal() {
+            const isPremiumActive = (typeof Android !== 'undefined' && Android.isPremium && typeof Android.isPremium === 'function' ? Android.isPremium() : (window.isPremium === true || localStorage.getItem('isPremium') === 'true'));
+            if (!isPremiumActive) return;
+
+            showModal(typeof getTranslation === 'function' ? getTranslation('modal_import_code_title') : "コードのインポート", {
+                showTextarea: true,
+                placeholder: typeof getTranslation === 'function' ? getTranslation('placeholder_import_code') : "JSONまたはHTML/CSS/JSコードを貼り付けていただくか、ファイルを選択してください...",
+                confirmText: typeof getTranslation === 'function' ? getTranslation('btn_apply') : "反映 (全画面プレビュー)",
+                cancelText: typeof getTranslation === 'function' ? getTranslation('btn_cancel') : "キャンセル",
+                onConfirm: function(importedCode) {
+                    if (!importedCode || !importedCode.trim()) return;
+                    const parsedHtml = parseImportedCode(importedCode);
+                    renderFullscreenPreview(parsedHtml);
+                }
+            });
+
+            const extraContainer = document.getElementById('customModalExtraContainer');
+            if (extraContainer) {
+                extraContainer.innerHTML = `
+                    <div style="margin-bottom: 12px; text-align: left;">
+                        <label style="display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px;">${typeof getTranslation === 'function' ? getTranslation('btn_select_file') : '📁 ファイルを選択'}</label>
+                        <input type="file" id="modalFileInput" accept=".html,.htm,.css,.js,.txt,.json" onchange="handleModalFileSelect(event)" style="font-size: 12px; width: 100%; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer;">
+                    </div>
+                `;
+            }
+        }
+
+        const origCloseModal = window.closeModal;
+        window.closeModal = function() {
+            const extraContainer = document.getElementById('customModalExtraContainer');
+            if (extraContainer) {
+                extraContainer.innerHTML = '';
+            }
+            if (typeof origCloseModal === 'function') {
+                origCloseModal();
+            }
+        };
+
+        function renderFullscreenPreview(code) {
+            const container = document.getElementById('fullscreenPreviewContainer');
+            const content = document.getElementById('fullscreenPreviewContent');
+            if (!container || !content) return;
+
+            const localStorageDump = {};
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    localStorageDump[key] = localStorage.getItem(key);
+                }
+            } catch (e) {
+                console.log("Error dumping localStorage", e);
+            }
+
+            content.innerHTML = `<iframe id="previewIframe" style="width: 100%; height: calc(100vh - 48px); border: none; display: block;"></iframe>`;
+            container.style.display = 'block';
+
+            const iframe = document.getElementById('previewIframe');
+            if (iframe) {
+                const setupIframeContext = () => {
+                    try {
+                        if (iframe.contentWindow) {
+                            if (window.Android) {
+                                iframe.contentWindow.Android = window.Android;
+                            }
+                            iframe.contentWindow.isTaskLimitUnlocked = true;
+                            iframe.contentWindow.isPremium = true;
+                            if (iframe.contentWindow.localStorage) {
+                                for (const [k, v] of Object.entries(localStorageDump)) {
+                                    iframe.contentWindow.localStorage.setItem(k, v);
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.log("Error setting up iframe context", e);
+                    }
+                };
+
+                setupIframeContext();
+
+                const doc = iframe.contentDocument || iframe.contentWindow.document;
+                doc.open();
+                doc.write(code);
+                doc.close();
+
+                setupIframeContext();
+            }
+        }
+
+        function returnToDesignProposals() {
+            const container = document.getElementById('fullscreenPreviewContainer');
+            if (container) {
+                container.style.display = 'none';
+            }
+            const content = document.getElementById('fullscreenPreviewContent');
+            if (content) {
+                content.innerHTML = '';
+            }
+        }
+        window.returnToDesignProposals = returnToDesignProposals;
+        window.closePreview = returnToDesignProposals;
+
+        const origHandleBack = window.handleBackNavigation;
+        window.handleBackNavigation = function() {
+            const container = document.getElementById('fullscreenPreviewContainer');
+            if (container && container.style.display === 'block') {
+                returnToDesignProposals();
+                return true;
+            }
+            if (typeof origHandleBack === 'function') {
+                return origHandleBack();
+            }
+            return false;
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            checkPremiumStatus();
+            if (typeof applyTranslations === 'function') {
+                applyTranslations();
+            }
+        });
     </script>
 </body>
 </html>
