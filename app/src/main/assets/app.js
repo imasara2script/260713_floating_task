@@ -762,6 +762,10 @@ function checkDailyReset() {
         const lastReset = localStorage.getItem('lastResetDate');
         const today = new Date().toDateString();
 
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        const todayStartMs = todayStart.getTime();
+
         if (lastReset !== today) {
             tasks = tasks.map(t => {
                 const isDailyTask = (!t.type || t.type === 'none' || t.type === 'at');
@@ -769,6 +773,12 @@ function checkDailyReset() {
                 if (!isDailyTask) return t;
 
                 const updatedTask = { ...t, completed: false };
+
+                if ((t.type === 'at' || t.targetTime) && t.targetTime) {
+                    const [hours, minutes] = t.targetTime.split(':').map(Number);
+                    updatedTask.startTime = todayStartMs;
+                    updatedTask.durationMs = (hours * 3600 + minutes * 60) * 1000;
+                }
 
                 if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
                     Android.updateTaskCompletionState(t.id, false);
@@ -779,6 +789,24 @@ function checkDailyReset() {
             window.tasks = tasks;
             localStorage.setItem('lastResetDate', today);
             saveTasks();
+        } else {
+            let updated = false;
+            tasks = tasks.map(t => {
+                if ((t.type === 'at' || t.targetTime) && t.targetTime && t.startTime < todayStartMs) {
+                    const [hours, minutes] = t.targetTime.split(':').map(Number);
+                    updated = true;
+                    return {
+                        ...t,
+                        startTime: todayStartMs,
+                        durationMs: (hours * 3600 + minutes * 60) * 1000
+                    };
+                }
+                return t;
+            });
+            if (updated) {
+                window.tasks = tasks;
+                saveTasks();
+            }
         }
 
         tasks.forEach(t => {
@@ -862,6 +890,9 @@ function forceResetDailyTasks() {
     try {
         tasks = JSON.parse(localStorage.getItem('tasks') || '[]');
         const todayObj = new Date();
+        const todayStart = new Date(todayObj);
+        todayStart.setHours(0, 0, 0, 0);
+        const todayStartMs = todayStart.getTime();
 
         let resetCount = 0;
         tasks = tasks.map(t => {
@@ -874,6 +905,12 @@ function forceResetDailyTasks() {
             }
 
             const updatedTask = { ...t, completed: false };
+
+            if ((t.type === 'at' || t.targetTime) && t.targetTime) {
+                const [hours, minutes] = t.targetTime.split(':').map(Number);
+                updatedTask.startTime = todayStartMs;
+                updatedTask.durationMs = (hours * 3600 + minutes * 60) * 1000;
+            }
 
             if (typeof Android !== 'undefined' && Android.updateTaskCompletionState) {
                 Android.updateTaskCompletionState(t.id, false);
@@ -1132,6 +1169,12 @@ function repeatTimerCore(taskId) {
         } else {
             task.startTime = Date.now();
         }
+    } else if ((task.type === 'at' || task.targetTime) && task.targetTime) {
+        const [hours, minutes] = task.targetTime.split(':').map(Number);
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        task.startTime = todayStart.getTime();
+        task.durationMs = (hours * 3600 + minutes * 60) * 1000;
     } else {
         task.startTime = Date.now();
     }

@@ -110,14 +110,10 @@ function addTask() {
             }
             targetTimeStr = timeVal;
             const [hours, minutes] = timeVal.split(':').map(Number);
-            const now = new Date();
-            const target = new Date();
-            target.setHours(hours, minutes, 0, 0);
-
-            if (target <= now) {
-                target.setDate(target.getDate() + 1);
-            }
-            durationMs = target.getTime() - now.getTime();
+            const todayStart = new Date();
+            todayStart.setHours(0, 0, 0, 0);
+            startTime = todayStart.getTime();
+            durationMs = (hours * 3600 + minutes * 60) * 1000;
         } else if (unitSelect.value === 'duration') {
             const h = parseInt(currentDuration.h) || 0;
             const m = parseInt(currentDuration.m) || 0;
