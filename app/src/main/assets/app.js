@@ -767,10 +767,16 @@ function checkDailyReset() {
         const todayStartMs = todayStart.getTime();
 
         if (lastReset !== today) {
+            const currentDayOfWeek = new Date().getDay();
             tasks = tasks.map(t => {
                 const isDailyTask = (!t.type || t.type === 'none' || t.type === 'at');
 
                 if (!isDailyTask) return t;
+
+                const hasSelectedDays = t.selectedDays && t.selectedDays.length > 0;
+                if (hasSelectedDays && !t.selectedDays.includes(currentDayOfWeek)) {
+                    return t;
+                }
 
                 const updatedTask = { ...t, completed: false };
 
@@ -893,12 +899,18 @@ function forceResetDailyTasks() {
         const todayStart = new Date(todayObj);
         todayStart.setHours(0, 0, 0, 0);
         const todayStartMs = todayStart.getTime();
+        const currentDayOfWeek = todayObj.getDay();
 
         let resetCount = 0;
         tasks = tasks.map(t => {
             const isDailyTask = (!t.type || t.type === 'none' || t.type === 'at');
 
             if (!isDailyTask) return t;
+
+            const hasSelectedDays = t.selectedDays && t.selectedDays.length > 0;
+            if (hasSelectedDays && !t.selectedDays.includes(currentDayOfWeek)) {
+                return t;
+            }
 
             if (t.completed) {
                 resetCount++;
