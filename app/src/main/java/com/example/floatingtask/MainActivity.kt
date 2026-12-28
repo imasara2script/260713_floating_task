@@ -920,6 +920,11 @@ class MainActivity : AppCompatActivity(),
         fun submitUnlockCode(code: String): Boolean = settingsHandler.submitUnlockCode(code)
 
         @JavascriptInterface
+        fun deactivatePremium() {
+            adCoinHandler.setAdFree(false)
+        }
+
+        @JavascriptInterface
         fun setAppLanguage(languageCode: String) {
             runOnUiThread {
                 settingsHandler.setAppLanguage(languageCode)

@@ -171,12 +171,11 @@ function switchTab(tab, options = {}) {
     }
 
     if (managerView) {
-        if (tab === 'tasks') {
-            managerView.style.paddingTop = '168px';
-        } else if (tab === 'history') {
-            managerView.style.paddingTop = isCalendar ? '104px' : '210px';
+        managerView.dataset.viewMode = tab;
+        if (tab === 'history') {
+            managerView.dataset.historyMode = isCalendar ? 'calendar' : 'list';
         } else {
-            managerView.style.paddingTop = '104px';
+            delete managerView.dataset.historyMode;
         }
     }
     document.getElementById('tab-tasks').classList.toggle('active', tab === 'tasks');

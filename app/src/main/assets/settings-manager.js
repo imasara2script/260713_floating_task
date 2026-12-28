@@ -189,6 +189,36 @@ function unlockPremium() {
     }
 }
 
+function deactivatePremium() {
+    if (typeof showModal === 'function') {
+        showModal(getTranslation('msg_confirm_deactivate_premium') || 'プレミアムモードを解除しますか？', {
+            onConfirm: function() {
+                if (typeof Android !== 'undefined' && Android.deactivatePremium) {
+                    Android.deactivatePremium();
+                } else if (typeof Android !== 'undefined' && Android.setAdFree) {
+                    Android.setAdFree(false);
+                }
+                showModal(getTranslation('msg_premium_deactivated') || 'プレミアムモードを解除しました', {
+                    hideCancel: true,
+                    onConfirm: function() {
+                        location.reload();
+                    }
+                });
+            }
+        });
+    } else {
+        if (confirm(getTranslation('msg_confirm_deactivate_premium') || 'プレミアムモードを解除しますか？')) {
+            if (typeof Android !== 'undefined' && Android.deactivatePremium) {
+                Android.deactivatePremium();
+            } else if (typeof Android !== 'undefined' && Android.setAdFree) {
+                Android.setAdFree(false);
+            }
+            alert(getTranslation('msg_premium_deactivated') || 'プレミアムモードを解除しました');
+            location.reload();
+        }
+    }
+}
+
 function loadNewTaskSettings() {
     var showTimer = localStorage.getItem('showTimerOnCreate') === 'true';
     var showRemind = localStorage.getItem('showRemindOnCreate') === 'true';
@@ -1083,6 +1113,7 @@ window.openDataManagementScreen = openDataManagementScreen;
 window.openRewardsScreen = openRewardsScreen;
 window.openDeveloperSettings = openDeveloperSettings;
 window.unlockPremium = unlockPremium;
+window.deactivatePremium = deactivatePremium;
 function getHistorySettingValue(key) {
     const val = localStorage.getItem(key);
     if (val === 'hide') return 'hide';

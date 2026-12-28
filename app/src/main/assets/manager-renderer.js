@@ -36,6 +36,123 @@ function getTaskColorRule(t) {
     return rule ? { bgColor: rule.bgColor, textColor: rule.textColor } : { bgColor: '', textColor: '' };
 }
 
+function renderTaskItemElement(t, isEditMode) {
+    const template = document.getElementById('manager-task-item-template');
+    if (!template) {
+        const fallback = document.createElement('li');
+        fallback.className = 'task-item';
+        fallback.dataset.id = t.id;
+        fallback.textContent = t.text;
+        return fallback;
+    }
+
+    const clone = template.content.cloneNode(true);
+    const itemEl = clone.querySelector('.task-item');
+    itemEl.dataset.id = t.id;
+
+    const isTimer = !!t.durationMs;
+    const isExpired = isTimer && (t.startTime + t.durationMs <= Date.now());
+    if (isTimer && !t.completed) {
+        itemEl.classList.add('timer-active');
+    }
+
+    const colorRule = getTaskColorRule(t);
+    if (colorRule.bgColor) {
+        itemEl.style.backgroundColor = colorRule.bgColor;
+        itemEl.style.padding = '4px 6px';
+        itemEl.style.borderRadius = '6px';
+    }
+
+    const dragHandle = itemEl.querySelector('.drag-handle');
+    const controlSlot = itemEl.querySelector('.task-control-slot');
+    const textEl = itemEl.querySelector('.task-text');
+    const timerBadge = itemEl.querySelector('.timer-badge');
+    const repeatBtn = itemEl.querySelector('.task-repeat-btn');
+
+    if (textEl) {
+        textEl.textContent = t.text;
+        if (t.completed) textEl.classList.add('completed');
+        else if (colorRule.textColor) textEl.style.color = colorRule.textColor;
+    }
+
+    const timerDisplay = (isTimer && !t.completed) ?
+        (timerDisplayMode === 'countdown' ? (t.type === 'at' ? getRemainingTimeTextDetailed(t) : `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}`) : getEndTimeText(t)) : '';
+
+    if (timerBadge && isTimer && !t.completed) {
+        timerBadge.style.display = 'inline-block';
+        timerBadge.dataset.taskId = t.id;
+        timerBadge.textContent = timerDisplay;
+        if (isExpired) timerBadge.classList.add('timer-expired');
+        timerBadge.onclick = () => toggleTimerDisplayMode();
+    } else if (timerBadge) {
+        timerBadge.style.display = 'none';
+    }
+
+    if (isEditMode) {
+        if (dragHandle) dragHandle.style.display = 'inline-flex';
+        if (controlSlot) controlSlot.style.display = 'none';
+        if (textEl) textEl.onclick = () => editTask(t.id);
+        if (repeatBtn) repeatBtn.style.display = 'none';
+    } else {
+        if (dragHandle) dragHandle.style.display = 'none';
+        if (controlSlot) {
+            controlSlot.style.display = 'inline-flex';
+            controlSlot.innerHTML = '';
+
+            if (typeof isExportMode !== 'undefined' && isExportMode) {
+                const chk = document.createElement('input');
+                chk.type = 'checkbox';
+                chk.className = 'task-checkbox';
+                chk.checked = selectedExportIds.has(t.id);
+                chk.onchange = () => { toggleExportSelection(t.id); render(); };
+                controlSlot.appendChild(chk);
+            } else if (typeof isDeleteMode !== 'undefined' && isDeleteMode) {
+                const chk = document.createElement('input');
+                chk.type = 'checkbox';
+                chk.className = 'task-checkbox';
+                chk.checked = selectedDeleteIds.has(t.id);
+                chk.onchange = () => { toggleDeleteSelection(t.id); render(); };
+                controlSlot.appendChild(chk);
+            } else if (t.showCommentOnCheck && !t.completed) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn-icon task-comment-btn';
+                btn.title = 'コメント';
+                btn.innerHTML = EDIT_SMALL_ICON_SVG;
+                btn.onclick = () => toggleTask(t.id);
+                controlSlot.appendChild(btn);
+            } else {
+                const chk = document.createElement('input');
+                chk.type = 'checkbox';
+                chk.className = 'task-checkbox';
+                chk.checked = !!t.completed;
+                chk.onchange = () => toggleTask(t.id);
+                controlSlot.appendChild(chk);
+            }
+        }
+
+        if (textEl) {
+            if (typeof isExportMode !== 'undefined' && isExportMode) {
+                textEl.onclick = () => { toggleExportSelection(t.id); render(); };
+            } else if (typeof isDeleteMode !== 'undefined' && isDeleteMode) {
+                textEl.onclick = () => { toggleDeleteSelection(t.id); render(); };
+            } else {
+                textEl.onclick = () => editTask(t.id);
+            }
+        }
+
+        const canRepeat = isTimer && t.type !== 'at' && (!window.isExportMode) && (!window.isDeleteMode);
+        if (repeatBtn && canRepeat) {
+            repeatBtn.style.display = 'inline-flex';
+            repeatBtn.onclick = () => repeatTimer(t.id);
+        } else if (repeatBtn) {
+            repeatBtn.style.display = 'none';
+        }
+    }
+
+    return itemEl;
+}
+
 function render() {
     if (typeof draggingElement !== 'undefined' && draggingElement) return;
     if (typeof checkTaskLimitUnlocked === 'function') checkTaskLimitUnlocked();
@@ -77,33 +194,19 @@ function render() {
 
     const managerList = document.getElementById('managerTaskList');
     if (managerList) {
-        let html = '';
+        const nodes = [];
         if (sortOrder === 'none' && !isEditMode) {
-            html += `
-                <li class="pending-summary-banner" style="list-style: none; position: sticky; top: 0; z-index: 5; margin-bottom: 10px; padding: 10px 14px; background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 12px; font-weight: 700; color: #4338CA; font-size: 13px; display: flex; align-items: center; justify-content: space-between;">
-                    <span>未完タスク：${pendingTasks.length}件</span>
-                </li>
-            `;
+            const summaryLi = document.createElement('li');
+            summaryLi.className = 'pending-summary-banner';
+            summaryLi.style.cssText = 'list-style: none; position: sticky; top: 0; z-index: 5; margin-bottom: 10px; padding: 10px 14px; background: #EEF2FF; border: 1px solid #C7D2FE; border-radius: 12px; font-weight: 700; color: #4338CA; font-size: 13px; display: flex; align-items: center; justify-content: space-between;';
+            summaryLi.innerHTML = `<span>未完タスク：${pendingTasks.length}件</span>`;
+            nodes.push(summaryLi);
         }
+
         if (isEditMode) {
-            html = managerTasks.map((t) => {
-                const isTimer = !!t.durationMs;
-                const isExpired = isTimer && (t.startTime + t.durationMs <= Date.now());
-                const timerDisplay = (isTimer && !t.completed) ?
-                    (timerDisplayMode === 'countdown' ? (t.type === 'at' ? getRemainingTimeTextDetailed(t) : `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}`) : getEndTimeText(t)) : '';
-
-                const colorRule = getTaskColorRule(t);
-                const taskItemStyle = colorRule.bgColor ? `background-color: ${colorRule.bgColor}; padding: 4px 6px; border-radius: 6px;` : '';
-                const taskTextStyle = colorRule.textColor ? `color: ${colorRule.textColor};` : '';
-
-                return `
-                <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}" style="${taskItemStyle}">
-                    <span class="drag-handle" aria-label="並べ替え">${DRAG_HANDLE_SVG}</span>
-                    <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="editTask(${t.id})" style="${t.completed ? '' : taskTextStyle}">${t.text}</span>
-                    ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer; flex-shrink:0;">${timerDisplay}</span>` : ''}
-                </li>
-                `;
-            }).join('');
+            managerTasks.forEach(t => {
+                nodes.push(renderTaskItemElement(t, true));
+            });
         } else {
             const groups = [];
             const getGroupKey = (t) => {
@@ -128,47 +231,19 @@ function render() {
                 const tasksInGroup = groupedTasks[key];
                 if (key !== 'daily' || groupIdx > 0) {
                     const headerText = key === 'daily' ? getTranslation('header_title') : getTaskDaysText(tasksInGroup[0]);
-                    html += `
-                        <li class="group-header" style="list-style: none; margin-top: 18px; margin-bottom: 6px; padding: 0 6px;">
-                            <div style="font-weight: 700; font-size: 12px; color: #64748B; letter-spacing: 0.02em;">${headerText}</div>
-                        </li>
-                    `;
+                    const headerLi = document.createElement('li');
+                    headerLi.className = 'group-header';
+                    headerLi.style.cssText = 'list-style: none; margin-top: 18px; margin-bottom: 6px; padding: 0 6px;';
+                    headerLi.innerHTML = `<div style="font-weight: 700; font-size: 12px; color: #64748B; letter-spacing: 0.02em;">${headerText}</div>`;
+                    nodes.push(headerLi);
                 }
 
-                html += tasksInGroup.map((t) => {
-                    const isTimer = !!t.durationMs;
-                    const isExpired = isTimer && (t.startTime + t.durationMs <= Date.now());
-                    const timerDisplay = (isTimer && !t.completed) ?
-                        (timerDisplayMode === 'countdown' ? (t.type === 'at' ? getRemainingTimeTextDetailed(t) : `${getRemainingTimeTextDetailed(t)} / ${getTotalTimeText(t)}`) : getEndTimeText(t)) : '';
-
-                    const leadingControl = isExportMode
-                        ? `<input type="checkbox" class="task-checkbox" ${selectedExportIds.has(t.id) ? 'checked' : ''} onchange="toggleExportSelection(${t.id}); render();">`
-                        : isDeleteMode
-                            ? `<input type="checkbox" class="task-checkbox" ${selectedDeleteIds.has(t.id) ? 'checked' : ''} onchange="toggleDeleteSelection(${t.id}); render();">`
-                            : (t.showCommentOnCheck && !t.completed
-                                ? `<button type="button" class="btn-icon task-comment-btn" onclick="toggleTask(${t.id})" title="コメント">${EDIT_SMALL_ICON_SVG}</button>`
-                                : `<input type="checkbox" class="task-checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTask(${t.id})">`);
-
-                    const repeatBtn = (isTimer && t.type !== 'at' && !isExportMode && !isDeleteMode)
-                        ? `<button type="button" class="btn-icon task-repeat-btn" onclick="repeatTimer(${t.id})" title="リピート" aria-label="リピート">${REPEAT_ICON_SVG}</button>`
-                        : '';
-
-                    const colorRule = getTaskColorRule(t);
-                    const taskItemStyle = colorRule.bgColor ? `background-color: ${colorRule.bgColor}; padding: 4px 6px; border-radius: 6px;` : '';
-                    const taskTextStyle = colorRule.textColor ? `color: ${colorRule.textColor};` : '';
-
-                    return `
-                    <li class="task-item ${isTimer && !t.completed ? 'timer-active' : ''}" data-id="${t.id}" style="${taskItemStyle}">
-                        ${leadingControl}
-                        <span class="task-text ${t.completed ? 'completed' : ''} editable" onclick="${isExportMode ? `toggleExportSelection(${t.id}); render();` : (isDeleteMode ? `toggleDeleteSelection(${t.id}); render();` : `editTask(${t.id})`)}" style="${t.completed ? '' : taskTextStyle}">${t.text}</span>
-                        ${isTimer && !t.completed ? `<span class="timer-badge manager-timer-badge ${isExpired ? 'timer-expired' : ''}" data-task-id="${t.id}" onclick="toggleTimerDisplayMode()" style="cursor:pointer; flex-shrink:0;">${timerDisplay}</span>` : ''}
-                        ${repeatBtn}
-                    </li>
-                    `;
-                }).join('');
+                tasksInGroup.forEach(t => {
+                    nodes.push(renderTaskItemElement(t, false));
+                });
             });
         }
-        managerList.innerHTML = html;
+        managerList.replaceChildren(...nodes);
     }
 
     const historyContent = document.getElementById('history-content');

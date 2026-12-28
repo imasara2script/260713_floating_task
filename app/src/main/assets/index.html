@@ -68,11 +68,23 @@
             bottom: 0;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
-            padding-top: 112px !important;
+            padding-top: 168px !important;
             padding-left: 16px !important;
             padding-right: 16px !important;
             padding-bottom: 120px !important; /* FAB用の下部余白 */
             box-sizing: border-box;
+        }
+        #manager-view[data-view-mode="tasks"] {
+            padding-top: 168px !important;
+        }
+        #manager-view[data-view-mode="settings"] {
+            padding-top: 104px !important;
+        }
+        #manager-view[data-view-mode="history"][data-history-mode="calendar"] {
+            padding-top: 104px !important;
+        }
+        #manager-view[data-view-mode="history"][data-history-mode="list"] {
+            padding-top: 210px !important;
         }
 
         /* =========================================================
@@ -1297,6 +1309,44 @@
             </div>
         </div>
     </div>
+
+    <!-- 履歴アイテム用テンプレート -->
+    <template id="history-item-template">
+        <div class="history-item">
+            <div class="history-meta-row">
+                <span class="history-dot"></span>
+                <span class="history-badge"></span>
+            </div>
+            <div class="history-title-text"></div>
+            <div class="history-date"></div>
+            <div class="history-memo"></div>
+            <div class="history-media-row"></div>
+        </div>
+    </template>
+
+    <!-- タスク一覧アイテム用テンプレート -->
+    <template id="manager-task-item-template">
+        <li class="task-item">
+            <span class="drag-handle" aria-label="並べ替え" style="display: none;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="4" y1="7" x2="20" y2="7"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="17" x2="20" y2="17"></line>
+                </svg>
+            </span>
+            <span class="task-control-slot"></span>
+            <span class="task-text editable"></span>
+            <span class="timer-badge manager-timer-badge" style="display: none; cursor: pointer; flex-shrink: 0;"></span>
+            <button type="button" class="btn-icon task-repeat-btn" style="display: none;" title="リピート" aria-label="リピート">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="17 1 21 5 17 9"></polyline>
+                    <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                    <polyline points="7 23 3 19 7 15"></polyline>
+                    <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                </svg>
+            </button>
+        </li>
+    </template>
 
     <script>
         if (document.readyState === 'loading') {

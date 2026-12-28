@@ -28,7 +28,10 @@ function renderCalendar(targetTaskId, date = new Date()) {
     }
     if (filterGroup) filterGroup.style.display = 'none';
     const managerView = document.getElementById('manager-view');
-    if (managerView) managerView.style.paddingTop = '104px';
+    if (managerView) {
+        managerView.dataset.viewMode = 'history';
+        managerView.dataset.historyMode = 'calendar';
+    }
     if (historyTitle) {
         historyTitle.innerHTML = `${getTranslation('history_task_title', task.text)} ${!task.durationMs ? `<span class="streak-badge" onclick="editStreak(${task.id})" style="cursor:pointer; font-size:14px; background:#e9ecef; padding:2px 8px; border-radius:4px; margin-left:8px; color:#495057; font-weight:normal;" title="クリックして回数を編集">🔥 ${task.streak || 0}</span>` : ''}`;
     }
@@ -101,7 +104,7 @@ function renderTaskHistory(taskId) {
         return;
     }
 
-    historyList.innerHTML = filteredHistory.map(renderHistoryItemHtml).join('');
+    historyList.replaceChildren(...filteredHistory.map(renderHistoryItemHtml));
 }
 
 function getISOWeek(date) {
@@ -183,7 +186,10 @@ function renderHistory() {
     if (backBtn) backBtn.style.display = 'none';
     if (filterGroup) filterGroup.style.display = 'block';
     const managerView = document.getElementById('manager-view');
-    if (managerView) managerView.style.paddingTop = '210px';
+    if (managerView) {
+        managerView.dataset.viewMode = 'history';
+        managerView.dataset.historyMode = 'list';
+    }
 
     let filtered = history.filter(h => !window.shouldShowHistoryItem || window.shouldShowHistoryItem(h));
 
@@ -230,7 +236,7 @@ function renderHistory() {
         return;
     }
 
-    historyList.innerHTML = filtered.map(renderHistoryItemHtml).join('');
+    historyList.replaceChildren(...filtered.map(renderHistoryItemHtml));
 }
 
 function editHistoryMemo(historyId, isInitial = false, taskId = null) {
@@ -319,31 +325,70 @@ function getHistoryBadgeMeta(h) {
 }
 
 function renderHistoryItemHtml(h) {
+    const template = document.getElementById('history-item-template');
+    if (!template) {
+        const fallback = document.createElement('div');
+        fallback.className = 'history-item';
+        fallback.textContent = h.text;
+        return fallback;
+    }
+
+    const clone = template.content.cloneNode(true);
+    const itemEl = clone.querySelector('.history-item');
+    if (itemEl) {
+        itemEl.onclick = () => editHistoryMemo(h.id);
+    }
+
     const meta = getHistoryBadgeMeta(h);
-    const mediaHtml = (h.media && h.media.length > 0) ? `
-        <div class="history-media-row">
-            ${h.media.map((m, mIdx) => `
+
+    const dotEl = itemEl.querySelector('.history-dot');
+    if (dotEl) dotEl.style.background = meta.dot;
+
+    const badgeEl = itemEl.querySelector('.history-badge');
+    if (badgeEl) {
+        badgeEl.style.background = meta.bg;
+        badgeEl.style.color = meta.color;
+        badgeEl.textContent = meta.label;
+    }
+
+    const titleEl = itemEl.querySelector('.history-title-text');
+    if (titleEl) {
+        titleEl.textContent = (meta.isCoin ? '🪙 ' : '') + h.text;
+    }
+
+    const dateEl = itemEl.querySelector('.history-date');
+    if (dateEl) {
+        dateEl.textContent = new Date(h.completedAt).toLocaleString();
+    }
+
+    const memoEl = itemEl.querySelector('.history-memo');
+    if (memoEl) {
+        if (h.memo) {
+            memoEl.textContent = h.memo;
+            memoEl.style.display = 'block';
+        } else {
+            memoEl.style.display = 'none';
+        }
+    }
+
+    const mediaRowEl = itemEl.querySelector('.history-media-row');
+    if (mediaRowEl) {
+        if (h.media && h.media.length > 0) {
+            mediaRowEl.style.display = 'flex';
+            mediaRowEl.innerHTML = h.media.map((m, mIdx) => `
                 <div class="history-media-thumb" onclick="event.stopPropagation(); openMediaViewer(${h.id}, ${mIdx})">
                     ${m.type === 'video'
                         ? `<video src="${m.url}"></video><div class="history-media-play">▶</div>`
                         : `<img src="${m.url}" alt="">`}
                 </div>
-            `).join('')}
-        </div>
-    ` : '';
+            `).join('');
+        } else {
+            mediaRowEl.style.display = 'none';
+            mediaRowEl.innerHTML = '';
+        }
+    }
 
-    return `
-        <div class="history-item" onclick="editHistoryMemo(${h.id})">
-            <div class="history-meta-row">
-                <span class="history-dot" style="background:${meta.dot};"></span>
-                <span class="history-badge" style="background:${meta.bg}; color:${meta.color};">${meta.label}</span>
-            </div>
-            <div class="history-title-text">${meta.isCoin ? '🪙 ' : ''}${h.text}</div>
-            <div class="history-date">${new Date(h.completedAt).toLocaleString()}</div>
-            ${h.memo ? `<div class="history-memo">${h.memo}</div>` : ''}
-            ${mediaHtml}
-        </div>
-    `;
+    return itemEl;
 }
 
 window.renderCalendar = renderCalendar;
