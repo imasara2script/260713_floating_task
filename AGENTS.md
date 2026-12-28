@@ -14,7 +14,7 @@
 - ハードコーディングせず、AppDefaults.ktを参照する形にすること。
 
 ## ビューとロジックの分離
-- index.htmlを差し替えても破綻せず利用できるよう、変えて良いものと変えてはいけないものを `docs/contract/` 配下の規約ドキュメント（`docs/contract/index-js/` および `docs/contract/kt-js/`）に記載すること。
+- index.htmlを差し替えても破綻せず利用できるよう、変えて良いものと悪いものを `docs/contract/` 配下の規約ドキュメント（`docs/contract/index-js/` および `docs/contract/kt-js/`）に記載すること。
 - コードを変更する際、変更箇所に対応する規約ドキュメントの内容も必要に応じて更新すること。
 
 ## ロック・アンロック機能追加時のルール

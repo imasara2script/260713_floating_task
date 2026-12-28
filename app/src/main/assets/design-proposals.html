@@ -1005,52 +1005,13 @@
         };
 
         function renderFullscreenPreview(code) {
-            const container = document.getElementById('fullscreenPreviewContainer');
-            const content = document.getElementById('fullscreenPreviewContent');
-            if (!container || !content) return;
-
-            const localStorageDump = {};
-            try {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    localStorageDump[key] = localStorage.getItem(key);
+            if (typeof Android !== 'undefined' && Android.loadCustomHtml) {
+                const success = Android.loadCustomHtml(code);
+                if (!success) {
+                    alert('カスタムHTMLの読み込みに失敗しました');
                 }
-            } catch (e) {
-                console.log("Error dumping localStorage", e);
-            }
-
-            content.innerHTML = `<iframe id="previewIframe" style="width: 100%; height: calc(100vh - 48px); border: none; display: block;"></iframe>`;
-            container.style.display = 'block';
-
-            const iframe = document.getElementById('previewIframe');
-            if (iframe) {
-                const setupIframeContext = () => {
-                    try {
-                        if (iframe.contentWindow) {
-                            if (window.Android) {
-                                iframe.contentWindow.Android = window.Android;
-                            }
-                            iframe.contentWindow.isTaskLimitUnlocked = true;
-                            iframe.contentWindow.isPremium = true;
-                            if (iframe.contentWindow.localStorage) {
-                                for (const [k, v] of Object.entries(localStorageDump)) {
-                                    iframe.contentWindow.localStorage.setItem(k, v);
-                                }
-                            }
-                        }
-                    } catch (e) {
-                        console.log("Error setting up iframe context", e);
-                    }
-                };
-
-                setupIframeContext();
-
-                const doc = iframe.contentDocument || iframe.contentWindow.document;
-                doc.open();
-                doc.write(code);
-                doc.close();
-
-                setupIframeContext();
+            } else {
+                alert('この機能はAndroidアプリ内 WebView でのみ動作します。');
             }
         }
 

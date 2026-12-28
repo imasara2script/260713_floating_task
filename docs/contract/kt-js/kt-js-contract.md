@@ -94,6 +94,9 @@ JS 側から呼び出される Native 側メソッド群です。メソッド名
 | `getSystemLanguage(): String` | システム言語設定の取得 |
 | `setAppLanguage(lang: String)` | アプリ内表示言語の設定 |
 | `setHistorySetting(key: String, value: String)` | 履歴設定値の保存 |
+| `loadCustomHtml(code: String): Boolean` | カスタムHTMLを保存して WebView で表示 |
+| `resetToDefaultHtml()` | カスタムHTML設定を解除して assets/index.html に復帰 |
+| `getCustomHtmlPath(): String` | 現在設定されているカスタムHTMLパスの取得 |
 | `onDataChanged()` | タスク・履歴データ更新完了通知（他画面/フローティング間同期） |
 
 #### Ad & Coin System

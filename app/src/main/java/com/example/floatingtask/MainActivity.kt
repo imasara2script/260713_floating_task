@@ -341,7 +341,7 @@ class MainActivity : AppCompatActivity(),
         }
 
         if (permissionHandler.allEssentialPermissionsGranted()) {
-            webView.loadUrl("file:///android_asset/index.html")
+            checkAndLoadInitialUrl(webView)
         } else {
             webView.loadUrl("file:///android_asset/permissions.html")
         }
@@ -920,6 +920,46 @@ class MainActivity : AppCompatActivity(),
         fun submitUnlockCode(code: String): Boolean = settingsHandler.submitUnlockCode(code)
 
         @JavascriptInterface
+        fun loadCustomHtml(code: String): Boolean {
+            return try {
+                val customDir = java.io.File(mContext.filesDir, "custom_html")
+                if (!customDir.exists()) {
+                    customDir.mkdirs()
+                }
+                val customFile = java.io.File(customDir, "custom_design.html")
+                customFile.writeText(code)
+
+                val prefs = mContext.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+                prefs.edit().putString(AppDefaults.WebDefaults.PREF_KEY_CUSTOM_HTML_PATH, customFile.absolutePath).apply()
+
+                runOnUiThread {
+                    val webView: WebView = findViewById(R.id.webView)
+                    webView.loadUrl("file://" + customFile.absolutePath)
+                }
+                true
+            } catch (e: Exception) {
+                AppLogger.log(mContext, "Error loading custom html: ${e.message}")
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun resetToDefaultHtml() {
+            val prefs = mContext.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+            prefs.edit().remove(AppDefaults.WebDefaults.PREF_KEY_CUSTOM_HTML_PATH).apply()
+            runOnUiThread {
+                val webView: WebView = findViewById(R.id.webView)
+                webView.loadUrl(AppDefaults.WebDefaults.DEFAULT_HTML_PATH)
+            }
+        }
+
+        @JavascriptInterface
+        fun getCustomHtmlPath(): String {
+            val prefs = mContext.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+            return prefs.getString(AppDefaults.WebDefaults.PREF_KEY_CUSTOM_HTML_PATH, "") ?: ""
+        }
+
+        @JavascriptInterface
         fun deactivatePremium() {
             adCoinHandler.setAdFree(false)
         }
@@ -1216,5 +1256,84 @@ class MainActivity : AppCompatActivity(),
         super.onLowMemory()
         AppLogger.log(this, "MainActivity onLowMemory")
         AppLogger.logMemoryStatus(this, "onLowMemory", "MainActivity")
+    }
+
+    private fun checkAndLoadInitialUrl(webView: WebView) {
+        val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
+        val customPath = prefs.getString(AppDefaults.WebDefaults.PREF_KEY_CUSTOM_HTML_PATH, null)
+        if (!customPath.isNullOrEmpty()) {
+            val file = java.io.File(customPath)
+            if (file.exists()) {
+                showCustomFileStartupDialog(webView, file)
+                return
+            } else {
+                prefs.edit().remove(AppDefaults.WebDefaults.PREF_KEY_CUSTOM_HTML_PATH).apply()
+            }
+        }
+        webView.loadUrl(AppDefaults.WebDefaults.DEFAULT_HTML_PATH)
+    }
+
+    private fun showCustomFileStartupDialog(webView: WebView, file: java.io.File) {
+        val options = arrayOf(
+            "現在選択されているファイルの読み込みを継続する",
+            "現在選択されているファイルのソースコードを表示",
+            "assets/index.htmlを表示する設定に戻す"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("カスタムHTMLの読み込み設定")
+            .setMessage("現在、assetsフォルダ外のファイル (${file.name}) が選択されています。")
+            .setCancelable(false)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        webView.loadUrl("file://" + file.absolutePath)
+                    }
+                    1 -> {
+                        showSourceCodeDialog(webView, file)
+                    }
+                    2 -> {
+                        resetToDefaultHtmlNative(webView)
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showSourceCodeDialog(webView: WebView, file: java.io.File) {
+        val content = try {
+            file.readText()
+        } catch (e: Exception) {
+            "Error reading file: ${e.message}"
+        }
+
+        val scrollView = android.widget.ScrollView(this)
+        val textView = android.widget.TextView(this).apply {
+            text = content
+            setPadding(32, 32, 32, 32)
+            setTextIsSelectable(true)
+            typeface = android.graphics.Typeface.MONOSPACE
+            textSize = 12f
+        }
+        scrollView.addView(textView)
+
+        AlertDialog.Builder(this)
+            .setTitle("ソースコード: ${file.name}")
+            .setView(scrollView)
+            .setPositiveButton("読み込みを継続") { _, _ ->
+                webView.loadUrl("file://" + file.absolutePath)
+            }
+            .setNegativeButton("assets/index.htmlに戻す") { _, _ ->
+                resetToDefaultHtmlNative(webView)
+            }
+            .setNeutralButton("閉じる") { _, _ ->
+                showCustomFileStartupDialog(webView, file)
+            }
+            .show()
+    }
+
+    private fun resetToDefaultHtmlNative(webView: WebView) {
+        val prefs = getSharedPreferences("prefs", MODE_PRIVATE)
+        prefs.edit().remove(AppDefaults.WebDefaults.PREF_KEY_CUSTOM_HTML_PATH).apply()
+        webView.loadUrl(AppDefaults.WebDefaults.DEFAULT_HTML_PATH)
     }
 }
